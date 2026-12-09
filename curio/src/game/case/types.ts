@@ -26,17 +26,26 @@ export interface Cond {
   heard?: string[];
 }
 
+/** Puzzles and scenes an effect can open, once any lines and evidence cards have been shown. */
+export type Opening =
+  | "reenact"
+  | "confront"
+  | "match"
+  | "trail"
+  | `choice:${string}`;
+
 export type Effect =
   | { give: string }
   | { flag: string }
-  | { puzzle: "reenact-haunting" };
+  | { open: Opening }
+  | { travel: { to: string; at: Point } };
 
 export interface Character {
   id: string;
   name: string;
   /** One-line description shown in the casebook. */
   role: string;
-  /** Texture key; file lives at /game/ch/<art>.webp */
+  /** Texture key; file lives at /game/ch/<art>.webp. Empty for someone who cannot be seen. */
   art: string;
   /** Which way the painted figure faces in its source art. */
   faces: "left" | "right";
@@ -76,6 +85,8 @@ export interface Exit {
   stand: Point;
   /** Where the detective appears in the destination. */
   arrive: Point;
+  /** Hidden until the condition holds. */
+  showWhen?: Cond;
 }
 
 export interface NpcPlacement {
@@ -116,6 +127,13 @@ export interface Location {
     prints?: boolean;
   };
   ambience: "wind" | "fire" | "room";
+  /**
+   * A reconstruction of the past: the player walks as Griffin, the picture turns sepia
+   * and Wren stays behind. `clothedWhen` says when his borrowed clothes make him visible.
+   */
+  flashback?: { clothedWhen: Cond };
+  /** Footprint trail for the "trail" puzzle, from the first print to where they fade out. */
+  trail?: Point[];
 }
 
 export interface Topic {
@@ -192,6 +210,8 @@ export interface Confrontation {
   statements: Statement[];
   outro: Line[];
   effects: Effect[];
+  /** Extra condition before the confrontation can start (besides a solved board). */
+  when?: Cond;
 }
 
 export interface Objective {
@@ -200,6 +220,27 @@ export interface Objective {
   /** Active while this holds (checked in order; the first active one is shown). */
   when: Cond;
   hints: [string, string, string];
+}
+
+/** A decision in a flashback: only the choice that fits the evidence moves the story on. */
+export interface Choice {
+  id: string;
+  /** Who frames the question. */
+  who: SpeakerId;
+  prompt: string;
+  options: { text: string; correct: boolean; reply: Line[] }[];
+  effects: Effect[];
+}
+
+/** Pair each item with its slot (e.g. each stolen item with the part of the face it hid). */
+export interface MatchPuzzle {
+  prompt: string;
+  items: { id: string; text: string }[];
+  slots: { id: string; text: string }[];
+  answer: Record<string, string>;
+  wrong: string;
+  solved: Line[];
+  effects: Effect[];
 }
 
 export interface CaseFile {
@@ -222,12 +263,25 @@ export interface CaseFile {
     wrong: string;
     solved: Line[];
     effects: Effect[];
+    /** Wait for the scene's haunting replay before the solved lines. */
+    replay?: boolean;
+    title?: string;
   };
+  /** Evidence the board needs before it opens, with a hint for finding each piece. */
+  boardNeeds: { evidence: string; hint: string }[];
+  choices?: Record<string, Choice>;
+  match?: MatchPuzzle;
+  /** Lines and effects once the footprint trail has been followed to its end. */
+  trail?: { prompt: string; solved: Line[]; effects: Effect[] };
   intro: Line[];
   objectives: Objective[];
   /** Shown on the end-of-act screen: what the player now knows, with sources. */
   learned: { text: string; page: string }[];
   /** Flag that marks the act as finished. */
   doneFlag: string;
+  /** Puzzles to reopen when a saved game is continued, if a reload interrupted them. */
+  resume?: { when: Cond; open: Opening }[];
+  /** What the end screen offers next. */
+  next?: { title: string; teaser: string; act?: number };
   outro: Line[];
 }

@@ -2,11 +2,25 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { case01 as CASE, boardNeeds } from "../case/case01";
-import type { Cond, Effect, Line, Point, Topic } from "../case/types";
+import { case01 } from "../case/case01";
+import { case01act2 } from "../case/case01-act2";
+import type { CaseFile, Cond, Effect, Line, Opening, Point, Topic } from "../case/types";
 
 type Screen = "title" | "play" | "act-done";
-type Modal = null | "casebook" | "board" | "reenact" | "confront";
+type Modal = null | "casebook" | "board" | "reenact" | "confront" | "match" | "trail" | "choice";
+
+/** The acts of the case, in order. */
+export const ACTS: Record<number, CaseFile> = { 1: case01, 2: case01act2 };
+
+/**
+ * The act being played. A live binding: modules that import CASE always see the current act.
+ * Flags shared by every act's board; cleared when a new act starts.
+ */
+export let CASE: CaseFile = case01;
+const ACT_FLAGS = ["board-unlocked", "board-solved"];
+function useAct(n: number) {
+  CASE = ACTS[n] ?? case01;
+}
 
 interface Dialogue {
   npc?: string;
@@ -20,6 +34,7 @@ interface Dialogue {
 }
 
 interface Saved {
+  act: number;
   location: string;
   evidence: string[];
   flags: string[];
@@ -27,6 +42,8 @@ interface Saved {
   met: string[];
   examined: string[];
   stats: { wrong: number; hints: number };
+  /** Stats when the current act began, so each act gets its own rank. */
+  actStart: { wrong: number; hints: number };
   hintLevel: Record<string, number>;
   startedAt: number | null;
 }
@@ -37,7 +54,10 @@ interface Live {
   dialogue: Dialogue | null;
   reveals: string[];
   modal: Modal;
-  pendingPuzzle: boolean;
+  /** A puzzle waiting for the current lines and cards to close. */
+  pending: Opening | null;
+  /** The flashback choice on screen. */
+  choice: string | null;
   hover: { label: string; kind: "look" | "talk" | "go" | "hint"; x: number; y: number } | null;
   toast: { text: string; id: number } | null;
   /** Bumped to ask the scene to play the haunting replay. */
@@ -48,6 +68,7 @@ interface Live {
 
 interface Actions {
   begin: (fresh: boolean) => void;
+  startAct: (n: number) => void;
   travel: (to: string, at: Point) => void;
   examine: (locationId: string, hotspotId: string) => void;
   talk: (npc: string) => void;
@@ -61,6 +82,9 @@ interface Actions {
   solveReenactment: () => void;
   solveBoard: () => void;
   finishConfrontation: () => void;
+  resolveChoice: () => void;
+  solveMatch: () => void;
+  finishTrail: () => void;
   hint: () => void;
   setHover: (h: Live["hover"]) => void;
   toastMsg: (text: string) => void;
@@ -70,13 +94,15 @@ interface Actions {
 export type GameState = Saved & Live & Actions;
 
 const freshSave = (): Saved => ({
-  location: CASE.start.location,
+  act: 1,
+  location: case01.start.location,
   evidence: [],
   flags: [],
   heard: [],
   met: [],
   examined: [],
   stats: { wrong: 0, hints: 0 },
+  actStart: { wrong: 0, hints: 0 },
   hintLevel: {},
   startedAt: null,
 });
@@ -102,12 +128,9 @@ export function topicsFor(npc: string, s: Pick<Saved, "flags" | "evidence" | "he
   return conv.topics.filter((t) => check(t.when, s));
 }
 
-export function canConfront(npc: string, s: Pick<Saved, "flags">) {
-  return (
-    CASE.confrontation.npc === npc &&
-    s.flags.includes("board-solved") &&
-    !s.flags.includes("mrs-hall-convinced")
-  );
+export function canConfront(npc: string, s: Pick<Saved, "flags" | "evidence" | "heard">) {
+  const c = CASE.confrontation;
+  return c.npc === npc && s.flags.includes("board-solved") && !s.flags.includes(CASE.doneFlag) && check(c.when, s);
 }
 
 let toastId = 0;
@@ -121,19 +144,24 @@ export const useGame = create<GameState>()(
         const evidence = [...s.evidence];
         const flags = [...s.flags];
         const gained: string[] = [];
-        let puzzle = false;
+        let pending = s.pending;
+        let travel: { to: string; at: Point } | null = null;
         for (const e of effects) {
-          if ("give" in e && !evidence.includes(e.give)) {
-            evidence.push(e.give);
-            gained.push(e.give);
-          } else if ("flag" in e && !flags.includes(e.flag)) {
-            flags.push(e.flag);
-          } else if ("puzzle" in e) {
-            puzzle = true;
+          if ("give" in e) {
+            if (!evidence.includes(e.give)) {
+              evidence.push(e.give);
+              gained.push(e.give);
+            }
+          } else if ("flag" in e) {
+            if (!flags.includes(e.flag)) flags.push(e.flag);
+          } else if ("open" in e) {
+            pending = e.open;
+          } else if ("travel" in e) {
+            travel = e.travel;
           }
         }
         let boardFresh = s.boardFresh;
-        if (!flags.includes("board-unlocked") && boardNeeds.every((n) => evidence.includes(n.evidence))) {
+        if (!flags.includes("board-unlocked") && CASE.boardNeeds.every((n) => evidence.includes(n.evidence))) {
           flags.push("board-unlocked");
           boardFresh = true;
         }
@@ -141,8 +169,9 @@ export const useGame = create<GameState>()(
           evidence,
           flags,
           reveals: [...s.reveals, ...gained],
-          pendingPuzzle: s.pendingPuzzle || puzzle,
+          pending,
           boardFresh,
+          ...(travel ? { location: travel.to, spawn: travel.at, hover: null } : {}),
         });
         if (boardFresh && !s.boardFresh) get().toastMsg("Your deduction board is ready. Open it from the top of the screen.");
       };
@@ -153,7 +182,10 @@ export const useGame = create<GameState>()(
       const afterOverlays = () => {
         const s = get();
         if (s.reveals.length || s.dialogue) return;
-        if (s.pendingPuzzle) set({ pendingPuzzle: false, modal: "reenact" });
+        if (!s.pending) return;
+        const p = s.pending;
+        if (p.startsWith("choice:")) set({ pending: null, modal: "choice", choice: p.slice(7) });
+        else set({ pending: null, modal: p as Modal });
       };
 
       return {
@@ -163,7 +195,8 @@ export const useGame = create<GameState>()(
         dialogue: null,
         reveals: [],
         modal: null,
-        pendingPuzzle: false,
+        pending: null,
+        choice: null,
         hover: null,
         toast: null,
         replayTick: 0,
@@ -172,12 +205,36 @@ export const useGame = create<GameState>()(
 
         begin: (fresh) => {
           if (fresh || get().startedAt === null) {
-            set({ ...freshSave(), startedAt: Date.now(), spawn: CASE.start.at, screen: "play", modal: null, reveals: [], boardFresh: false });
+            useAct(1);
+            set({ ...freshSave(), startedAt: Date.now(), spawn: CASE.start.at, screen: "play", modal: null, reveals: [], boardFresh: false, pending: null });
             say(CASE.intro);
           } else {
-            const done = get().flags.includes(CASE.doneFlag);
-            set({ screen: done ? "act-done" : "play", spawn: null, dialogue: null, modal: null, reveals: [] });
+            useAct(get().act);
+            const s = get();
+            const done = s.flags.includes(CASE.doneFlag);
+            const resume = done ? undefined : CASE.resume?.find((r) => check(r.when, s));
+            set({ screen: done ? "act-done" : "play", spawn: null, dialogue: null, modal: null, reveals: [], pending: resume?.open ?? null });
+            afterOverlays();
           }
+        },
+
+        startAct: (n) => {
+          useAct(n);
+          const s = get();
+          set({
+            act: n,
+            location: CASE.start.location,
+            spawn: CASE.start.at,
+            flags: s.flags.filter((f) => !ACT_FLAGS.includes(f)),
+            actStart: { ...s.stats },
+            hintLevel: {},
+            screen: "play",
+            modal: null,
+            reveals: [],
+            pending: null,
+            boardFresh: false,
+          });
+          say(CASE.intro);
         },
 
         travel: (to, at) => set({ location: to, spawn: at, hover: null }),
@@ -252,9 +309,15 @@ export const useGame = create<GameState>()(
         wrong: () => set({ stats: { ...get().stats, wrong: get().stats.wrong + 1 } }),
 
         solveReenactment: () => {
+          const r = CASE.reenactment;
+          if (!r.replay) {
+            set({ modal: null });
+            say(r.solved, { effects: r.effects });
+            return;
+          }
           set({ modal: null, replayTick: get().replayTick + 1 });
           // Let the replay play before Wren speaks.
-          setTimeout(() => say(CASE.reenactment.solved, { effects: CASE.reenactment.effects }), 2600);
+          setTimeout(() => say(r.solved, { effects: r.effects }), 2600);
         },
 
         solveBoard: () => {
@@ -267,6 +330,23 @@ export const useGame = create<GameState>()(
           say(CASE.confrontation.outro, { effects: CASE.confrontation.effects, then: "act-done" });
         },
 
+        resolveChoice: () => {
+          const c = CASE.choices?.[get().choice ?? ""];
+          set({ modal: null, choice: null });
+          if (c) apply(c.effects);
+          afterOverlays();
+        },
+
+        solveMatch: () => {
+          set({ modal: null });
+          if (CASE.match) say(CASE.match.solved, { effects: CASE.match.effects });
+        },
+
+        finishTrail: () => {
+          set({ modal: null });
+          if (CASE.trail) say(CASE.trail.solved, { effects: CASE.trail.effects });
+        },
+
         hint: () => {
           const s = get();
           if (s.dialogue || s.modal) return;
@@ -275,7 +355,7 @@ export const useGame = create<GameState>()(
           const level = s.hintLevel[obj.id] ?? 0;
           let text: string;
           if (obj.id === "gather") {
-            const missing = boardNeeds.find((n) => !s.evidence.includes(n.evidence));
+            const missing = CASE.boardNeeds.find((n) => !s.evidence.includes(n.evidence));
             text = missing?.hint ?? "Open the deduction board.";
           } else {
             text = obj.hints[Math.min(level, 2)];
@@ -295,14 +375,19 @@ export const useGame = create<GameState>()(
             if (get().toast?.id === id) set({ toast: null });
           }, 5200);
         },
-        backToTitle: () => set({ screen: "title", dialogue: null, modal: null, reveals: [] }),
+        backToTitle: () => set({ screen: "title", dialogue: null, modal: null, reveals: [], choice: null }),
       };
     },
     {
       name: "curio-case-01",
       storage: createJSONStorage(() => localStorage),
-      version: 1,
+      version: 2,
+      migrate: (old) => ({ ...(old as Saved), act: 1, actStart: { wrong: 0, hints: 0 } }),
+      onRehydrateStorage: () => (s) => {
+        if (s) useAct(s.act);
+      },
       partialize: (s): Saved => ({
+        act: s.act,
         location: s.location,
         evidence: s.evidence,
         flags: s.flags,
@@ -310,6 +395,7 @@ export const useGame = create<GameState>()(
         met: s.met,
         examined: s.examined,
         stats: s.stats,
+        actStart: s.actStart,
         hintLevel: s.hintLevel,
         startedAt: s.startedAt,
       }),
@@ -331,4 +417,7 @@ export function rank(stats: Saved["stats"]) {
   return "Constable";
 }
 
-export { CASE };
+/** Mistakes and hints in the current act only. */
+export function actStats(s: Pick<Saved, "stats" | "actStart">) {
+  return { wrong: s.stats.wrong - s.actStart.wrong, hints: s.stats.hints - s.actStart.hints };
+}

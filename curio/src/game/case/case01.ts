@@ -227,7 +227,7 @@ export const case01: CaseFile = {
           showWhen: { heard: ["mrs-hall:haunting", "landlord:room"], notEvidence: ["haunted-room"] },
           variants: [{ lines: [
             { who: "wren", text: "We've heard both of them now. Let's rebuild exactly what happened in here, in order." },
-          ], effects: [{ puzzle: "reenact-haunting" }] }],
+          ], effects: [{ open: "reenact" }] }],
         },
       ],
     },
@@ -702,6 +702,8 @@ export const case01: CaseFile = {
       { who: "wren", text: "He was in this room the whole time. They just couldn't see him." },
     ],
     effects: [{ give: "haunted-room" }],
+    replay: true,
+    title: "What happened in this room?",
   },
 
   board: {
@@ -875,7 +877,15 @@ export const case01: CaseFile = {
     { text: "He threw off his clothes to become invisible, knocked Jaffers out, and escaped. Nobody knew where he went.", page: "pp. 30–31" },
   ],
   doneFlag: "act1-done",
+  next: {
+    title: "Next: The Trail to London",
+    teaser: "Follow him back to where it began: a theatre shop in Drury Lane, a night in a London store, two boys and a line of muddy footprints.",
+    act: 2,
+  },
   outro: [],
+  get boardNeeds() {
+    return boardNeeds;
+  },
 };
 
 /** Evidence the board needs before it opens, with where to find each piece. */
