@@ -1,0 +1,224 @@
+"use client";
+
+/**
+ * Procedural sound: every ambience and effect is synthesised with Web Audio,
+ * so the game needs no audio files and costs nothing to run.
+ * The context starts on the first user gesture (the title-screen button).
+ */
+
+type Ambience = "wind" | "fire" | "room";
+
+let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
+let noiseBuf: AudioBuffer | null = null;
+let current: { kind: Ambience; stop: () => void } | null = null;
+let crackleTimer: ReturnType<typeof setTimeout> | null = null;
+let muted = typeof window !== "undefined" && localStorage.getItem("curio-muted") === "1";
+const listeners = new Set<(m: boolean) => void>();
+
+export function unlockAudio() {
+  if (ctx) {
+    if (ctx.state === "suspended") void ctx.resume();
+    return;
+  }
+  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  ctx = new AC();
+  master = ctx.createGain();
+  master.gain.value = muted ? 0 : 0.9;
+  master.connect(ctx.destination);
+  // Two seconds of brown-ish noise, reused by everything.
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < d.length; i++) {
+    const white = Math.random() * 2 - 1;
+    last = (last + 0.02 * white) / 1.02;
+    d[i] = last * 3.5 + white * 0.04;
+  }
+}
+
+export function isMuted() {
+  return muted;
+}
+
+export function onMuteChange(fn: (m: boolean) => void) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+export function setMuted(m: boolean) {
+  muted = m;
+  localStorage.setItem("curio-muted", m ? "1" : "0");
+  if (ctx && master) master.gain.setTargetAtTime(m ? 0 : 0.9, ctx.currentTime, 0.1);
+  listeners.forEach((fn) => fn(m));
+}
+
+function noiseSource(loop = true) {
+  const src = ctx!.createBufferSource();
+  src.buffer = noiseBuf;
+  src.loop = loop;
+  return src;
+}
+
+export function setAmbience(kind: Ambience) {
+  if (!ctx || !master) return;
+  if (current?.kind === kind) return;
+  current?.stop();
+  if (crackleTimer) clearTimeout(crackleTimer);
+
+  const out = ctx.createGain();
+  out.gain.value = 0;
+  out.connect(master);
+  const t = ctx.currentTime;
+  const nodes: AudioScheduledSourceNode[] = [];
+
+  const src = noiseSource();
+  const lp = ctx.createBiquadFilter();
+  lp.type = "lowpass";
+  src.connect(lp).connect(out);
+  nodes.push(src);
+
+  if (kind === "wind") {
+    lp.frequency.value = 520;
+    lp.Q.value = 0.8;
+    // Slow gusts.
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.value = 0.09;
+    lfoGain.gain.value = 260;
+    lfo.connect(lfoGain).connect(lp.frequency);
+    lfo.start();
+    nodes.push(lfo);
+    out.gain.setTargetAtTime(0.32, t, 1.2);
+  } else if (kind === "fire") {
+    lp.frequency.value = 320;
+    out.gain.setTargetAtTime(0.22, t, 1);
+    const crackle = () => {
+      if (!ctx || current?.kind !== "fire") return;
+      const n = noiseSource(false);
+      const hp = ctx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = 1800 + Math.random() * 2500;
+      const g = ctx.createGain();
+      const now = ctx.currentTime;
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.05 + Math.random() * 0.08, now + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.03 + Math.random() * 0.05);
+      n.connect(hp).connect(g).connect(out);
+      n.start(now, Math.random());
+      n.stop(now + 0.1);
+      crackleTimer = setTimeout(crackle, 60 + Math.random() * (Math.random() < 0.2 ? 900 : 260));
+    };
+    crackle();
+  } else {
+    lp.frequency.value = 180;
+    out.gain.setTargetAtTime(0.16, t, 1);
+  }
+
+  src.start(0, Math.random() * 2);
+  current = {
+    kind,
+    stop: () => {
+      const now = ctx!.currentTime;
+      out.gain.cancelScheduledValues(now);
+      out.gain.setTargetAtTime(0, now, 0.4);
+      setTimeout(() => nodes.forEach((n) => n.stop()), 2000);
+    },
+  };
+}
+
+function blip(freq: number, dur: number, type: OscillatorType, vol: number, when = 0, glideTo?: number) {
+  if (!ctx || !master) return;
+  const t = ctx.currentTime + when;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(master);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+
+function burst(filter: BiquadFilterType, freq: number, dur: number, vol: number, when = 0) {
+  if (!ctx || !master) return;
+  const t = ctx.currentTime + when;
+  const n = noiseSource(false);
+  const f = ctx.createBiquadFilter();
+  f.type = filter;
+  f.frequency.value = freq;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  n.connect(f).connect(g).connect(master);
+  n.start(t, Math.random());
+  n.stop(t + dur + 0.05);
+}
+
+export const sfx = {
+  step(surface: "snow" | "wood") {
+    if (surface === "snow") burst("bandpass", 900 + Math.random() * 500, 0.09, 0.09);
+    else {
+      blip(95 + Math.random() * 20, 0.07, "sine", 0.05);
+      burst("lowpass", 600, 0.05, 0.03);
+    }
+  },
+  select() {
+    blip(660, 0.08, "triangle", 0.035);
+  },
+  reveal() {
+    burst("highpass", 3000, 0.25, 0.05);
+    blip(523, 0.9, "sine", 0.06, 0.05);
+    blip(784, 1.1, "sine", 0.05, 0.16);
+    blip(1046, 1.3, "sine", 0.03, 0.28);
+  },
+  pin() {
+    blip(140, 0.12, "sine", 0.12, 0, 70);
+    burst("lowpass", 1200, 0.05, 0.06);
+  },
+  wrong() {
+    blip(180, 0.35, "triangle", 0.07, 0, 120);
+  },
+  solved() {
+    [392, 494, 587, 784].forEach((f, i) => blip(f, 1.4, "sine", 0.05, i * 0.11));
+  },
+  door() {
+    burst("lowpass", 500, 0.35, 0.12);
+    blip(70, 0.3, "sine", 0.1, 0.02, 45);
+  },
+  slam() {
+    burst("lowpass", 900, 0.5, 0.35);
+    blip(55, 0.5, "sine", 0.25, 0, 35);
+  },
+  sniff() {
+    burst("bandpass", 2400, 0.18, 0.05);
+    burst("bandpass", 2600, 0.22, 0.06, 0.22);
+  },
+  whoosh() {
+    if (!ctx || !master) return;
+    const t = ctx.currentTime;
+    const n = noiseSource(false);
+    const f = ctx.createBiquadFilter();
+    f.type = "bandpass";
+    f.Q.value = 1.5;
+    f.frequency.setValueAtTime(300, t);
+    f.frequency.exponentialRampToValueAtTime(2200, t + 0.35);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.18, t + 0.15);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+    n.connect(f).connect(g).connect(master);
+    n.start(t, Math.random());
+    n.stop(t + 0.5);
+  },
+  page() {
+    burst("highpass", 2500, 0.18, 0.04);
+  },
+  type() {
+    burst("bandpass", 3200 + Math.random() * 600, 0.018, 0.012);
+  },
+};

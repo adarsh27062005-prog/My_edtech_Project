@@ -1,0 +1,160 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { canConfront, CASE, topicsFor, useGame } from "@/game/state/store";
+import { sfx } from "@/game/audio/sound";
+import { Portrait, speakerName } from "./parts";
+
+const CPS = 58; // characters per second
+
+export default function DialoguePanel() {
+  const d = useGame((s) => s.dialogue);
+  const blocked = useGame((s) => s.reveals.length > 0 || s.modal !== null);
+  if (!d || blocked) return null;
+  return d.menu ? <TopicMenu /> : <LineView key={`${d.npc ?? "x"}-${d.lines.length}-${d.lines[0]?.text}-${d.i}`} />;
+}
+
+function LineView() {
+  const d = useGame((s) => s.dialogue)!;
+  const advance = useGame((s) => s.advance);
+  const line = d.lines[d.i];
+  const [shown, setShown] = useState(0);
+  const done = shown >= line.text.length;
+  const reduce = useRef(typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  useEffect(() => {
+    if (reduce.current) {
+      setShown(line.text.length);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    let last = 0;
+    const tick = (now: number) => {
+      const n = Math.min(line.text.length, Math.floor(((now - start) / 1000) * CPS));
+      if (n !== last) {
+        if (n % 3 === 0) sfx.type();
+        last = n;
+        setShown(n);
+      }
+      if (n < line.text.length) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [line.text]);
+
+  const next = () => {
+    if (!done) setShown(line.text.length);
+    else advance();
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        next();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const name = speakerName(line.who);
+  const tint = CASE.characters[line.who]?.tint;
+  const isDetective = line.who === "detective";
+
+  return (
+    // A div, not a button: Space/Enter are handled once, by the window listener above.
+    <div
+      role="button"
+      tabIndex={-1}
+      onClick={next}
+      className="ink-fade absolute inset-x-0 bottom-0 z-30 flex h-[31cqh] cursor-pointer items-end text-left outline-none"
+      aria-live="polite"
+    >
+      {name && !isDetective && (
+        <Portrait who={line.who} toward="right" className="rise absolute bottom-0 left-[2.5cqw] h-[29cqh] w-[17cqw]" key={line.who} />
+      )}
+      <div className={`relative mb-[3.4cqh] mr-[6cqw] max-w-[62ch] ${name && !isDetective ? "ml-[21cqw]" : "ml-[8cqw]"}`}>
+        {name && (
+          <div className="font-fell mb-[0.4cqw] text-[1.7cqw]" style={{ color: isDetective ? "#c9d4e0" : tint }}>
+            {name}
+          </div>
+        )}
+        <p className={`text-[1.42cqw] leading-[1.6] ${line.who === "narration" ? "italic text-[#d9d2c4]" : "text-[#f1ebdf]"}`}>
+          {line.text.slice(0, shown)}
+          <span className="opacity-0">{line.text.slice(shown)}</span>
+        </p>
+      </div>
+      <span
+        className={`absolute bottom-[3cqh] right-[2.6cqw] text-[1cqw] text-lamp transition-opacity ${done ? "opacity-90" : "opacity-0"}`}
+      >
+        Click to continue
+      </span>
+    </div>
+  );
+}
+
+function TopicMenu() {
+  const d = useGame((s) => s.dialogue)!;
+  const state = useGame();
+  const npc = d.npc!;
+  const c = CASE.characters[npc];
+  const topics = topicsFor(npc, state);
+  const confront = canConfront(npc, state);
+  const items: { id: string; text: string; heard: boolean; special?: boolean }[] = [
+    ...(confront ? [{ id: "__confront", text: "I know what really happened.", heard: false, special: true }] : []),
+    ...topics.map((t) => ({ id: t.id, text: t.ask, heard: state.heard.includes(`${npc}:${t.id}`) })),
+  ];
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const n = Number(e.key);
+      if (n >= 1 && n <= items.length) state.ask(items[n - 1].id);
+      if (e.key === "Escape" || e.key === "0") state.leaveConversation();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  return (
+    <div className="ink-fade-tall absolute inset-x-0 bottom-0 z-30 flex h-[46cqh] items-end">
+      <Portrait who={npc} toward="right" className="absolute bottom-0 left-[2.5cqw] h-[29cqh] w-[17cqw]" />
+      <div className="mb-[3cqh] ml-[21cqw] mr-[4cqw] flex-1">
+        <div className="font-fell mb-[0.6cqw] text-[1.7cqw]" style={{ color: c.tint }}>
+          {c.name}
+        </div>
+        <ol className="flex flex-col gap-[0.25cqw]">
+          {items.map((it, i) => (
+            <li key={it.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.select();
+                  state.ask(it.id);
+                }}
+                className={`lamp-focus group flex w-full items-baseline gap-[0.9cqw] rounded-[0.3cqw] px-[0.6cqw] py-[0.3cqw] text-left text-[1.35cqw] transition-colors hover:bg-white/8 ${
+                  it.special ? "text-lamp" : it.heard ? "text-[#a59d90]" : "text-[#f1ebdf]"
+                }`}
+              >
+                <span className="w-[1.2cqw] shrink-0 text-right text-[1cqw] text-[#8c8478] tabular-nums">{i + 1}</span>
+                <span className="group-hover:text-lamp-soft">{it.text}</span>
+                {it.heard && <span className="text-[0.95cqw] italic text-[#7f786d]">asked</span>}
+              </button>
+            </li>
+          ))}
+          <li>
+            <button
+              type="button"
+              onClick={() => state.leaveConversation()}
+              className="lamp-focus flex w-full items-baseline gap-[0.9cqw] rounded-[0.3cqw] px-[0.6cqw] py-[0.3cqw] text-left text-[1.2cqw] text-[#8f887c] hover:bg-white/8 hover:text-[#d9d2c4]"
+            >
+              <span className="w-[1.2cqw] shrink-0" />
+              Leave the conversation
+            </button>
+          </li>
+        </ol>
+      </div>
+    </div>
+  );
+}

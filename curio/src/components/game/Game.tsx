@@ -1,0 +1,88 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import * as Phaser from "phaser";
+import { BootScene } from "@/game/scenes/BootScene";
+import { LocationScene, STAGE_H, STAGE_W } from "@/game/scenes/LocationScene";
+import { useGame } from "@/game/state/store";
+import TitleScreen from "./TitleScreen";
+import Hud from "./Hud";
+import HoverTag from "./HoverTag";
+import DialoguePanel from "./DialoguePanel";
+import EvidenceReveal from "./EvidenceReveal";
+import Casebook from "./Casebook";
+import DeductionBoard from "./DeductionBoard";
+import Reenactment from "./Reenactment";
+import Confrontation from "./Confrontation";
+import ActDone from "./ActDone";
+import Toast from "./Toast";
+import PlaceCard from "./PlaceCard";
+
+export default function Game() {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const screen = useGame((s) => s.screen);
+  const modal = useGame((s) => s.modal);
+  const reveal = useGame((s) => s.reveals[0]);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    let game: Phaser.Game | null = null;
+    // Deferred so React StrictMode's mount/unmount/mount never leaves two games behind.
+    const frame = requestAnimationFrame(() => {
+      game = new Phaser.Game({
+        type: Phaser.AUTO,
+        parent: host,
+        width: STAGE_W,
+        height: STAGE_H,
+        backgroundColor: "#0d0c11",
+        scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+        audio: { noAudio: true },
+        render: { antialias: true, roundPixels: false },
+        scene: [BootScene, LocationScene],
+      });
+      if (process.env.NODE_ENV === "development") Object.assign(window, { __curio: { game, store: useGame } });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      game?.destroy(true);
+    };
+  }, []);
+
+  // Keyboard shortcuts for the overlays.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const s = useGame.getState();
+      if (s.screen !== "play") return;
+      if (e.key === "Escape" && s.modal && s.modal !== "reenact" && s.modal !== "confront") s.closeModal();
+      if (s.dialogue || s.reveals.length || s.modal) return;
+      if (e.key === "c" || e.key === "C") s.openModal("casebook");
+      if ((e.key === "b" || e.key === "B") && s.flags.includes("board-unlocked") && !s.flags.includes("board-solved")) s.openModal("board");
+      if (e.key === "h" || e.key === "H") s.hint();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <div className="stage">
+      <div ref={hostRef} className="absolute inset-0" />
+      {screen === "title" && <TitleScreen />}
+      {screen === "play" && (
+        <>
+          <PlaceCard />
+          <Hud />
+          <HoverTag />
+          <DialoguePanel />
+          <Toast />
+          {modal === "casebook" && <Casebook />}
+          {modal === "board" && <DeductionBoard />}
+          {modal === "reenact" && <Reenactment />}
+          {modal === "confront" && <Confrontation />}
+          {reveal && <EvidenceReveal key={reveal} id={reveal} />}
+        </>
+      )}
+      {screen === "act-done" && <ActDone />}
+    </div>
+  );
+}

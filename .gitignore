@@ -1,0 +1,7 @@
+# Local Claude settings (personal permissions)
+.claude/settings.local.json
+# Secrets anywhere in the tree
+.env*
+# OS clutter
+.DS_Store
+Thumbs.db

@@ -1,0 +1,75 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { currentObjective, isLocked, useGame } from "@/game/state/store";
+import { isMuted, onMuteChange, setMuted } from "@/game/audio/sound";
+
+export default function Hud() {
+  const state = useGame();
+  const objective = currentObjective(state);
+  const locked = isLocked(state);
+  const boardOpen = state.flags.includes("board-unlocked") && !state.flags.includes("board-solved");
+  const [muted, setM] = useState(isMuted());
+  useEffect(() => {
+    const off = onMuteChange(setM);
+    return () => {
+      off();
+    };
+  }, []);
+
+  return (
+    <div className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between p-[1.4cqw] transition-opacity ${locked ? "opacity-0" : "opacity-100"}`}>
+      {objective ? (
+        <div className="fade max-w-[40cqw] rounded-[0.3cqw] bg-[rgba(14,12,18,0.72)] px-[1.1cqw] py-[0.7cqw] shadow-[0_0.4cqw_1.4cqw_rgba(0,0,0,0.4)] backdrop-blur-[2px]" key={objective.id}>
+          <div className="font-fell text-[1.05cqw] italic text-lamp">Your lead</div>
+          <div className="text-[1.12cqw] leading-snug text-[#efe7da]">{objective.text}</div>
+        </div>
+      ) : (
+        <span />
+      )}
+      <nav className="pointer-events-auto flex items-center gap-[0.6cqw]" aria-label="Case tools">
+        <HudButton onClick={() => state.openModal("casebook")} label="Casebook" sub={`${state.evidence.length}`} keyHint="C" disabled={locked} />
+        {boardOpen && (
+          <HudButton
+            onClick={() => state.openModal("board")}
+            label="Deduction board"
+            keyHint="B"
+            disabled={locked}
+            className={state.boardFresh ? "pulse-lamp ring-1 ring-lamp" : ""}
+          />
+        )}
+        <HudButton onClick={() => state.hint()} label="Ask Wren" keyHint="H" disabled={locked} />
+        <HudButton onClick={() => setMuted(!muted)} label={muted ? "Sound off" : "Sound on"} disabled={false} />
+      </nav>
+    </div>
+  );
+}
+
+function HudButton({
+  onClick,
+  label,
+  sub,
+  keyHint,
+  disabled,
+  className = "",
+}: {
+  onClick: () => void;
+  label: string;
+  sub?: string;
+  keyHint?: string;
+  disabled: boolean;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={keyHint ? `${label} (${keyHint})` : label}
+      className={`lamp-focus flex items-center gap-[0.5cqw] rounded-[0.3cqw] bg-[rgba(14,12,18,0.72)] px-[0.9cqw] py-[0.5cqw] text-[1.02cqw] text-[#efe7da] shadow-[0_0.4cqw_1.4cqw_rgba(0,0,0,0.4)] backdrop-blur-[2px] transition-colors hover:bg-[rgba(40,34,44,0.9)] hover:text-lamp-soft ${className}`}
+    >
+      {label}
+      {sub !== undefined && <span className="rounded-full bg-lamp px-[0.45cqw] text-[0.85cqw] font-semibold text-[#21170c] tabular-nums">{sub}</span>}
+    </button>
+  );
+}

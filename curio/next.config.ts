@@ -1,0 +1,19 @@
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  // Let phones and laptops on the same home/office Wi-Fi open the dev server by IP
+  // (private network ranges only). Wi-Fi IPs change, so match the whole range.
+  allowedDevOrigins: ["10.*.*.*", "192.168.*.*", "172.*.*.*"],
+  cacheComponents: true,
+  partialPrefetching: true,
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
+
+export default nextConfig;

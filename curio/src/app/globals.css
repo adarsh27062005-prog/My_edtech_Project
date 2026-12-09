@@ -1,0 +1,187 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #1a1820;
+  --ink-2: #26232e;
+  --lamp: #e3a048;
+  --lamp-soft: #f3c98a;
+  --frost: #a9bdd0;
+  --paper: #e9dec6;
+  --paper-ink: #2b2420;
+  --wax: #9b2c24;
+  --moss: #5f7a5a;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-lamp: var(--lamp);
+  --color-lamp-soft: var(--lamp-soft);
+  --color-frost: var(--frost);
+  --color-paper: var(--paper);
+  --color-paper-ink: var(--paper-ink);
+  --color-wax: var(--wax);
+  --font-fell: var(--font-fell-english);
+  --font-read: var(--font-literata);
+}
+
+html,
+body {
+  background: #0d0c11;
+  color: #ece4d6;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-literata), Georgia, serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The game stage: a 1376 x 768 painting, scaled to fit, with UI sized in container units. */
+.stage {
+  container-type: size;
+  position: relative;
+  aspect-ratio: 1376 / 768;
+  width: min(100vw, calc(100dvh * 1376 / 768));
+  overflow: hidden;
+  font-size: clamp(14px, 1.42cqw, 21px);
+  line-height: 1.55;
+  user-select: none;
+}
+
+.font-fell {
+  font-family: var(--font-fell-english), Georgia, serif;
+  letter-spacing: 0.005em;
+}
+
+/* Paper with a little fibre to it. */
+.paper {
+  background-color: var(--paper);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .2 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at 50% 40%, rgba(255, 250, 235, 0.5), rgba(150, 120, 80, 0.18));
+  color: var(--paper-ink);
+}
+
+/* Cork for the deduction board. */
+.cork {
+  background-color: #7a5a3b;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .09 0 0 0 0 .03 0 0 0 .95 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E"),
+    radial-gradient(110% 80% at 50% 45%, #8d6a46, #4e3622);
+}
+
+.ink-fade {
+  background: linear-gradient(to top, rgba(14, 12, 18, 0.96) 0%, rgba(14, 12, 18, 0.9) 55%, rgba(14, 12, 18, 0) 100%);
+}
+
+.lamp-focus:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@keyframes card-in {
+  from {
+    transform: perspective(1200px) rotateY(-88deg) translateY(4%) scale(0.92);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    transform: perspective(1200px) rotateY(0) translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+.card-in {
+  animation: card-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.rise {
+  animation: rise 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.fade {
+  animation: fade 300ms ease both;
+}
+
+@keyframes shake {
+  10%,
+  90% {
+    transform: translateX(-2px);
+  }
+  20%,
+  80% {
+    transform: translateX(4px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-7px);
+  }
+  40%,
+  60% {
+    transform: translateX(7px);
+  }
+}
+.shake {
+  animation: shake 420ms both;
+}
+
+@keyframes stamp {
+  from {
+    transform: scale(2.2) rotate(-14deg);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) rotate(-8deg);
+    opacity: 1;
+  }
+}
+.stamp {
+  animation: stamp 320ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes pulse-lamp {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(227, 160, 72, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 0.5cqw rgba(227, 160, 72, 0.35);
+  }
+}
+.pulse-lamp {
+  animation: pulse-lamp 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-in,
+  .rise,
+  .fade,
+  .shake,
+  .stamp,
+  .pulse-lamp {
+    animation: none;
+  }
+}
+
+.ink-fade-tall {
+  background: linear-gradient(to top, rgba(14, 12, 18, 0.97) 0%, rgba(14, 12, 18, 0.94) 72%, rgba(14, 12, 18, 0) 100%);
+}

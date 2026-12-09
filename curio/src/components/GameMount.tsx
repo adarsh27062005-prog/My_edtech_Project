@@ -1,0 +1,13 @@
+"use client";
+
+import dynamic from "next/dynamic";
+
+// Phaser touches `window` when imported, so the whole game only loads in the browser.
+const Game = dynamic(() => import("./game/Game"), {
+  ssr: false,
+  loading: () => <div className="stage bg-[#0d0c11]" />,
+});
+
+export default function GameMount() {
+  return <Game />;
+}
