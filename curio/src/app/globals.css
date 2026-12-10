@@ -390,3 +390,27 @@ body {
     transform: rotate(-90deg);
   }
 }
+
+/* An invisible speaker: a faint ripple of air, as if something solid but clear stands there. */
+.unseen {
+  background: radial-gradient(ellipse at 50% 30%, rgba(190, 230, 220, 0.16), rgba(190, 230, 220, 0.05) 45%, transparent 70%);
+  box-shadow: inset 0 0 3cqw rgba(200, 240, 230, 0.08);
+  filter: blur(0.6cqw);
+  animation: unseen 4.2s ease-in-out infinite;
+}
+@keyframes unseen {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translateY(0) scaleX(1);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translateY(-0.6cqh) scaleX(1.03);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .unseen {
+    animation: none;
+  }
+}

@@ -6,6 +6,7 @@ import * as Phaser from "phaser";
 import { BootScene } from "@/game/scenes/BootScene";
 import { LocationScene, STAGE_H, STAGE_W } from "@/game/scenes/LocationScene";
 import { useGame } from "@/game/state/store";
+import { renderPreview, setMood, stopMusic } from "@/game/audio/music";
 import TitleScreen from "./TitleScreen";
 import Hud from "./Hud";
 import HoverTag from "./HoverTag";
@@ -45,13 +46,17 @@ export default function Game() {
         render: { antialias: true, roundPixels: false },
         scene: [BootScene, LocationScene],
       });
-      if (process.env.NODE_ENV === "development") Object.assign(window, { __curio: { game, store: useGame } });
+      if (process.env.NODE_ENV === "development") Object.assign(window, { __curio: { game, store: useGame }, __music: { renderPreview } });
     });
     return () => {
       cancelAnimationFrame(frame);
       game?.destroy(true);
     };
   }, []);
+
+  // Music: tense while catching a liar, calm otherwise. Stops when leaving the chapter.
+  useEffect(() => setMood(modal === "confront" ? "tense" : "calm"), [modal]);
+  useEffect(() => stopMusic, []);
 
   // Keyboard shortcuts for the overlays.
   useEffect(() => {

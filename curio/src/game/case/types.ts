@@ -38,7 +38,9 @@ export type Effect =
   | { give: string }
   | { flag: string }
   | { open: Opening }
-  | { travel: { to: string; at: Point } };
+  | { travel: { to: string; at: Point } }
+  /** Close the act: play the outro, then the end screen. */
+  | { end: true };
 
 export interface Character {
   id: string;
@@ -253,9 +255,10 @@ export interface CaseFile {
   locations: Record<string, Location>;
   conversations: Record<string, Conversation>;
   evidence: Record<string, Evidence>;
-  board: Board;
+  /** Acts without a deduction board (the finale) leave this out. */
+  board?: Board;
   confrontation: Confrontation;
-  reenactment: {
+  reenactment?: {
     prompt: string;
     moments: { id: string; text: string }[];
     /** Correct order of moment ids. */

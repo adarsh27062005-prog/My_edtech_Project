@@ -12,7 +12,7 @@ const MAX_PINS = 3;
 const tilt = (id: string, i: number) => ((id.length * 7 + i * 13) % 7) - 3;
 
 export default function DeductionBoard() {
-  const board = CASE.board;
+  const board = CASE.board!;
   const evidence = useGame((s) => s.evidence);
   const many = evidence.length > 10;
   const close = useGame((s) => s.closeModal);

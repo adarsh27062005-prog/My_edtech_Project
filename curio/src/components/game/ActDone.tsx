@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { ACTS, actStats, CASE, rank, useGame } from "@/game/state/store";
 import { sfx } from "@/game/audio/sound";
 import { Button } from "./parts";
+import Link from "next/link";
+import { markFinished } from "@/review/schedule";
 
 export default function ActDone() {
   const all = useGame((s) => s.stats);
@@ -22,7 +24,8 @@ export default function ActDone() {
 
   useEffect(() => {
     sfx.solved();
-  }, []);
+    if (finale) markFinished("footprints");
+  }, [finale]);
 
   return (
     <div className="fade absolute inset-0 z-50 overflow-y-auto bg-[rgba(10,9,14,0.9)]">
@@ -57,6 +60,14 @@ export default function ActDone() {
           {finale && (
             <p className="mt-[3cqw] text-[1.1cqw] leading-relaxed text-[#bdb4a5]">
               You followed Griffin from a burnt house in London to a village inn in Iping. That is the whole of “Footprints without Feet”.
+            </p>
+          )}
+          {finale && (
+            <p className="mt-[1.4cqw] text-[1.1cqw] leading-relaxed text-[#bdb4a5]">
+              The case will be reopened tomorrow for a 3-minute review, and again on day 3 and day 7. That is how it stays in your memory for the exam.{" "}
+              <Link href="/footprints/revise" className="text-lamp-soft underline decoration-dotted underline-offset-4">
+                Revision sheet
+              </Link>
             </p>
           )}
           <div className="mt-[2.4cqw] flex gap-[0.8cqw]">

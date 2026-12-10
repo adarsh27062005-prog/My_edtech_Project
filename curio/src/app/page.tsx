@@ -1,8 +1,10 @@
 import Link from "next/link";
+import ChapterExtras from "@/components/review/ChapterExtras";
 
 /** The chapters Curio can play so far. Each one is a different kind of game. */
 const CHAPTERS = [
   {
+    id: "footprints" as const,
     href: "/footprints",
     art: "/game/bg/village.webp",
     subject: "English",
@@ -12,6 +14,7 @@ const CHAPTERS = [
     line: "Muddy footprints, an invisible man and a village that wants answers. Question witnesses, pin the evidence, break the lies.",
   },
   {
+    id: "heist" as const,
     href: "/heist",
     art: "/game/bg/heist-hideout.webp",
     subject: "Mathematics",
@@ -45,6 +48,7 @@ export default function Library() {
                   <p className="mt-3 leading-relaxed text-[#cfc6b8]">{c.line}</p>
                 </div>
               </Link>
+              <ChapterExtras chapter={c.id} />
             </li>
           ))}
         </ul>

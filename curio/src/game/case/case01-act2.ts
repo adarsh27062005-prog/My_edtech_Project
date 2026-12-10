@@ -932,7 +932,7 @@ export const case01act2: CaseFile = {
       { who: "reporter", text: "No ghost. No potion. Just a clever man who used his cleverness for himself." },
       { who: "reporter", text: "It's not as exciting. But it's true. I'll write it properly." },
       { who: "wren", text: "Drugs, fire, footprints, store, theatre shop, Iping. That's his whole trail." },
-      { who: "wren", text: "A brilliant scientist, and rather a lawless person. Case closed." },
+      { who: "wren", text: "A brilliant scientist, and rather a lawless person. Now let's go back to Iping." },
     ],
     effects: [{ flag: "act2-done" }],
     when: { flags: ["timeline-done"] },
@@ -1015,5 +1015,10 @@ export const case01act2: CaseFile = {
     { text: "The chapter opens with the footprints, but his story begins with the drugs and the fire.", page: "pp. 26–28" },
   ],
   doneFlag: "act2-done",
+  next: {
+    title: "Next: The Voice in the Bar",
+    teaser: "Back in Iping, the bar is empty at dusk. Or is it? Someone you can't see wants to tell you his side of the story.",
+    act: 3,
+  },
   outro: [],
 };

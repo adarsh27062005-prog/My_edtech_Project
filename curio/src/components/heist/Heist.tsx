@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { isMuted, onMuteChange, setAmbience, setMuted, sfx, unlockAudio } from "@/game/audio/sound";
 import { speak, stopVoice } from "@/game/audio/voice";
+import { isMusicOn, onMusicChange, playMusic, setMood, setMusicOn, stopMusic } from "@/game/audio/music";
 import { fill } from "@/heist/check";
 import { ALARM_MAX, JOB, rank, useHeist } from "@/heist/store";
+import { markFinished } from "@/review/schedule";
 import type { Beat, IntelBeat, SayBeat } from "@/heist/types";
 import { AnswerBench, BlurBench, ChoiceBench, CrossBench, HallBench, PlotBench, RatioBench, VarsBench, WriteBench } from "./benches";
 import { SolveBench } from "./SolveBench";
@@ -25,6 +27,25 @@ function Backdrop({ place, dim = 0.55 }: { place: string; dim?: number }) {
       )}
       <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, rgba(6,14,24,${dim * 0.7}) 0%, rgba(6,14,24,${dim}) 100%)` }} />
     </div>
+  );
+}
+
+function MusicButton() {
+  const [on, setOn] = useState(isMusicOn);
+  useEffect(() => {
+    const off = onMusicChange(setOn);
+    return () => {
+      off();
+    };
+  }, []);
+  return (
+    <button
+      type="button"
+      onClick={() => setMusicOn(!on)}
+      className="heist-focus rounded-full border border-[var(--chalk-dim)]/40 px-[0.9cqw] py-[0.2cqw] text-[0.85em] text-[var(--chalk-dim)] hover:bg-white/10 pointer-coarse:px-[1.6cqw] pointer-coarse:py-[1cqw] pointer-coarse:text-[1em]"
+    >
+      {on ? "Music on" : "Music off"}
+    </button>
   );
 }
 
@@ -72,6 +93,7 @@ function TopBar() {
       </div>
       <div className="flex items-center gap-[2cqw]">
         <AlarmMeter />
+        <MusicButton />
         <MuteButton />
       </div>
     </header>
@@ -334,6 +356,7 @@ function RouteMap() {
       </ol>
       <div className="flex items-center gap-[1.5cqw]">
         <Btn onClick={enterRoom}>Go in</Btn>
+        <MusicButton />
         <MuteButton />
       </div>
     </div>
@@ -346,6 +369,7 @@ function Title() {
   const go = (f: () => void) => {
     unlockAudio();
     setAmbience("rain");
+    playMusic("heist");
     f();
   };
   return (
@@ -376,7 +400,10 @@ function Title() {
 function Debrief() {
   const { scores, restart } = useHeist();
   const r = rank(scores);
-  useEffect(() => sfx.solved(), []);
+  useEffect(() => {
+    sfx.solved();
+    markFinished("heist");
+  }, []);
   return (
     <div className="blueprint absolute inset-0 flex gap-[4cqw] px-[4cqw] py-[5cqh]">
       <div className="flex w-[34cqw] shrink-0 flex-col">
@@ -400,6 +427,12 @@ function Debrief() {
       </div>
       <div className="flex-1 overflow-y-auto">
         <h2 className="font-rozha text-[1.6em]">What you can now do</h2>
+        <p className="mt-[0.4cqw] text-[0.95em] text-[var(--chalk-dim)]">
+          Nani will check you still have it tomorrow, then on day 3 and day 7: three minutes each, on the chapters page.{" "}
+          <Link href="/heist/revise" className="heist-focus underline decoration-dotted underline-offset-4 hover:text-[var(--chalk)]">
+            Revision sheet
+          </Link>
+        </p>
         <ul className="mt-[1cqw] flex flex-col gap-[0.8cqw]">
           {JOB.learned.map((l) => (
             <li key={l.text} className="border-l-[0.25cqw] border-[var(--brass)]/60 pl-[1.2cqw] leading-snug">
@@ -414,6 +447,10 @@ function Debrief() {
 
 export default function Heist() {
   const screen = useHeist((s) => s.screen);
+  // Music turns tense as the alarm nears a sweep; it stops when leaving the chapter.
+  const alarm = useHeist((s) => s.alarm);
+  useEffect(() => setMood(screen === "room" && alarm >= 2 ? "tense" : "calm"), [screen, alarm]);
+  useEffect(() => stopMusic, []);
   return (
     <>
       <div className="stage heist">

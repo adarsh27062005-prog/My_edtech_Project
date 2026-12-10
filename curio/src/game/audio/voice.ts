@@ -1,6 +1,7 @@
 import manifest from "./vo-manifest.json";
 import naturalManifest from "./vo-natural-manifest.json";
 import { isMuted, onMuteChange } from "./sound";
+import { duck } from "./music";
 
 /**
  * Spoken lines. Every recorded line lives at /game/vo/<key>.mp3, where the key is a hash
@@ -45,6 +46,7 @@ let queue: { who: string; text: string }[] = [];
 
 export function stopVoice() {
   queue = [];
+  duck(false);
   if (!current) return;
   current.pause();
   current = null;
@@ -59,9 +61,11 @@ function playNext() {
   const a = new Audio(`/game/${acted ? "vo-natural" : "vo"}/${key}.mp3`);
   a.volume = 0.95;
   current = a;
+  duck(true);
   a.onended = () => {
     if (current !== a) return;
     current = null;
+    if (!queue.length) duck(false);
     // A short breath between speakers.
     setTimeout(() => current === null && playNext(), 250);
   };

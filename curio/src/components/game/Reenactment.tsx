@@ -6,7 +6,7 @@ import { sfx } from "@/game/audio/sound";
 import { Button, Portrait } from "./parts";
 
 export default function Reenactment() {
-  const r = CASE.reenactment;
+  const r = CASE.reenactment!;
   const wrong = useGame((s) => s.wrong);
   const solve = useGame((s) => s.solveReenactment);
   const [order, setOrder] = useState<string[]>([]);

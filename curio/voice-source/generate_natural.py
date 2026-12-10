@@ -49,6 +49,7 @@ FEELING = {
     "assistant": 0.65,
     "reporter": 0.6,
     "detective": 0.5,
+    "griffin": 0.6,
 }
 
 

@@ -36,6 +36,8 @@ VOICES = {
     "assistant": ("bf_lily", 1.03),
     "reporter": ("bm_fable,am_puck", 1.08),
     "detective": ("bm_lewis,bm_daniel", 1.0),
+    # Griffin, unseen: cool, precise, a little too pleased with himself.
+    "griffin": ("bm_daniel,bm_george", 0.93),
     # The Two-Line Job (Bombay, 1975).
     "nani": ("bf_alice,bf_isabella", 0.94),
     "bunty": ("am_puck,bm_lewis", 1.08),

@@ -36,6 +36,13 @@ export function Portrait({
 }) {
   const c = CASE.characters[who];
   if (!c) return null;
+  // Someone who can't be seen: only a faint ripple in the air where he stands.
+  if (!c.art)
+    return (
+      <div className={`${/\babsolute\b/.test(className) ? "" : "relative"} ${className}`} aria-hidden>
+        <div className="unseen absolute inset-x-[18%] top-[8%] bottom-0 rounded-[50%_50%_12%_12%/30%_30%_8%_8%]" />
+      </div>
+    );
   const flip = c.faces !== toward;
   return (
     // Callers may position it absolutely; only default to `relative` when they don't.

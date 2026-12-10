@@ -4,13 +4,14 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { case01 } from "../case/case01";
 import { case01act2 } from "../case/case01-act2";
+import { case01act3 } from "../case/case01-act3";
 import type { CaseFile, Cond, Effect, Line, Opening, Point, Topic } from "../case/types";
 
 type Screen = "title" | "play" | "act-done";
 type Modal = null | "casebook" | "board" | "reenact" | "confront" | "match" | "trail" | "choice";
 
 /** The acts of the case, in order. */
-export const ACTS: Record<number, CaseFile> = { 1: case01, 2: case01act2 };
+export const ACTS: Record<number, CaseFile> = { 1: case01, 2: case01act2, 3: case01act3 };
 
 /**
  * The act being played. A live binding: modules that import CASE always see the current act.
@@ -146,6 +147,7 @@ export const useGame = create<GameState>()(
         const gained: string[] = [];
         let pending = s.pending;
         let travel: { to: string; at: Point } | null = null;
+        let end = false;
         for (const e of effects) {
           if ("give" in e) {
             if (!evidence.includes(e.give)) {
@@ -158,10 +160,12 @@ export const useGame = create<GameState>()(
             pending = e.open;
           } else if ("travel" in e) {
             travel = e.travel;
+          } else if ("end" in e) {
+            end = true;
           }
         }
         let boardFresh = s.boardFresh;
-        if (!flags.includes("board-unlocked") && CASE.boardNeeds.every((n) => evidence.includes(n.evidence))) {
+        if (CASE.board && !flags.includes("board-unlocked") && CASE.boardNeeds.every((n) => evidence.includes(n.evidence))) {
           flags.push("board-unlocked");
           boardFresh = true;
         }
@@ -174,6 +178,7 @@ export const useGame = create<GameState>()(
           ...(travel ? { location: travel.to, spawn: travel.at, hover: null } : {}),
         });
         if (boardFresh && !s.boardFresh) get().toastMsg("Your deduction board is ready. Open it from the top of the screen.");
+        if (end) say(CASE.outro, { then: "act-done" });
       };
 
       const say = (lines: Line[], opts: Partial<Dialogue> = {}) =>
@@ -309,7 +314,7 @@ export const useGame = create<GameState>()(
         wrong: () => set({ stats: { ...get().stats, wrong: get().stats.wrong + 1 } }),
 
         solveReenactment: () => {
-          const r = CASE.reenactment;
+          const r = CASE.reenactment!;
           if (!r.replay) {
             set({ modal: null });
             say(r.solved, { effects: r.effects });
@@ -322,12 +327,15 @@ export const useGame = create<GameState>()(
 
         solveBoard: () => {
           set({ modal: null });
-          say(CASE.board.outro, { effects: CASE.board.effects });
+          say(CASE.board!.outro, { effects: CASE.board!.effects });
         },
 
         finishConfrontation: () => {
           set({ modal: null });
-          say(CASE.confrontation.outro, { effects: CASE.confrontation.effects, then: "act-done" });
+          // A confrontation that opens something next (the finale's last question) doesn't end the act itself.
+          const c = CASE.confrontation;
+          const more = c.effects.some((e) => "open" in e);
+          say(c.outro, { effects: c.effects, then: more ? undefined : "act-done" });
         },
 
         resolveChoice: () => {

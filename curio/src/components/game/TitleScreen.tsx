@@ -2,6 +2,7 @@
 
 import { CASE, useGame } from "@/game/state/store";
 import { unlockAudio } from "@/game/audio/sound";
+import { playMusic } from "@/game/audio/music";
 import { Button } from "./parts";
 
 export default function TitleScreen() {
@@ -12,6 +13,7 @@ export default function TitleScreen() {
 
   const go = (fresh: boolean) => {
     unlockAudio();
+    playMusic("footprints");
     begin(fresh);
   };
 

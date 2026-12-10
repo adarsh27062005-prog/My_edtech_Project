@@ -37,6 +37,11 @@ export function unlockAudio() {
   }
 }
 
+/** The shared audio graph, for the music engine. Null until the first click unlocks audio. */
+export function audioGraph() {
+  return ctx && master && noiseBuf ? { ctx, master, noise: noiseBuf } : null;
+}
+
 export function isMuted() {
   return muted;
 }

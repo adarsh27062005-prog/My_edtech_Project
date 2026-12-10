@@ -5,6 +5,7 @@
 import { writeFileSync } from "node:fs";
 import { case01 } from "../src/game/case/case01";
 import { case01act2 } from "../src/game/case/case01-act2";
+import { case01act3 } from "../src/game/case/case01-act3";
 import type { CaseFile } from "../src/game/case/types";
 import { job01 } from "../src/heist/jobs/job01";
 
@@ -36,7 +37,7 @@ function walk(v: unknown) {
   for (const k of Object.keys(o)) walk(o[k]);
 }
 
-for (const act of [case01, case01act2] as CaseFile[]) {
+for (const act of [case01, case01act2, case01act3] as CaseFile[]) {
   walk(act.conversations);
   walk(act.locations);
   walk(act.board);

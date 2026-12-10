@@ -1404,9 +1404,9 @@
   "chapter": "footprints"
  },
  {
-  "key": "aeff8de3",
+  "key": "c7f1448d",
   "who": "wren",
-  "text": "A brilliant scientist, and rather a lawless person. Case closed.",
+  "text": "A brilliant scientist, and rather a lawless person. Now let's go back to Iping.",
   "chapter": "footprints"
  },
  {
@@ -1701,6 +1701,276 @@
   "key": "ebbdd992",
   "who": "narration",
   "text": "Invisible again, and naked again, out in the chill January air.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "aa5b8f83",
+  "who": "narration",
+  "text": "A glass slides along the counter, all by itself. It stops right in front of you.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "a7bdd0a4",
+  "who": "griffin",
+  "text": "Good evening, detective. You've been following my footprints.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "94963289",
+  "who": "wren",
+  "text": "It's him. Don't look for a face. Listen to what he says, and check it against what we know.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "b8e60e39",
+  "who": "narration",
+  "text": "The glass is still. Whoever moved it has gone.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "96b4fe9a",
+  "who": "narration",
+  "text": "The fire has burned low. Nobody has come in to drink tonight.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "42a2355e",
+  "who": "narration",
+  "text": "Iping again. Dusk. The bar of the inn is empty tonight.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "338ae4c7",
+  "who": "wren",
+  "text": "Everyone's at home behind locked doors. Since the fight in here, nobody wants to drink alone.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "d9d16583",
+  "who": "wren",
+  "text": "Keep your eyes open. Something in here just moved.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "a5cc57da",
+  "who": "narration",
+  "text": "The voice laughs. The door to the street swings open, lets in a gust of snow, and bangs shut.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "a22fd725",
+  "who": "wren",
+  "text": "Gone. Nobody knew where to find him then, and nobody does now.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "da50f610",
+  "who": "wren",
+  "text": "He's out there somewhere. We'll be ready.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "8c3c16ad",
+  "who": "griffin",
+  "text": "Let me tell you what really happened. Then you can stop bothering me.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "225bea14",
+  "who": "wren",
+  "text": "He'll lie. Answer each lie with the card that proves it wrong. You'll only see the titles.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "ed3b3737",
+  "who": "griffin",
+  "text": "Clever. You've done your homework.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "460bd64e",
+  "who": "griffin",
+  "text": "But knowing what I did is one thing. Catching me is another.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "e235b393",
+  "who": "griffin",
+  "text": "I'm a man of science, not a thief.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "f3751ed2",
+  "who": "griffin",
+  "text": "That proves nothing about me taking anything.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "5ccfaab1",
+  "who": "wren",
+  "text": "The clergyman's desk was opened and the money was gone. Then you, with no money, suddenly had ready cash. You stole.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "8e1ddfb2",
+  "who": "griffin",
+  "text": "The theatre fellow in Drury Lane gave me those things. A kind man.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "ce2f55ab",
+  "who": "griffin",
+  "text": "So I visited a shop. What of it?",
+  "chapter": "footprints"
+ },
+ {
+  "key": "79c10ee8",
+  "who": "wren",
+  "text": "He gave you nothing. You attacked him from behind and robbed him of all the money you could find.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "1781406b",
+  "who": "griffin",
+  "text": "My landlord's house caught fire. Bad luck. Nothing to do with me.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "7441df7e",
+  "who": "griffin",
+  "text": "That has nothing to do with any fire.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "1e970dd5",
+  "who": "wren",
+  "text": "Your landlord tried to throw you out. In revenge, you set fire to his house.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "6b3bb277",
+  "who": "griffin",
+  "text": "I am a ghost. Your village was right all along.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "800de9c4",
+  "who": "griffin",
+  "text": "That doesn't stop me being a spirit.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "8d115b4f",
+  "who": "wren",
+  "text": "You swallowed rare drugs. You became as transparent as glass, but as solid as glass. Ghosts don't leave muddy footprints.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "acdb1c05",
+  "who": "griffin",
+  "text": "And I never hurt a soul.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "14756b45",
+  "who": "griffin",
+  "text": "Nobody was hurt there.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "0643ae9a",
+  "who": "wren",
+  "text": "You hit the shopkeeper from behind. In this very bar, people were hit by blows from nowhere, and Mr Jaffers was knocked out.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "abfd7149",
+  "who": "wren",
+  "text": "Something on the bar counter moved.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "0504255b",
+  "who": "wren",
+  "text": "Look at the bar counter on the right.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "05f87350",
+  "who": "wren",
+  "text": "Click the glass on the counter.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "ae34a567",
+  "who": "wren",
+  "text": "For each lie, think: which card shows what really happened?",
+  "chapter": "footprints"
+ },
+ {
+  "key": "a6db1261",
+  "who": "wren",
+  "text": "Theft: the study and the cash. The shop: the attack. The fire: the landlord. The ghost: the drugs.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "be093ed6",
+  "who": "wren",
+  "text": "The Empty Study, The Attack from Behind, The Landlord's Fire, The Rare Drugs, The Shirt That Flew.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "baf17b4d",
+  "who": "wren",
+  "text": "Was his discovery the problem, or what he did with it?",
+  "chapter": "footprints"
+ },
+ {
+  "key": "a1e03703",
+  "who": "wren",
+  "text": "The book uses one word for him: lawless.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "03e7d6f5",
+  "who": "wren",
+  "text": "Pick the answer about brilliance with no sense of right and wrong.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "59e5db85",
+  "who": "wren",
+  "text": "Before we write the report: what does his whole story show?",
+  "chapter": "footprints"
+ },
+ {
+  "key": "985f197f",
+  "who": "wren",
+  "text": "His discovery wasn't the crime. What did he choose to do with it?",
+  "chapter": "footprints"
+ },
+ {
+  "key": "cbfe6fa0",
+  "who": "wren",
+  "text": "That's it. The book calls him a brilliant scientist, but rather a lawless person.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "8b73d17a",
+  "who": "wren",
+  "text": "Fire, theft, robbery, people hurt. Every one of those was his own choice.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "ec2583e2",
+  "who": "wren",
+  "text": "His landlord did try to throw him out. Did that make burning the house right? Who did he treat badly?",
+  "chapter": "footprints"
+ },
+ {
+  "key": "00f656e0",
+  "who": "wren",
+  "text": "The chapter never says that. Nobody made Griffin steal. He chose to.",
   "chapter": "footprints"
  },
  {
