@@ -62,3 +62,25 @@ py -3.11 -m venv ../tools/venvs/chatterbox
 ../tools/venvs/chatterbox/Scripts/python -m pip install chatterbox-tts faster-whisper
 ../tools/venvs/chatterbox/Scripts/python -m pip install --force-reinstall --no-deps torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu124
 ```
+
+## Indian voices for the Maths heist
+
+The heist is set in Bombay, so its four characters (Nani, Bunty, Seth and the narrator) speak with
+Indian accents. Their voice samples are made by
+[Indic Parler-TTS](https://huggingface.co/ai4bharat/indic-parler-tts) (AI4Bharat, Apache 2.0), which
+needs its terms accepted once on Hugging Face and a login with `hf_login.py`.
+
+```
+../tools/venvs/parler/Scripts/python voice-source/make_refs.py              # samples -> voice-source/ref/heist-<who>.wav
+../tools/venvs/chatterbox/Scripts/python voice-source/generate_natural.py heist --redo
+```
+
+`make_refs.py` tries two speakers per character and keeps the take the speech recogniser hears most
+clearly. Every take is also left in `tools/scratch/voice-samples/` (for example
+`heist-nani-mary-7.wav`): to use a different one, copy it over `ref/heist-<who>.wav` and re-run the
+second command. `--only=nani,seth` redoes just those characters.
+
+The parler environment needs `protobuf==4.25.9` and `sentencepiece==0.2.0`; newer protobuf breaks it.
+
+The word check spells numbers out before comparing, so "64" heard and "sixty-four" in the script
+count as the same word.

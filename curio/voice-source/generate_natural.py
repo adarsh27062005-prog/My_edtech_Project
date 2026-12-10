@@ -113,9 +113,26 @@ def reference(who: str, lines: list[dict], sr: int, chapter: str = "footprints")
     return path
 
 
+ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def spell(n: int) -> str:
+    """0-9999 as words, so "64" and "sixty-four" compare equal."""
+    if n < 20:
+        return ONES[n]
+    if n < 100:
+        return TENS[n // 10] + ("" if n % 10 == 0 else " " + ONES[n % 10])
+    if n < 1000:
+        return ONES[n // 100] + " hundred" + ("" if n % 100 == 0 else " " + spell(n % 100))
+    return spell(n // 1000) + " thousand" + ("" if n % 1000 == 0 else " " + spell(n % 1000))
+
+
 def words(s: str) -> list[str]:
-    """Words to compare, ignoring quote marks and the recogniser's spelling of "Mrs"."""
-    w = re.findall(r"[a-z0-9']+", s.lower().replace("’", "'").replace("‘", "'"))
+    """Words to compare, ignoring quote marks, hyphens, how numbers are written, and the recogniser's spelling of "Mrs"."""
+    s = s.lower().replace("’", "'").replace("‘", "'").replace("-", " ")
+    s = re.sub(r"\d+", lambda m: f" {spell(int(m.group()))} " if len(m.group()) <= 4 else m.group(), s)
+    w = re.findall(r"[a-z0-9']+", s)
     w = [x.strip("'") for x in w]
     return ["missus" if x == "mrs" else x for x in w if x]
 
@@ -133,6 +150,7 @@ def trim(audio: np.ndarray, sr: int, floor=0.01, pad=0.08) -> np.ndarray:
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     chapter = args[0] if args else "footprints"
     redo = "--redo" in sys.argv
@@ -173,16 +191,17 @@ def main():
                 parts += [w.squeeze(0).cpu().numpy(), np.zeros(int(0.18 * sr), dtype=np.float32)]
             audio = trim(np.concatenate(parts[:-1]), sr)
             segs, _ = ear.transcribe(audio.astype(np.float32) if sr == 16000 else resample(audio, sr), language="en", beam_size=1)
-            score = match(" ".join(s.text for s in segs), text)
+            heard = " ".join(s.text for s in segs).strip()
+            score = match(heard, text)
             if not best or score > best[0]:
-                best = (score, audio)
+                best = (score, audio, heard)
             if score >= 0.85:
                 break
             ex = max(0.3, ex - 0.1)  # calmer takes are steadier
-        score, audio = best
+        score, audio, heard = best
         audio = audio / max(1e-6, np.abs(audio).max()) * 0.89
         sf.write(OUT / f"{l['key']}.mp3", audio, sr, format="MP3")
-        report.append({"key": l["key"], "who": l["who"], "score": round(score, 2), "text": l["text"][:70]})
+        report.append({"key": l["key"], "who": l["who"], "score": round(score, 2), "text": l["text"][:70], "heard": heard[:90]})
         if n % 10 == 0 or n == len(todo):
             print(f"  {n}/{len(todo)}", flush=True)
 
