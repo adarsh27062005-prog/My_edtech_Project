@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageTransition from "@/components/PageTransition";
 import HeistMount from "@/components/heist/HeistMount";
 
 export const metadata: Metadata = {
@@ -8,8 +9,10 @@ export const metadata: Metadata = {
 
 export default function HeistPage() {
   return (
-    <main className="flex h-dvh w-full items-center justify-center bg-[#0a1b2e]">
-      <HeistMount />
-    </main>
+    <PageTransition>
+      <main className="flex h-dvh w-full items-center justify-center bg-[#0a1b2e]">
+        <HeistMount />
+      </main>
+    </PageTransition>
   );
 }

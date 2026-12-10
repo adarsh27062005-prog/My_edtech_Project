@@ -11,10 +11,10 @@ import PrintButton from "./PrintButton";
  */
 export default function RevisionSheet({ chapter }: { chapter: "footprints" | "heist" }) {
   return (
-    <main className="min-h-dvh bg-[#f4efe6] px-5 py-10 text-[#231d18] print:bg-white print:p-0">
+    <main className="min-h-dvh w-full self-start bg-[#f4efe6] px-5 py-10 text-[#231d18] print:bg-white print:p-0">
       <article className="mx-auto max-w-3xl">
         <nav className="mb-8 flex flex-wrap items-center gap-5 text-sm print:hidden">
-          <Link href="/chapters" className="underline decoration-dotted underline-offset-4">
+          <Link href="/chapters" transitionTypes={["step-out"]} className="underline decoration-dotted underline-offset-4">
             All chapters
           </Link>
           <Link href={`/${chapter}/review`} className="underline decoration-dotted underline-offset-4">

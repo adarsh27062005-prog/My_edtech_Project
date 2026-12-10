@@ -1,7 +1,7 @@
 """
 Indian-English voices for The Two-Line Job, made with Indic Parler-TTS (AI4Bharat, Apache 2.0).
 
-    ../tools/venvs/parler/Scripts/python voice-source/make_refs.py [--redo]
+    ../tools/venvs/parler/Scripts/python voice-source/make_refs.py [--redo] [--only=nani,seth]
 
 For each heist character it records a ~10 second sample in a few Indian speakers' voices, checks
 each take with a speech recogniser, and keeps the clearest as voice-source/ref/heist-<who>.wav.
@@ -57,7 +57,12 @@ def sample_text(who: str, lines: list[dict]) -> str:
     mine = sorted((l for l in lines if l.get("chapter") == "heist" and l["who"] == who), key=lambda l: -len(l["text"]))
     out: list[str] = []
     for l in mine:
-        for s in re.split(r"(?<=[.!?])\s+", speakable(l["text"])):
+        # Plain spoken sentences only: digits and sums make the voice model stumble,
+        # and a stumbling sample makes a poor voice to copy.
+        for raw in re.split(r"(?<=[.!?])\s+", l["text"]):
+            if re.search(r"[0-9=+×÷/]", raw):
+                continue
+            s = speakable(raw)
             if len(" ".join(out + [s]).split()) <= 28 and len(s.split()) >= 4:
                 out.append(s)
         if len(" ".join(out).split()) >= 20:
@@ -70,7 +75,8 @@ def main():
     lines = json.loads(LINES.read_text(encoding="utf-8"))
     REF.mkdir(exist_ok=True)
     SAMPLES.mkdir(parents=True, exist_ok=True)
-    todo = [w for w in CAST if redo or not (REF / f"heist-{w}.wav").exists()]
+    only = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--only=")), None)
+    todo = [w for w in CAST if (redo or not (REF / f"heist-{w}.wav").exists()) and (not only or w in only)]
     if not todo:
         print("all heist voices made; --redo to make them again")
         return

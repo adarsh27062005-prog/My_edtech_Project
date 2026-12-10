@@ -31,7 +31,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     // Browser extensions (e.g. crxlauncher) add attributes to <html> before React loads.
-    <html lang="en" className={`${fell.variable} ${literata.variable} ${rozha.variable} ${hind.variable} h-full`} suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" className={`${fell.variable} ${literata.variable} ${rozha.variable} ${hind.variable} h-full`} suppressHydrationWarning>
       <body className="flex min-h-full items-center justify-center">{children}</body>
     </html>
   );

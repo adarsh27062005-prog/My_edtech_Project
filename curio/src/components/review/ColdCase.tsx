@@ -85,7 +85,7 @@ export default function ColdCase({ chapter }: { chapter: Chapter }) {
   const q = questions[i];
 
   return (
-    <main className={`relative min-h-dvh w-full overflow-hidden ${look.wrap}`}>
+    <main className={`relative min-h-dvh w-full self-start overflow-hidden ${look.wrap}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={look.backdrop} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25" />
       <div className="relative mx-auto flex min-h-dvh max-w-2xl flex-col justify-center px-5 py-10">
@@ -185,7 +185,7 @@ function Intro({ look, st, onStart, chapter }: { look: Look; st: ReturnType<type
         <Link href={`/${chapter}/revise`} className="underline decoration-dotted underline-offset-4">
           Revision sheet
         </Link>
-        <Link href="/chapters" className="underline decoration-dotted underline-offset-4">
+        <Link href="/chapters" transitionTypes={["step-out"]} className="underline decoration-dotted underline-offset-4">
           All chapters
         </Link>
       </div>
@@ -223,7 +223,7 @@ function Finish({ look, results, counted, chapter }: { look: Look; results: { ri
         <Link href={look.play.href} className="underline decoration-dotted underline-offset-4">
           {look.play.text}
         </Link>
-        <Link href="/chapters" className="underline decoration-dotted underline-offset-4">
+        <Link href="/chapters" transitionTypes={["step-out"]} className="underline decoration-dotted underline-offset-4">
           All chapters
         </Link>
       </div>
