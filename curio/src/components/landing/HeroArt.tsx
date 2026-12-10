@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import TeaSteam from "./TeaSteam";
 
 /**
  * The landing painting, made a little alive.
@@ -13,7 +14,8 @@ import { useEffect, useRef } from "react";
  * - When the pointer rests on the painting (and once, shortly after the page loads), it "wakes":
  *   the lamp warms, the two laser beams over Bombay re-arm, the painting leans a few pixels
  *   toward the pointer, and an unseen walker leaves puffs of snow up the trail of bare footprints.
- * - Reduced motion: no snow, no walker, no lean; the lamp and beams still brighten on hover.
+ * - Steam curls up from the cup of chai on the desk (TeaSteam).
+ * - Reduced motion: no snow, no walker, no lean, no steam; the lamp and beams still brighten on hover.
  */
 
 const W = 1536;
@@ -348,6 +350,7 @@ export default function HeroArt({ alt }: { alt: string }) {
           </g>
         </svg>
         <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
+        <TeaSteam />
       </div>
     </div>
   );
