@@ -31,3 +31,32 @@ python -m venv ~/.venvs/curio-voice
 
 Who sounds like whom is the `VOICES` table at the top of `generate.py`. Kokoro's British voices are
 used because the story is set in England. A comma blends two voices, for example `"bf_lily,af_sky"`.
+
+## Natural voices (Chatterbox), being tried on the English chapter
+
+[Chatterbox](https://huggingface.co/ResembleAI/chatterbox) (MIT licence) acts each line instead of
+reading it flat. It runs on the laptop's graphics card. Each character keeps their current voice:
+their Kokoro recordings are joined into a short sample in `voice-source/ref/`, and Chatterbox speaks
+in that voice. How much feeling each character puts in is set in `FEELING` in `generate_natural.py`.
+Lines with "!" get a little more.
+
+Every take is checked by a speech recogniser (faster-whisper). A take whose words don't match the
+script is recorded again, and the weakest takes are listed at the end of the run and saved in
+`voice-source/natural-report.json`.
+
+```
+npx jiti scripts/vo-lines.ts
+~/.venvs/curio-voice-cb/Scripts/python voice-source/generate_natural.py footprints
+```
+
+This writes `public/game/vo-natural/` and `src/game/audio/vo-natural-manifest.json`. The game plays
+the natural recording when there is one, and the old one otherwise. The "Voices: new / old" button in
+the English chapter switches between them.
+
+First-time setup (a separate environment, because Chatterbox needs the graphics-card build of PyTorch):
+
+```
+py -3.11 -m venv ~/.venvs/curio-voice-cb
+~/.venvs/curio-voice-cb/Scripts/python -m pip install chatterbox-tts faster-whisper
+~/.venvs/curio-voice-cb/Scripts/python -m pip install --force-reinstall --no-deps torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+```

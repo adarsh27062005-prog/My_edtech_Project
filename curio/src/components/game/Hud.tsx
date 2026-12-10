@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { currentObjective, isLocked, useGame } from "@/game/state/store";
 import { isMuted, onMuteChange, setMuted } from "@/game/audio/sound";
+import { getVoiceStyle, hasNaturalVoices, onVoiceStyleChange, setVoiceStyle } from "@/game/audio/voice";
 
 export default function Hud() {
   const state = useGame();
@@ -10,10 +11,13 @@ export default function Hud() {
   const locked = isLocked(state);
   const boardOpen = state.flags.includes("board-unlocked") && !state.flags.includes("board-solved");
   const [muted, setM] = useState(isMuted());
+  const [voice, setV] = useState(getVoiceStyle());
   useEffect(() => {
     const off = onMuteChange(setM);
+    const offV = onVoiceStyleChange(setV);
     return () => {
       off();
+      offV();
     };
   }, []);
 
@@ -39,6 +43,13 @@ export default function Hud() {
           />
         )}
         <HudButton onClick={() => state.hint()} label="Ask Wren" keyHint="H" disabled={locked} />
+        {hasNaturalVoices && (
+          <HudButton
+            onClick={() => setVoiceStyle(voice === "natural" ? "classic" : "natural")}
+            label={voice === "natural" ? "Voices: new" : "Voices: old"}
+            disabled={false}
+          />
+        )}
         <HudButton onClick={() => setMuted(!muted)} label={muted ? "Sound off" : "Sound on"} disabled={false} />
       </nav>
     </div>

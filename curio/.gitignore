@@ -43,3 +43,6 @@ next-env.d.ts
 # voice generator environment and model cache
 voice-source/.venv/
 voice-source/cache/
+/public/voice-test.html
+voice-source/ref/
+voice-source/natural-report.json

@@ -1,4 +1,5 @@
 import manifest from "./vo-manifest.json";
+import naturalManifest from "./vo-natural-manifest.json";
 import { isMuted, onMuteChange } from "./sound";
 
 /**
@@ -8,7 +9,26 @@ import { isMuted, onMuteChange } from "./sound";
  */
 
 const recorded = new Set<string>(manifest as string[]);
+/** Lines re-recorded with the more natural, acted voices (Chatterbox) in /game/vo-natural/. */
+const natural = new Set<string>(naturalManifest as string[]);
 let current: HTMLAudioElement | null = null;
+
+/** "natural": the acted recordings where a line has one. "classic": the first, flatter set. */
+export type VoiceStyle = "natural" | "classic";
+let style: VoiceStyle = typeof window !== "undefined" && localStorage.getItem("curio-voice") === "classic" ? "classic" : "natural";
+const styleListeners = new Set<(s: VoiceStyle) => void>();
+export const getVoiceStyle = () => style;
+export function setVoiceStyle(s: VoiceStyle) {
+  style = s;
+  localStorage.setItem("curio-voice", s);
+  styleListeners.forEach((fn) => fn(s));
+}
+export function onVoiceStyleChange(fn: (s: VoiceStyle) => void) {
+  styleListeners.add(fn);
+  return () => styleListeners.delete(fn);
+}
+/** True when there's a natural recording to switch to (so the switch only shows where it matters). */
+export const hasNaturalVoices = natural.size > 0;
 
 /** FNV-1a, 32-bit, as 8 hex digits. Mirrored in scripts/vo-lines.ts. */
 export function voiceKey(who: string, text: string) {
@@ -34,8 +54,9 @@ function playNext() {
   const next = queue.shift();
   if (!next) return;
   const key = voiceKey(next.who, next.text);
-  if (!recorded.has(key)) return playNext();
-  const a = new Audio(`/game/vo/${key}.mp3`);
+  const acted = style === "natural" && natural.has(key);
+  if (!acted && !recorded.has(key)) return playNext();
+  const a = new Audio(`/game/${acted ? "vo-natural" : "vo"}/${key}.mp3`);
   a.volume = 0.95;
   current = a;
   a.onended = () => {

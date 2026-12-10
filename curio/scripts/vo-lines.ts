@@ -19,11 +19,13 @@ function voiceKey(who: string, text: string) {
   return h.toString(16).padStart(8, "0");
 }
 
-const out = new Map<string, { key: string; who: string; text: string }>();
+/** Which chapter a line belongs to, so a voice can be tried on one chapter at a time. */
+let chapter = "footprints";
+const out = new Map<string, { key: string; who: string; text: string; chapter: string }>();
 const add = (who: string, text: string) => {
   if (!text?.trim()) return;
   const key = voiceKey(who, text);
-  out.set(key, { key, who, text });
+  if (!out.has(key)) out.set(key, { key, who, text, chapter });
 };
 
 function walk(v: unknown) {
@@ -62,6 +64,7 @@ for (const act of [case01, case01act2] as CaseFile[]) {
 }
 
 // The heist: every dialogue line in every room.
+chapter = "heist";
 for (const job of [job01]) walk(job.rooms);
 
 const lines = [...out.values()];
