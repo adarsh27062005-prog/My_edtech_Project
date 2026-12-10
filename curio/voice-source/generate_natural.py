@@ -3,7 +3,7 @@ Records a chapter with Chatterbox (Resemble AI, MIT licence): an open-source voi
 runs on this laptop's graphics card and acts its lines, rather than reading them flat.
 
     npx jiti scripts/vo-lines.ts
-    ~/.venvs/curio-voice-cb/Scripts/python voice-source/generate_natural.py [chapter] [--redo]
+    ../tools/venvs/chatterbox/Scripts/python voice-source/generate_natural.py [chapter] [--redo]
 
 Each character keeps the voice they have now: their Kokoro recordings are joined into a short
 sample, and Chatterbox speaks every line in that voice with its own rhythm and feeling.
@@ -21,6 +21,7 @@ import sys
 import zlib
 from pathlib import Path
 
+import paths  # noqa: F401  (models, caches and temp files on D:, before any AI library)
 import numpy as np
 import soundfile as sf
 import torch
@@ -50,6 +51,10 @@ FEELING = {
     "reporter": 0.6,
     "detective": 0.5,
     "griffin": 0.6,
+    # The Two-Line Job: a sharp, warm grandmother; an eager teenager; a pompous businessman.
+    "nani": 0.6,
+    "bunty": 0.75,
+    "seth": 0.65,
 }
 
 
@@ -85,15 +90,16 @@ def sentences(text: str, limit=220) -> list[str]:
     return parts + ([cur] if cur else [])
 
 
-def reference(who: str, lines: list[dict], sr: int) -> Path:
-    """A ~10 second sample of this character's current voice, from their Kokoro recordings."""
+def reference(who: str, lines: list[dict], sr: int, chapter: str = "footprints") -> Path:
+    """A ~10 second sample of this character's current voice, from their Kokoro recordings in this chapter."""
     REF.mkdir(exist_ok=True)
-    path = REF / f"{who}.wav"
+    path = REF / (f"{who}.wav" if chapter == "footprints" else f"{chapter}-{who}.wav")
     if path.exists():
         return path
-    mine = sorted((l for l in lines if l["who"] == who and (OLD / f"{l['key']}.mp3").exists()), key=lambda l: -len(l["text"]))
+    here = [l for l in lines if l.get("chapter") == chapter and (OLD / f"{l['key']}.mp3").exists()]
+    mine = sorted((l for l in here if l["who"] == who), key=lambda l: -len(l["text"]))
     if not mine:
-        mine = [l for l in lines if l["who"] == "narration" and (OLD / f"{l['key']}.mp3").exists()]
+        mine = [l for l in here if l["who"] == "narration"]
     clips, total = [], 0.0
     for l in mine:
         a, r = sf.read(OLD / f"{l['key']}.mp3", dtype="float32")
@@ -157,7 +163,7 @@ def main():
     for n, l in enumerate(todo, 1):
         text = speakable(l["text"])
         ex, cfg = direction(l["who"], l["text"], l["key"])
-        ref = str(reference(l["who"], lines, sr))
+        ref = str(reference(l["who"], lines, sr, chapter))
         best = None
         for attempt in range(5):
             torch.manual_seed(zlib.crc32(f"{l['key']}:{attempt}".encode()))

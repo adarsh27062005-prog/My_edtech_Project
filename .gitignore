@@ -5,3 +5,6 @@
 # OS clutter
 .DS_Store
 Thumbs.db
+# Voice tools, AI models and caches live in tools/ (big, machine-specific). Only its README is tracked.
+tools/*
+!tools/README.md

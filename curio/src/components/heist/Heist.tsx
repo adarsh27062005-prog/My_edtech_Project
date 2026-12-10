@@ -388,7 +388,7 @@ function Title() {
               Start over
             </Btn>
           )}
-          <Link href="/" className="heist-focus ml-[1cqw] text-[var(--chalk-dim)] underline decoration-dotted underline-offset-4 hover:text-[var(--chalk)]">
+          <Link href="/chapters" className="heist-focus ml-[1cqw] text-[var(--chalk-dim)] underline decoration-dotted underline-offset-4 hover:text-[var(--chalk)]">
             All chapters
           </Link>
         </div>
@@ -420,7 +420,7 @@ function Debrief() {
         </dl>
         <div className="mt-auto flex items-center gap-[1.2cqw]">
           <Btn onClick={restart}>Play again</Btn>
-          <Link href="/" className="heist-focus text-[var(--chalk-dim)] underline decoration-dotted underline-offset-4 hover:text-[var(--chalk)]">
+          <Link href="/chapters" className="heist-focus text-[var(--chalk-dim)] underline decoration-dotted underline-offset-4 hover:text-[var(--chalk)]">
             All chapters
           </Link>
         </div>

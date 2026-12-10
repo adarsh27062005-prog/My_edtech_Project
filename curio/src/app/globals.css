@@ -414,3 +414,51 @@ body {
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------ Landing page */
+
+.landing {
+  background: #0c1526;
+  color: #ece6da;
+}
+
+/* An Indian exercise book: the red margin line that teachers write marks beside.
+   --m is where the line falls: just left of the text column, wherever the column is. */
+.notebook {
+  --m: 3.6rem;
+  background-image:
+    linear-gradient(90deg, transparent calc(var(--m) - 1px), rgba(179, 38, 30, 0.55) calc(var(--m) - 1px), rgba(179, 38, 30, 0.55) var(--m), transparent var(--m)),
+    repeating-linear-gradient(180deg, transparent 0, transparent 2.15rem, rgba(70, 95, 140, 0.13) 2.15rem, rgba(70, 95, 140, 0.13) calc(2.15rem + 1px)),
+    radial-gradient(120% 90% at 50% 40%, rgba(255, 250, 235, 0.5), rgba(150, 120, 80, 0.18));
+}
+@media (min-width: 640px) {
+  .notebook {
+    --m: calc(max(0px, (100% - 72rem) / 2) + 5.6rem);
+  }
+}
+
+/* The one entrance: the painting settles and the words rise into the dark side of it. */
+.hero-art {
+  animation: hero-settle 2.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hero-copy {
+  animation: hero-rise 1.1s 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes hero-settle {
+  from {
+    transform: scale(1.05);
+    filter: brightness(0.6);
+  }
+}
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.8rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-art,
+  .hero-copy {
+    animation: none;
+  }
+}

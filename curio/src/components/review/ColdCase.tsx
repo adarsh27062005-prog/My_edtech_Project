@@ -185,7 +185,7 @@ function Intro({ look, st, onStart, chapter }: { look: Look; st: ReturnType<type
         <Link href={`/${chapter}/revise`} className="underline decoration-dotted underline-offset-4">
           Revision sheet
         </Link>
-        <Link href="/" className="underline decoration-dotted underline-offset-4">
+        <Link href="/chapters" className="underline decoration-dotted underline-offset-4">
           All chapters
         </Link>
       </div>
@@ -223,7 +223,7 @@ function Finish({ look, results, counted, chapter }: { look: Look; results: { ri
         <Link href={look.play.href} className="underline decoration-dotted underline-offset-4">
           {look.play.text}
         </Link>
-        <Link href="/" className="underline decoration-dotted underline-offset-4">
+        <Link href="/chapters" className="underline decoration-dotted underline-offset-4">
           All chapters
         </Link>
       </div>

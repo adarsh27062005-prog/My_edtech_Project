@@ -2,7 +2,7 @@
 Records every line in voice-source/lines.json with Kokoro (open-source, runs locally, free).
 
     npx jiti scripts/vo-lines.ts                      # list the lines
-    ~/.venvs/curio-voice/Scripts/python voice-source/generate.py
+    ../tools/venvs/kokoro/Scripts/python voice-source/generate.py
 
 Writes public/game/vo/<key>.mp3 for lines not yet recorded, deletes recordings of lines that
 no longer exist, and updates src/game/audio/vo-manifest.json, which tells the game what it can play.
@@ -12,6 +12,7 @@ import re
 import sys
 from pathlib import Path
 
+import paths  # noqa: F401  (models, caches and temp files on D:, before any AI library)
 import numpy as np
 import soundfile as sf
 from kokoro import KPipeline
@@ -38,10 +39,18 @@ VOICES = {
     "detective": ("bm_lewis,bm_daniel", 1.0),
     # Griffin, unseen: cool, precise, a little too pleased with himself.
     "griffin": ("bm_daniel,bm_george", 0.93),
-    # The Two-Line Job (Bombay, 1975).
-    "nani": ("bf_alice,bf_isabella", 0.94),
-    "bunty": ("am_puck,bm_lewis", 1.08),
-    "seth": ("bm_george,am_onyx", 0.9),
+}
+
+# Chapters set somewhere else get their own cast and reading rules. The Two-Line Job is Bombay,
+# 1975: Kokoro's Hindi voices reading English give Indian-English speakers. They read with the
+# American English rules ("a"), which pronounce "Beta" and the maths words correctly.
+CHAPTERS = {
+    "heist": ("a", {
+        "narration": ("hm_omega", 0.97),
+        "nani": ("hf_beta,hf_alpha", 0.9),
+        "bunty": ("hm_psi", 1.1),
+        "seth": ("hm_omega,hm_psi", 0.86),
+    }),
 }
 
 from textnorm import speakable  # noqa: E402  (shared reading rules)
@@ -65,9 +74,17 @@ def main():
 
     todo = [l for l in lines if not (OUT / f"{l['key']}.mp3").exists()]
     print(f"{len(lines)} lines, {len(todo)} to record", flush=True)
-    pipe = KPipeline(lang_code="b", repo_id="hexgrad/Kokoro-82M")
+    pipes = {}
+
+    def pipe_for(lang: str):
+        if lang not in pipes:
+            pipes[lang] = KPipeline(lang_code=lang, repo_id="hexgrad/Kokoro-82M")
+        return pipes[lang]
+
     for n, l in enumerate(todo, 1):
-        voice, speed = VOICES.get(l["who"], VOICES["narration"])
+        lang, cast = CHAPTERS.get(l.get("chapter", ""), ("b", VOICES))
+        voice, speed = cast.get(l["who"], cast["narration"])
+        pipe = pipe_for(lang)
         parts = [chunk.audio.numpy() for chunk in pipe(speakable(l["text"]), voice=voice, speed=speed) if chunk.audio is not None]
         if not parts:
             print(f"  skipped {l['key']}: no audio", flush=True)

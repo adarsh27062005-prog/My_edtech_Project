@@ -9,7 +9,7 @@ From the `curio` folder:
 
 ```
 npx jiti scripts/vo-lines.ts
-~/.venvs/curio-voice/Scripts/python voice-source/generate.py
+../tools/venvs/kokoro/Scripts/python voice-source/generate.py
 ```
 
 The first command lists every line in both acts. The second records only the lines that are new
@@ -18,13 +18,15 @@ or changed, deletes recordings of lines that no longer exist, and updates
 
 ## First-time setup
 
-The environment lives in a short folder in your user directory, because Windows cannot load
-PyTorch from a very long folder path.
+All voice tools live on the D: drive in `D:\My_edtech_project\tools` (see `tools/README.md`).
+`voice-source/paths.py` sends every model download, cache and temporary file there too, so
+nothing lands on C:. Keep the folder path short: Windows cannot load PyTorch from a very long path.
+Install with the pip cache on D: (`$env:PIP_CACHE_DIR = "D:\My_edtech_project\tools\cache\pip"` in PowerShell first).
 
 ```
-python -m venv ~/.venvs/curio-voice
-~/.venvs/curio-voice/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-~/.venvs/curio-voice/Scripts/python -m pip install kokoro soundfile
+python -m venv ../tools/venvs/kokoro
+../tools/venvs/kokoro/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+../tools/venvs/kokoro/Scripts/python -m pip install kokoro soundfile
 ```
 
 ## Casting
@@ -46,7 +48,7 @@ script is recorded again, and the weakest takes are listed at the end of the run
 
 ```
 npx jiti scripts/vo-lines.ts
-~/.venvs/curio-voice-cb/Scripts/python voice-source/generate_natural.py footprints
+../tools/venvs/chatterbox/Scripts/python voice-source/generate_natural.py footprints
 ```
 
 This writes `public/game/vo-natural/` and `src/game/audio/vo-natural-manifest.json`. The game plays
@@ -56,7 +58,7 @@ the English chapter switches between them.
 First-time setup (a separate environment, because Chatterbox needs the graphics-card build of PyTorch):
 
 ```
-py -3.11 -m venv ~/.venvs/curio-voice-cb
-~/.venvs/curio-voice-cb/Scripts/python -m pip install chatterbox-tts faster-whisper
-~/.venvs/curio-voice-cb/Scripts/python -m pip install --force-reinstall --no-deps torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+py -3.11 -m venv ../tools/venvs/chatterbox
+../tools/venvs/chatterbox/Scripts/python -m pip install chatterbox-tts faster-whisper
+../tools/venvs/chatterbox/Scripts/python -m pip install --force-reinstall --no-deps torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu124
 ```
