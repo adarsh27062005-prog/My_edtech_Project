@@ -3,7 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Let phones and laptops on the same home/office Wi-Fi open the dev server by IP
   // (private network ranges only). Wi-Fi IPs change, so match the whole range.
-  allowedDevOrigins: ["10.*.*.*", "192.168.*.*", "172.*.*.*"],
+  // 127.0.0.1 is this same computer, but Next only trusts the name "localhost" by default,
+  // so opening 127.0.0.1:3000 left the page blank.
+  allowedDevOrigins: ["127.0.0.1", "10.*.*.*", "192.168.*.*", "172.*.*.*"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
