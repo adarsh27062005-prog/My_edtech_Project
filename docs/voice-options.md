@@ -43,7 +43,7 @@ Run a listening test with the three shortlisted options on the same six lines: c
 - All 284 English-chapter lines were re-recorded in about 40 minutes on the RTX 3050. Each character keeps their voice, copied from their Kokoro recordings.
 - **Clarity:** a speech recogniser matched the script 97.8% on average, against 98.4% for Kokoro. Three takes that slurred a word were re-recorded with a steadier delivery.
 - **Modulation:** on 38 random lines, pitch moved 11.3 semitones within a line (median), against 9.5 for Kokoro. 26 of the 38 lines moved more. Loudness varied more, and delivery is about 9% slower.
-- In the game, a "Voices: new / old" button switches between the two sets. The old recordings are kept.
+- At first a "Voices: new / old" button switched between the two sets. On 10 Dec 2026 the user chose the acted voices; the switch and the old recordings were removed from the game (the plain Kokoro takes are kept on D: in `tools/kokoro-takes/`, as the source of each character's voice sample).
 - Still to do: decide by ear; add per-line `tone` notes for scenes that need a whisper or a shout; try Indic Parler-TTS for Indian voices in the maths chapter.
 
 ## Sources

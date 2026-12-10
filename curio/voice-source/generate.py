@@ -4,8 +4,10 @@ Records every line in voice-source/lines.json with Kokoro (open-source, runs loc
     npx jiti scripts/vo-lines.ts                      # list the lines
     ../tools/venvs/kokoro/Scripts/python voice-source/generate.py
 
-Writes public/game/vo/<key>.mp3 for lines not yet recorded, deletes recordings of lines that
-no longer exist, and updates src/game/audio/vo-manifest.json, which tells the game what it can play.
+These plain takes are not played in the game any more (it plays the acted Chatterbox voices). They
+are the first step for a new character: generate_natural.py builds each character's voice sample from
+them. Writes ../tools/kokoro-takes/<key>.mp3 (on D:, not in git) for lines not yet recorded, and
+deletes takes of lines that no longer exist.
 """
 import json
 import re
@@ -19,8 +21,7 @@ from kokoro import KPipeline
 
 ROOT = Path(__file__).resolve().parent.parent
 LINES = ROOT / "voice-source" / "lines.json"
-OUT = ROOT / "public" / "game" / "vo"
-MANIFEST = ROOT / "src" / "game" / "audio" / "vo-manifest.json"
+OUT = ROOT.parent / "tools" / "kokoro-takes"
 RATE = 24000
 
 # Who sounds like whom. British voices (the story is set in England); a comma blends voices.
@@ -96,9 +97,7 @@ def main():
         if n % 20 == 0 or n == len(todo):
             print(f"  {n}/{len(todo)}", flush=True)
 
-    have = sorted(f.stem for f in OUT.glob("*.mp3") if f.stem in keep)
-    MANIFEST.write_text(json.dumps(have), encoding="utf-8")
-    print(f"manifest: {len(have)} recorded lines", flush=True)
+    print(f"{sum(1 for f in OUT.glob('*.mp3') if f.stem in keep)} Kokoro takes in {OUT}", flush=True)
 
 
 if __name__ == "__main__":

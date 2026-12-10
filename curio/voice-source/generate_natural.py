@@ -8,8 +8,9 @@ runs on this laptop's graphics card and acts its lines, rather than reading them
 Each character keeps the voice they have now: their Kokoro recordings are joined into a short
 sample, and Chatterbox speaks every line in that voice with its own rhythm and feeling.
 
-Writes public/game/vo-natural/<key>.mp3 and src/game/audio/vo-natural-manifest.json. The old
-recordings in public/game/vo/ are untouched, so the game can switch between the two.
+Writes public/game/vo-natural/<key>.mp3 and src/game/audio/vo-natural-manifest.json: the only
+voices the game plays. Each character's sample is built from their Kokoro takes in
+../tools/kokoro-takes/ (run generate.py first for a new chapter).
 
 Every take is checked: a speech recogniser transcribes it, and a take whose
 words don't match the script (a skipped or repeated phrase) is recorded again.
@@ -30,7 +31,7 @@ from textnorm import speakable
 
 ROOT = Path(__file__).resolve().parent.parent
 LINES = ROOT / "voice-source" / "lines.json"
-OLD = ROOT / "public" / "game" / "vo"
+OLD = ROOT.parent / "tools" / "kokoro-takes"  # plain Kokoro takes, the source of each character's voice sample
 OUT = ROOT / "public" / "game" / "vo-natural"
 REF = ROOT / "voice-source" / "ref"
 MANIFEST = ROOT / "src" / "game" / "audio" / "vo-natural-manifest.json"

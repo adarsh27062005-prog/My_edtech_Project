@@ -11,6 +11,7 @@ this computer.
 | `venvs/parler` | Indic Parler-TTS (AI4Bharat), which makes the Indian-English voices for the Maths chapter |
 | `models` | Downloaded AI models and the Hugging Face login (`HF_HOME`) |
 | `cache/pip` | Python package downloads, so a reinstall doesn't download again |
+| `kokoro-takes` | Plain Kokoro takes of every line. Not played in the game; each English character's acted voice is copied from them. Keep |
 | `scratch` | Temporary files, run logs and voice samples to listen to; safe to empty |
 
 The voice scripts in `curio/voice-source/` point everything here by themselves (`paths.py`), so

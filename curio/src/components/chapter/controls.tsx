@@ -3,11 +3,10 @@
 import { useEffect, useState } from "react";
 import { isMuted, onMuteChange, setMuted } from "@/game/audio/sound";
 import { isMusicOn, onMusicChange, setMusicOn } from "@/game/audio/music";
-import { getVoiceStyle, hasNaturalVoices, onVoiceStyleChange, setVoiceStyle } from "@/game/audio/voice";
 
 /**
  * Controls every chapter shares, whatever its framework: the small tool buttons, the
- * voices/music/sound switches, and the two buttons on a chapter's opening screen.
+ * music and sound switches, and the two buttons on a chapter's opening screen.
  * They are sized in cqw, so they scale with the chapter's stage (`.stage`).
  */
 
@@ -40,31 +39,21 @@ export function ToolButton({
   );
 }
 
-/** Voices, music and sound switches: in a chapter's top bar, and on its opening screen (framed). */
-export function AudioSwitches({ voices = true, framed = false }: { voices?: boolean; framed?: boolean }) {
+/** Music and sound switches: in a chapter's top bar, and on its opening screen (framed). */
+export function AudioSwitches({ framed = false }: { framed?: boolean }) {
   const ring = framed ? "ring-1 ring-white/20" : "";
   const [muted, setM] = useState(isMuted());
-  const [voice, setV] = useState(getVoiceStyle());
   const [music, setMu] = useState(isMusicOn());
   useEffect(() => {
     const off = onMuteChange(setM);
-    const offV = onVoiceStyleChange(setV);
     const offM = onMusicChange(setMu);
     return () => {
       off();
-      offV();
       offM();
     };
   }, []);
   return (
     <nav className="pointer-events-auto flex items-center gap-[0.6cqw]" aria-label="Sound">
-      {voices && hasNaturalVoices && (
-        <ToolButton
-          onClick={() => setVoiceStyle(voice === "natural" ? "classic" : "natural")}
-          label={voice === "natural" ? "Voices: new" : "Voices: old"}
-          className={ring}
-        />
-      )}
       <ToolButton onClick={() => setMusicOn(!music)} label={music ? "Music on" : "Music off"} className={ring} />
       <ToolButton onClick={() => setMuted(!muted)} label={muted ? "Sound off" : "Sound on"} className={ring} />
     </nav>

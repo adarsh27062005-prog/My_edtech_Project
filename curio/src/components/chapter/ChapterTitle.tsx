@@ -75,7 +75,7 @@ export default function ChapterTitle({
           )}
         </div>
         <div className="rise mt-[2cqw]" style={{ animationDelay: "300ms" }}>
-          <AudioSwitches voices={false} framed />
+          <AudioSwitches framed />
         </div>
         <p className="rise mt-[2.6cqw] text-[1cqw] italic text-[#a99f90]" style={{ animationDelay: "360ms" }}>
           {source}. Best with sound on.

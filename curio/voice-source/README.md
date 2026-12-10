@@ -1,7 +1,13 @@
 # Voices
 
-Every spoken line in the game is recorded with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M),
-an open-source speech model that runs on this computer. It is free and needs no account.
+Every spoken line in the game is acted by [Chatterbox](https://huggingface.co/ResembleAI/chatterbox)
+(Resemble AI, MIT licence), an open-source model that runs on this laptop's graphics card. It is free
+and needs no account. These are the only voices the game plays: `public/game/vo-natural/`, listed in
+`src/game/audio/vo-natural-manifest.json`.
+
+Each character's voice is copied from a short sample in `voice-source/ref/`. For the English chapter
+those samples come from plain [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) takes; for the Maths
+heist they are Indian-accented samples (see below).
 
 ## Re-record after editing dialogue
 
@@ -9,12 +15,32 @@ From the `curio` folder:
 
 ```
 npx jiti scripts/vo-lines.ts
+../tools/venvs/chatterbox/Scripts/python voice-source/generate_natural.py footprints     # or: heist
+```
+
+The first command lists every line in every chapter. The second records only the lines that are new
+or changed and deletes recordings of lines that no longer exist. A line that has been edited stays
+silent until it is recorded again. `--redo` records the whole chapter again; `--only=<key,key>` just
+those lines.
+
+Every take is checked by a speech recogniser (faster-whisper). A take whose words don't match the
+script is recorded again (up to five tries), and the weakest takes are listed at the end of the run
+and saved in `voice-source/natural-report.json`, with what the recogniser heard. How much feeling
+each character puts in is set in `FEELING` in `generate_natural.py`; lines with "!" get a little more.
+
+## A new character's voice
+
+For a story set in England, cast the character in Kokoro first (the `VOICES` table at the top of
+`generate.py`; a comma blends two voices, for example `"bf_lily,af_sky"`), then record their plain
+takes, which go to `../tools/kokoro-takes/` (on D:, not in git; never played in the game):
+
+```
 ../tools/venvs/kokoro/Scripts/python voice-source/generate.py
 ```
 
-The first command lists every line in both acts. The second records only the lines that are new
-or changed, deletes recordings of lines that no longer exist, and updates
-`src/game/audio/vo-manifest.json`. A line that has been edited stays silent until it is recorded again.
+`generate_natural.py` joins about ten seconds of those takes into the character's sample in
+`voice-source/ref/` the first time it needs one. For Indian voices, make the sample with Parler
+instead (below).
 
 ## First-time setup
 
@@ -23,39 +49,15 @@ All voice tools live on the D: drive in `D:\My_edtech_project\tools` (see `tools
 nothing lands on C:. Keep the folder path short: Windows cannot load PyTorch from a very long path.
 Install with the pip cache on D: (`$env:PIP_CACHE_DIR = "D:\My_edtech_project\tools\cache\pip"` in PowerShell first).
 
+Kokoro:
+
 ```
 python -m venv ../tools/venvs/kokoro
 ../tools/venvs/kokoro/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 ../tools/venvs/kokoro/Scripts/python -m pip install kokoro soundfile
 ```
 
-## Casting
-
-Who sounds like whom is the `VOICES` table at the top of `generate.py`. Kokoro's British voices are
-used because the story is set in England. A comma blends two voices, for example `"bf_lily,af_sky"`.
-
-## Natural voices (Chatterbox), being tried on the English chapter
-
-[Chatterbox](https://huggingface.co/ResembleAI/chatterbox) (MIT licence) acts each line instead of
-reading it flat. It runs on the laptop's graphics card. Each character keeps their current voice:
-their Kokoro recordings are joined into a short sample in `voice-source/ref/`, and Chatterbox speaks
-in that voice. How much feeling each character puts in is set in `FEELING` in `generate_natural.py`.
-Lines with "!" get a little more.
-
-Every take is checked by a speech recogniser (faster-whisper). A take whose words don't match the
-script is recorded again, and the weakest takes are listed at the end of the run and saved in
-`voice-source/natural-report.json`.
-
-```
-npx jiti scripts/vo-lines.ts
-../tools/venvs/chatterbox/Scripts/python voice-source/generate_natural.py footprints
-```
-
-This writes `public/game/vo-natural/` and `src/game/audio/vo-natural-manifest.json`. The game plays
-the natural recording when there is one, and the old one otherwise. The "Voices: new / old" button in
-the English chapter switches between them.
-
-First-time setup (a separate environment, because Chatterbox needs the graphics-card build of PyTorch):
+Chatterbox (a separate environment, because it needs the graphics-card build of PyTorch):
 
 ```
 py -3.11 -m venv ../tools/venvs/chatterbox
