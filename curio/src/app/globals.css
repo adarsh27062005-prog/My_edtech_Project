@@ -474,9 +474,11 @@ body {
   --ox: 0.57;
   --oy: 0.3;
 }
+/* Beside the words, trim only from the left: the painting's left edge is empty night
+   sky under the text gradient, and its right edge holds the teacup and the lamp. */
 @media (min-width: 768px) {
   .hero-frame {
-    --ox: 0.6;
+    --ox: 1;
     --oy: 0.5;
   }
 }
