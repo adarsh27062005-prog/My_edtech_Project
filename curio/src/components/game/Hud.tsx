@@ -1,10 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { currentObjective, isLocked, useGame } from "@/game/state/store";
-import { isMuted, onMuteChange, setMuted } from "@/game/audio/sound";
-import { isMusicOn, onMusicChange, setMusicOn } from "@/game/audio/music";
-import { getVoiceStyle, hasNaturalVoices, onVoiceStyleChange, setVoiceStyle } from "@/game/audio/voice";
+import { AudioSwitches, ToolButton as HudButton } from "@/components/chapter/controls";
 
 export default function Hud() {
   const state = useGame();
@@ -46,66 +43,5 @@ export default function Hud() {
         <AudioSwitches />
       </div>
     </div>
-  );
-}
-
-/** Voices, music and sound switches: in the top bar throughout the case, and on the title screen. */
-export function AudioSwitches({ voices = true, framed = false }: { voices?: boolean; framed?: boolean }) {
-  const ring = framed ? "ring-1 ring-white/20" : "";
-  const [muted, setM] = useState(isMuted());
-  const [voice, setV] = useState(getVoiceStyle());
-  const [music, setMu] = useState(isMusicOn());
-  useEffect(() => {
-    const off = onMuteChange(setM);
-    const offV = onVoiceStyleChange(setV);
-    const offM = onMusicChange(setMu);
-    return () => {
-      off();
-      offV();
-      offM();
-    };
-  }, []);
-  return (
-    <nav className="pointer-events-auto flex items-center gap-[0.6cqw]" aria-label="Sound">
-      {voices && hasNaturalVoices && (
-        <HudButton
-          onClick={() => setVoiceStyle(voice === "natural" ? "classic" : "natural")}
-          label={voice === "natural" ? "Voices: new" : "Voices: old"}
-          disabled={false}
-          className={ring}
-        />
-      )}
-      <HudButton onClick={() => setMusicOn(!music)} label={music ? "Music on" : "Music off"} disabled={false} className={ring} />
-      <HudButton onClick={() => setMuted(!muted)} label={muted ? "Sound off" : "Sound on"} disabled={false} className={ring} />
-    </nav>
-  );
-}
-
-function HudButton({
-  onClick,
-  label,
-  sub,
-  keyHint,
-  disabled,
-  className = "",
-}: {
-  onClick: () => void;
-  label: string;
-  sub?: string;
-  keyHint?: string;
-  disabled: boolean;
-  className?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      title={keyHint ? `${label} (${keyHint})` : label}
-      className={`lamp-focus flex items-center gap-[0.5cqw] rounded-[0.3cqw] bg-[rgba(14,12,18,0.72)] px-[0.9cqw] py-[0.5cqw] text-[1.02cqw] text-[#efe7da] shadow-[0_0.4cqw_1.4cqw_rgba(0,0,0,0.4)] backdrop-blur-[2px] transition-colors hover:bg-[rgba(40,34,44,0.9)] hover:text-lamp-soft ${className}`}
-    >
-      {label}
-      {sub !== undefined && <span className="rounded-full bg-lamp px-[0.45cqw] text-[0.85cqw] font-semibold text-[#21170c] tabular-nums">{sub}</span>}
-    </button>
   );
 }

@@ -3,9 +3,11 @@
 import { TurnSideways } from "@/components/TurnSideways";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { isMuted, onMuteChange, setAmbience, setMuted, sfx, unlockAudio } from "@/game/audio/sound";
+import { setAmbience, sfx, unlockAudio } from "@/game/audio/sound";
 import { speak, stopVoice } from "@/game/audio/voice";
-import { isMusicOn, onMusicChange, playMusic, setMood, setMusicOn, stopMusic } from "@/game/audio/music";
+import { playMusic, setMood, stopMusic } from "@/game/audio/music";
+import ChapterTitle from "@/components/chapter/ChapterTitle";
+import { AudioSwitches } from "@/components/chapter/controls";
 import { fill } from "@/heist/check";
 import { ALARM_MAX, JOB, rank, useHeist } from "@/heist/store";
 import { markFinished } from "@/review/schedule";
@@ -27,44 +29,6 @@ function Backdrop({ place, dim = 0.55 }: { place: string; dim?: number }) {
       )}
       <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, rgba(6,14,24,${dim * 0.7}) 0%, rgba(6,14,24,${dim}) 100%)` }} />
     </div>
-  );
-}
-
-function MusicButton() {
-  const [on, setOn] = useState(isMusicOn);
-  useEffect(() => {
-    const off = onMusicChange(setOn);
-    return () => {
-      off();
-    };
-  }, []);
-  return (
-    <button
-      type="button"
-      onClick={() => setMusicOn(!on)}
-      className="heist-focus rounded-full border border-[var(--chalk-dim)]/40 px-[0.9cqw] py-[0.2cqw] text-[0.85em] text-[var(--chalk-dim)] hover:bg-white/10 pointer-coarse:px-[1.6cqw] pointer-coarse:py-[1cqw] pointer-coarse:text-[1em]"
-    >
-      {on ? "Music on" : "Music off"}
-    </button>
-  );
-}
-
-function MuteButton() {
-  const [muted, setM] = useState(isMuted);
-  useEffect(() => {
-    const off = onMuteChange(setM);
-    return () => {
-      off();
-    };
-  }, []);
-  return (
-    <button
-      type="button"
-      onClick={() => setMuted(!muted)}
-      className="heist-focus rounded-full border border-[var(--chalk-dim)]/40 px-[0.9cqw] py-[0.2cqw] text-[0.85em] text-[var(--chalk-dim)] hover:bg-white/10 pointer-coarse:px-[1.6cqw] pointer-coarse:py-[1cqw] pointer-coarse:text-[1em]"
-    >
-      {muted ? "Sound off" : "Sound on"}
-    </button>
   );
 }
 
@@ -93,8 +57,7 @@ function TopBar() {
       </div>
       <div className="flex items-center gap-[2cqw]">
         <AlarmMeter />
-        <MusicButton />
-        <MuteButton />
+        <AudioSwitches />
       </div>
     </header>
   );
@@ -131,7 +94,12 @@ function Dialogue({ beat, onDone }: { beat: SayBeat; onDone: () => void }) {
 
   const c = line.who === "narration" ? null : JOB.characters[line.who];
   return (
-    <button type="button" onClick={advance} className="absolute inset-0 z-[5] flex cursor-pointer items-end justify-center pb-[3cqh] text-left" aria-label="Continue">
+    <button
+      type="button"
+      onClick={advance}
+      className="absolute inset-0 z-[5] flex cursor-pointer items-end justify-center pb-[3cqh] text-left"
+      aria-label="Continue"
+    >
       <div className="flex w-[78cqw] items-start gap-[1.8cqw] rounded-[0.8cqw] border border-[var(--chalk-dim)]/25 bg-[var(--bp-deep)]/92 px-[2cqw] py-[1.6cqw] shadow-[0_1cqw_3cqw_rgba(0,0,0,0.6)]">
         {c && <Face who={line.who} size={7} />}
         <div className="flex-1">
@@ -356,8 +324,7 @@ function RouteMap() {
       </ol>
       <div className="flex items-center gap-[1.5cqw]">
         <Btn onClick={enterRoom}>Go in</Btn>
-        <MusicButton />
-        <MuteButton />
+        <AudioSwitches framed />
       </div>
     </div>
   );
@@ -366,34 +333,23 @@ function RouteMap() {
 function Title() {
   const { begin, restart, cleared, beat, room } = useHeist();
   const started = cleared > 0 || beat > 0 || room > 0;
-  const go = (f: () => void) => {
-    unlockAudio();
-    setAmbience("rain");
-    playMusic("heist");
-    f();
-  };
   return (
-    <>
-      <Backdrop place="heist-hideout" dim={0.5} />
-      <div className="absolute inset-0 flex flex-col justify-end px-[5cqw] pb-[8cqh]">
-        <p className="text-[1.05em] text-[var(--chalk-dim)]">
-          {JOB.source}: {JOB.chapter}
-        </p>
-        <h1 className="font-rozha mt-[0.5cqw] text-[5.6em] leading-[0.95] text-[var(--chalk)] drop-shadow-[0_0.4cqw_1cqw_rgba(0,0,0,0.7)]">{JOB.title}</h1>
-        <p className="mt-[1cqw] max-w-[46cqw] text-[1.3em] leading-snug">{JOB.tagline}</p>
-        <div className="mt-[2.4cqw] flex items-center gap-[1.2cqw]">
-          <Btn onClick={() => go(begin)}>{started ? "Continue the job" : "Begin the job"}</Btn>
-          {started && (
-            <Btn tone="ghost" onClick={() => go(restart)}>
-              Start over
-            </Btn>
-          )}
-          <Link href="/chapters" transitionTypes={["step-out"]} className="heist-focus ml-[1cqw] text-[var(--chalk-dim)] underline decoration-dotted underline-offset-4 hover:text-[var(--chalk)]">
-            All chapters
-          </Link>
-        </div>
-      </div>
-    </>
+    <ChapterTitle
+      title={JOB.title}
+      titleClassName="font-rozha"
+      blurb={JOB.tagline}
+      source={`Based on ${JOB.source}, “${JOB.chapter}”`}
+      noun="job"
+      started={started}
+      background={<Backdrop place="heist-hideout" dim={0.15} />}
+      onBegin={(fresh) => {
+        unlockAudio();
+        setAmbience("rain");
+        playMusic("heist");
+        if (fresh && started) restart();
+        else begin();
+      }}
+    />
   );
 }
 
@@ -420,7 +376,11 @@ function Debrief() {
         </dl>
         <div className="mt-auto flex items-center gap-[1.2cqw]">
           <Btn onClick={restart}>Play again</Btn>
-          <Link href="/chapters" transitionTypes={["step-out"]} className="heist-focus text-[var(--chalk-dim)] underline decoration-dotted underline-offset-4 hover:text-[var(--chalk)]">
+          <Link
+            href="/chapters"
+            transitionTypes={["step-out"]}
+            className="heist-focus text-[var(--chalk-dim)] underline decoration-dotted underline-offset-4 hover:text-[var(--chalk)]"
+          >
             All chapters
           </Link>
         </div>
@@ -453,9 +413,7 @@ export default function Heist() {
   useEffect(() => stopMusic, []);
   return (
     <>
-      <div className="stage heist">
-        {screen === "title" ? <Title /> : screen === "map" ? <RouteMap /> : screen === "debrief" ? <Debrief /> : <Room />}
-      </div>
+      <div className="stage heist">{screen === "title" ? <Title /> : screen === "map" ? <RouteMap /> : screen === "debrief" ? <Debrief /> : <Room />}</div>
       <TurnSideways />
     </>
   );

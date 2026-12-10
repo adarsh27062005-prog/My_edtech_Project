@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import PageTransition from "@/components/PageTransition";
+import ChapterFrame from "@/components/chapter/ChapterFrame";
 import GameMount from "@/components/GameMount";
 
 export const metadata: Metadata = {
@@ -10,9 +11,9 @@ export const metadata: Metadata = {
 export default function FootprintsPage() {
   return (
     <PageTransition>
-      <main className="flex h-dvh w-full items-center justify-center bg-[#0d0c11]">
+      <ChapterFrame>
         <GameMount />
-      </main>
+      </ChapterFrame>
     </PageTransition>
   );
 }
