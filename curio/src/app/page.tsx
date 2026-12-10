@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PageTransition from "@/components/PageTransition";
 import HeroArt from "@/components/landing/HeroArt";
+import SnowField from "@/components/landing/SnowField";
 
 export const metadata: Metadata = {
   title: "Curio: step inside the lesson",
@@ -26,7 +27,7 @@ export default function Landing() {
 
 function Hero() {
   return (
-    <header className="relative isolate overflow-hidden bg-[#0c1526] md:min-h-[min(100dvh,56vw)]">
+    <header className="hero relative isolate overflow-hidden bg-[#0c1526] md:min-h-[min(100dvh,56vw)]">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 z-[1] aspect-[5/4] bg-[linear-gradient(0deg,#0c1526_0%,transparent_22%)] sm:aspect-[16/9] md:hidden"
@@ -36,6 +37,7 @@ function Hero() {
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-[5] hidden bg-[linear-gradient(90deg,#0c1526_18%,rgba(12,21,38,0.92)_30%,rgba(12,21,38,0.45)_44%,transparent_58%)] md:block lg:bg-[linear-gradient(90deg,#0c1526_26%,rgba(12,21,38,0.85)_34%,rgba(12,21,38,0.3)_46%,transparent_56%)]"
       />
+      <div aria-hidden className="hero-atmos pointer-events-none absolute inset-0 -z-[4]" />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] hidden h-24 bg-[linear-gradient(0deg,#0c1526,transparent)] md:block" />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-28 bg-[linear-gradient(180deg,rgba(12,21,38,0.75),transparent)]" />
       <nav className="absolute inset-x-0 top-0 z-10 flex items-center px-5 py-4 sm:px-10 sm:py-6">
@@ -44,7 +46,7 @@ function Hero() {
         </Link>
       </nav>
       <div className="hero-copy relative z-10 px-5 pb-14 pt-8 sm:px-10 md:absolute md:inset-y-0 md:left-0 md:flex md:w-[44%] md:max-w-[38rem] lg:w-[42%] md:flex-col md:justify-center md:pb-0 md:pt-24">
-        <h1 className="font-fell text-[clamp(2.8rem,5.6vw,5.2rem)] leading-[1] text-[#f6efe1]">Step inside the lesson</h1>
+        <h1 className="hero-title font-fell text-[clamp(2.8rem,5.6vw,5.2rem)] leading-[1] text-[#f6efe1]">Step inside the lesson</h1>
         <p className="mt-6 max-w-[33rem] text-[1.15rem] leading-[1.7] text-[#d8d0c2]">
           Curio turns school chapters into games. A story becomes a mystery to solve, a maths chapter a heist to plan. You learn the chapter by playing it, and
           short reviews bring it back before you forget.
@@ -53,7 +55,7 @@ function Hero() {
           <Link
             href="/chapters"
             transitionTypes={["nav-forward"]}
-            className="rounded bg-[#e3a048] px-6 py-3 font-semibold text-[#1c1408] transition-colors hover:bg-[#f3c98a] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f3c98a]"
+            className="hero-cta rounded px-6 py-3 font-semibold text-[#1c1408] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f3c98a]"
           >
             Start playing
           </Link>
@@ -64,6 +66,7 @@ function Hero() {
         <p className="mt-6 text-sm text-[#a99f90]">
           Plays in your browser, on a phone or a laptop. <span className="whitespace-nowrap">No sign-up.</span>
         </p>
+        <SnowField className="absolute inset-0 -z-10 h-full w-full md:[mask-image:linear-gradient(90deg,#000_65%,transparent)]" />
       </div>
     </header>
   );

@@ -441,8 +441,29 @@ body {
 .hero-art {
   animation: hero-settle 2.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
-.hero-copy {
-  animation: hero-rise 1.1s 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+/* The words arrive one after another, as the painting settles: title, text, buttons, note. */
+.hero-copy > * {
+  animation: hero-rise 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.hero-copy > :nth-child(1) {
+  animation-delay: 0.3s;
+}
+.hero-copy > :nth-child(2) {
+  animation-delay: 0.45s;
+}
+.hero-copy > :nth-child(3) {
+  animation-delay: 0.6s;
+}
+.hero-copy > :nth-child(4) {
+  animation-delay: 0.75s;
+}
+.hero-copy > canvas {
+  animation: hero-fade 2.4s 0.9s ease-out both;
+}
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+  }
 }
 @keyframes hero-settle {
   from {
@@ -458,7 +479,7 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-art,
-  .hero-copy {
+  .hero-copy > * {
     animation: none;
   }
 }
@@ -684,4 +705,61 @@ body {
   html {
     scroll-behavior: smooth;
   }
+}
+
+/* ---------- The words' side of the hero ---------- */
+
+/* The dark side is painted, not flat: a fine grain and a little lamplight spilling across,
+   kept off the painting itself by the mask. */
+.hero-atmos {
+  background:
+    radial-gradient(50% 42% at 40% 22%, rgba(255, 186, 105, 0.075), transparent 72%),
+    radial-gradient(70% 60% at 10% 100%, rgba(40, 70, 130, 0.18), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .86 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask-image: linear-gradient(90deg, #000 30%, transparent 62%);
+}
+@media (max-width: 767px) {
+  .hero-atmos {
+    mask-image: linear-gradient(180deg, transparent 30%, #000 50%);
+  }
+}
+
+/* The headline catches the lamp: warmer toward the painting, and a little warmer still
+   while the painting is awake. */
+.hero-title {
+  background: linear-gradient(100deg, #f8f1e3 0%, #f8f1e3 42%, #f0cf98 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 26px rgba(243, 201, 138, 0.07));
+  transition: filter 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hero:has([data-awake]) .hero-title {
+  filter: drop-shadow(0 0 22px rgba(243, 201, 138, 0.2));
+}
+@media (forced-colors: active) {
+  .hero-title {
+    background: none;
+    color: CanvasText;
+  }
+}
+
+/* The main button is lit like the lamp. */
+.hero-cta {
+  background: linear-gradient(180deg, #efb865, #dc953f);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 214, 0.5),
+    0 8px 22px -10px rgba(227, 160, 72, 0.6);
+  transition:
+    box-shadow 0.35s ease,
+    filter 0.35s ease;
+}
+.hero-cta:hover {
+  filter: brightness(1.07);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 214, 0.6),
+    0 10px 30px -8px rgba(243, 190, 110, 0.75);
+}
+.hero-cta:active {
+  filter: brightness(0.97);
 }
