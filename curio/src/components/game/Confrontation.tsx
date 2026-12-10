@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CASE, useGame } from "@/game/state/store";
 import { sfx } from "@/game/audio/sound";
+import { speakAll, stopVoice } from "@/game/audio/voice";
 import type { Line } from "@/game/case/types";
 import { Button, Portrait, speakerName } from "./parts";
 
@@ -24,6 +25,14 @@ export default function Confrontation() {
 
   const st = conf.statements[step];
   const npc = CASE.characters[conf.npc];
+
+  // Voice whatever is on screen: the intro, the statement, or the reply to a card.
+  useEffect(() => {
+    if (!introDone) speakAll(conf.intro);
+    else if (reply) speakAll(reply.lines);
+    else speakAll([{ who: conf.npc, text: st.says }]);
+  }, [introDone, reply, st, conf]);
+  useEffect(() => stopVoice, []);
 
   const present = () => {
     if (!picked) return;
@@ -93,7 +102,7 @@ export default function Confrontation() {
               <p className="font-fell text-[3cqw] leading-[1.15] text-[#f6eee0]">“{st.says}”</p>
             </blockquote>
             <div>
-              <p className="mb-[0.8cqw] text-[1.1cqw] text-[#cfc6b6]">Which card proves her wrong? You only see the titles, so think about what each one showed.</p>
+              <p className="mb-[0.8cqw] text-[1.1cqw] text-[#cfc6b6]">Which card proves this wrong? You only see the titles, so think about what each one showed.</p>
               <div className="grid grid-cols-3 gap-[0.7cqw]">
                 {evidence.map((id) => (
                   <button

@@ -8,7 +8,6 @@ import { case01 } from "./case01";
  */
 
 const AMBER = 0xffab52;
-const COLD = 0x9fc2ff;
 
 export const case01act2: CaseFile = {
   id: "case-01-act-2",
@@ -76,18 +75,19 @@ export const case01act2: CaseFile = {
           { x: 766, y: 322, r: 70, color: AMBER, flicker: 0.25, alpha: 0.5 },
         ],
       },
+      // From the steps down to the street, then off towards the alley, fainter all the way.
       trail: [
-        { x: 688, y: 484 },
-        { x: 702, y: 510 },
-        { x: 688, y: 536 },
-        { x: 712, y: 566 },
-        { x: 738, y: 596 },
-        { x: 796, y: 622 },
-        { x: 866, y: 646 },
-        { x: 946, y: 666 },
-        { x: 1030, y: 684 },
-        { x: 1114, y: 700 },
-        { x: 1196, y: 714 },
+        { x: 688, y: 486 },
+        { x: 706, y: 512 },
+        { x: 688, y: 540 },
+        { x: 672, y: 572 },
+        { x: 636, y: 602 },
+        { x: 580, y: 628 },
+        { x: 512, y: 650 },
+        { x: 436, y: 666 },
+        { x: 358, y: 680 },
+        { x: 280, y: 692 },
+        { x: 204, y: 702 },
       ],
       npcs: [{ id: "boys", at: { x: 1010, y: 688 }, facing: "left" }],
       hotspots: [
@@ -95,7 +95,7 @@ export const case01act2: CaseFile = {
           id: "steps",
           label: "The muddy steps",
           rect: { x: 595, y: 470, w: 210, h: 88 },
-          stand: { x: 700, y: 612 },
+          stand: { x: 880, y: 630 },
           variants: [
             {
               when: { heard: ["boys:saw"], notEvidence: ["footprints"] },
@@ -251,13 +251,13 @@ export const case01act2: CaseFile = {
       light: 0xf1dcc4,
       ambience: "room",
       fx: { dust: true, glows: [{ x: 690, y: 170, r: 120, color: AMBER, flicker: 0.15, alpha: 0.35 }] },
-      npcs: [{ id: "shopkeeper", at: { x: 980, y: 706 }, facing: "left" }],
+      npcs: [{ id: "shopkeeper", at: { x: 440, y: 706 }, facing: "left" }],
       hotspots: [
         {
           id: "stock-book",
           label: "The stock book on the counter",
-          rect: { x: 540, y: 400, w: 150, h: 70 },
-          stand: { x: 610, y: 650 },
+          rect: { x: 728, y: 385, w: 170, h: 70 },
+          stand: { x: 812, y: 650 },
           variants: [
             {
               when: { heard: ["shopkeeper:missing"], notEvidence: ["clothes-and-face"] },
@@ -279,8 +279,8 @@ export const case01act2: CaseFile = {
         {
           id: "till",
           label: "The till",
-          rect: { x: 790, y: 370, w: 110, h: 90 },
-          stand: { x: 840, y: 650 },
+          rect: { x: 905, y: 305, w: 175, h: 160 },
+          stand: { x: 992, y: 650 },
           variants: [{ lines: [{ who: "narration", text: "The till drawer hangs open. There's nothing in it." }] }],
         },
         {
@@ -299,8 +299,8 @@ export const case01act2: CaseFile = {
         {
           id: "wigs",
           label: "The wig stands",
-          rect: { x: 120, y: 200, w: 250, h: 320 },
-          stand: { x: 250, y: 650 },
+          rect: { x: 78, y: 70, w: 232, h: 270 },
+          stand: { x: 200, y: 650 },
           variants: [
             {
               lines: [
@@ -332,12 +332,12 @@ export const case01act2: CaseFile = {
       light: 0xc2cbe0,
       ambience: "room",
       fx: { dust: true },
-      npcs: [{ id: "assistant", at: { x: 760, y: 712 }, facing: "left" }],
+      npcs: [{ id: "assistant", at: { x: 930, y: 712 }, facing: "left" }],
       hotspots: [
         {
           id: "reconstruct",
           label: "Work out how he spent the night here",
-          rect: { x: 560, y: 220, w: 240, h: 300 },
+          rect: { x: 612, y: 330, w: 210, h: 230 },
           stand: { x: 680, y: 660 },
           showWhen: { heard: ["assistant:lost"], notFlags: ["store-flashback-done"] },
           variants: [
@@ -583,7 +583,9 @@ export const case01act2: CaseFile = {
     },
   },
 
+  // Cards from Iping stay in the casebook and can be used on the board.
   evidence: {
+    ...case01.evidence,
     footprints: {
       id: "footprints",
       title: "Footprints without Feet",
@@ -638,7 +640,7 @@ export const case01act2: CaseFile = {
       summary: "From a theatre shop in Drury Lane he took bandages, dark glasses, a false nose, big bushy side-whiskers and a large hat.",
       facts: ["F18", "F19"],
       page: "p. 28",
-      art: { bg: "drury-lane", x: 100, y: 180, w: 420, h: 360 },
+      art: { bg: "drury-lane", x: 0, y: 60, w: 420, h: 300 },
     },
     "clothes-and-face": {
       id: "clothes-and-face",
@@ -654,7 +656,7 @@ export const case01act2: CaseFile = {
       summary: "To get away without being seen, he attacked the shopkeeper from behind and robbed him of all the money he could find.",
       facts: ["F20"],
       page: "p. 28",
-      art: { bg: "drury-lane", x: 740, y: 320, w: 220, h: 200 },
+      art: { bg: "drury-lane", x: 880, y: 290, w: 220, h: 200 },
     },
   },
 
@@ -726,7 +728,7 @@ export const case01act2: CaseFile = {
         {
           text: "He oversleeps. The assistants arrive, two come near him, and he panics and runs.",
           correct: true,
-          reply: [{ who: "narration", text: "He wakes to voices. Two assistants walk towards him. He runs, and they chase him." }],
+          reply: [{ who: "narration", text: "He has overslept, and the assistants are arriving. When two of them come near, he panics and runs. They chase him." }],
         },
       ],
       effects: [{ open: "choice:store-escape" }],
@@ -809,7 +811,7 @@ export const case01act2: CaseFile = {
     wrong: "Not quite. The chapter opens with the boys, but that isn't where his story starts. What had to happen before he could leave invisible footprints?",
     solved: [
       { who: "wren", text: "The chapter starts with the footprints. But they come fifth in his story." },
-      { who: "wren", text: "First the drugs, then the fire, then the long cold walk to Iping." },
+      { who: "wren", text: "First the drugs and the fire. Then a freezing winter in London, and a train to Iping." },
       { who: "wren", text: "Now there's one person left who's got it all wrong. That reporter, back at the burnt house." },
     ],
     effects: [{ flag: "timeline-done" }],

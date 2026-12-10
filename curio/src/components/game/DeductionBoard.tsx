@@ -14,6 +14,7 @@ const tilt = (id: string, i: number) => ((id.length * 7 + i * 13) % 7) - 3;
 export default function DeductionBoard() {
   const board = CASE.board;
   const evidence = useGame((s) => s.evidence);
+  const many = evidence.length > 10;
   const close = useGame((s) => s.closeModal);
   const wrong = useGame((s) => s.wrong);
   const solveBoard = useGame((s) => s.solveBoard);
@@ -212,7 +213,8 @@ export default function DeductionBoard() {
             </Button>
           </div>
         ) : (
-          <div className="flex items-end justify-center gap-[0.8cqw]">
+          // With a full casebook (two acts' cards), the tray wraps into two rows of smaller cards.
+          <div className={`flex items-end justify-center ${many ? "flex-wrap gap-x-[0.6cqw] gap-y-[0.8cqw]" : "gap-[0.8cqw]"}`}>
             {evidence.map((id) => {
               const e = CASE.evidence[id];
               const up = held === id;
@@ -224,11 +226,11 @@ export default function DeductionBoard() {
                     setHeld(up ? null : id);
                   }}
                   aria-pressed={up}
-                  className={`paper lamp-focus w-[8.2cqw] rounded-[2px] p-[0.35cqw] text-left shadow-[0_0.4cqw_0.9cqw_rgba(0,0,0,0.5)] transition-transform duration-200 ${
+                  className={`paper lamp-focus ${many ? "w-[9.6cqw]" : "w-[8.2cqw]"} rounded-[2px] p-[0.35cqw] text-left shadow-[0_0.4cqw_0.9cqw_rgba(0,0,0,0.5)] transition-transform duration-200 ${
                     up ? "-translate-y-[1.6cqw] rotate-[-2deg] ring-2 ring-lamp" : "hover:-translate-y-[0.5cqw]"
                   }`}
                 >
-                  <span className="block aspect-[16/10] w-full rounded-[1px]" style={cropStyle(e.art)} />
+                  <span className={`block w-full rounded-[1px] ${many ? "aspect-[16/6]" : "aspect-[16/10]"}`} style={cropStyle(e.art)} />
                   <span className="font-fell mt-[0.3cqw] block text-[0.92cqw] leading-tight">{e.title}</span>
                 </button>
               );

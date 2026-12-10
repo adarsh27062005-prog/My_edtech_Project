@@ -17,6 +17,9 @@ import Confrontation from "./Confrontation";
 import ActDone from "./ActDone";
 import Toast from "./Toast";
 import PlaceCard from "./PlaceCard";
+import ChoicePanel from "./ChoicePanel";
+import MatchPuzzle from "./MatchPuzzle";
+import TrailPrompt from "./TrailPrompt";
 
 export default function Game() {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -54,7 +57,7 @@ export default function Game() {
     const onKey = (e: KeyboardEvent) => {
       const s = useGame.getState();
       if (s.screen !== "play") return;
-      if (e.key === "Escape" && s.modal && s.modal !== "reenact" && s.modal !== "confront") s.closeModal();
+      if (e.key === "Escape" && (s.modal === "casebook" || s.modal === "board" || s.modal === "match")) s.closeModal();
       if (s.dialogue || s.reveals.length || s.modal) return;
       if (e.key === "c" || e.key === "C") s.openModal("casebook");
       if ((e.key === "b" || e.key === "B") && s.flags.includes("board-unlocked") && !s.flags.includes("board-solved")) s.openModal("board");
@@ -79,6 +82,9 @@ export default function Game() {
           {modal === "board" && <DeductionBoard />}
           {modal === "reenact" && <Reenactment />}
           {modal === "confront" && <Confrontation />}
+          {modal === "choice" && <ChoicePanel />}
+          {modal === "match" && <MatchPuzzle />}
+          {modal === "trail" && <TrailPrompt />}
           {reveal && <EvidenceReveal key={reveal} id={reveal} />}
         </>
       )}

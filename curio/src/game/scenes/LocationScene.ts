@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { CASE, check, isLocked, useGame } from "../state/store";
+import { ACTS, CASE, check, isLocked, useGame } from "../state/store";
 import type { Location, Point } from "../case/types";
 import { setAmbience, sfx } from "../audio/sound";
 
@@ -20,6 +20,8 @@ interface Actor {
   phase: number;
   moving: boolean;
   breath: number;
+  /** Invisible: drawn as a faint shimmer instead of a painted figure. */
+  ghost?: boolean;
 }
 
 type Pending = (() => void) | null;
@@ -38,6 +40,9 @@ export class LocationScene extends Phaser.Scene {
   private glintTimer = 0;
   private titleMode = false;
   private leaving = false;
+  private zones: Phaser.GameObjects.GameObject[] = [];
+  private seen = "";
+  private flashback = false;
 
   constructor() {
     super("location");
@@ -46,7 +51,8 @@ export class LocationScene extends Phaser.Scene {
   create() {
     const state = useGame.getState();
     this.titleMode = state.screen !== "play";
-    this.loc = CASE.locations[this.titleMode ? "village" : state.location];
+    this.loc = this.titleMode ? ACTS[1].locations.village : CASE.locations[state.location];
+    this.flashback = !this.titleMode && !!this.loc.flashback;
     this.glows = [];
     this.npcs = [];
     this.wren = null;
@@ -61,6 +67,7 @@ export class LocationScene extends Phaser.Scene {
       this.buildPeople(state.spawn);
       this.buildHotspots();
       this.bindInput();
+      if (this.flashback) this.buildFlashback();
     } else {
       // Slow drift on the title screen.
       this.cameras.main.setZoom(1.06);
@@ -76,6 +83,11 @@ export class LocationScene extends Phaser.Scene {
         if (s.screen !== prev.screen || (s.location !== prev.location && s.screen === "play")) this.restartSoon();
         if (s.replayTick !== prev.replayTick) this.playHaunting();
         if (isLocked(s) && !isLocked(prev)) this.stopWalking();
+        if (s.modal === "trail" && prev.modal !== "trail") this.startTrail();
+        if (!this.titleMode && this.player && (s.flags !== prev.flags || s.evidence !== prev.evidence || s.heard !== prev.heard)) {
+          this.refreshZones();
+          this.refreshGriffin();
+        }
       }),
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -117,7 +129,8 @@ export class LocationScene extends Phaser.Scene {
     const s = h / a.sprite.height;
     const bob = a.moving ? Math.abs(Math.sin(a.phase)) * 7 * (h / 400) : 0;
     const breathe = a.moving ? 0 : Math.sin(a.breath) * 0.006;
-    a.sprite.setScale(s, s * (1 + breathe));
+    if (a.ghost) a.sprite.setDisplaySize(h * 0.34 * (1 + Math.sin(a.breath * 2.3) * 0.04), h * (1 + breathe));
+    else a.sprite.setScale(s, s * (1 + breathe));
     a.sprite.setPosition(a.pos.x, a.pos.y - bob);
     a.sprite.setRotation(a.moving ? Math.sin(a.phase) * 0.022 : 0);
     a.sprite.setFlipX(a.facing !== a.artFaces);
@@ -131,7 +144,14 @@ export class LocationScene extends Phaser.Scene {
     const st = useGame.getState();
     const walk = this.loc.walk;
     const start = this.clampToWalk(spawn ?? { x: (walk.x0 + walk.x1) / 2, y: walk.y1 - 20 });
-    this.player = this.makeActor("detective", "detective", "right", start, start.x > STAGE_W / 2 ? "left" : "right");
+    const facing = start.x > STAGE_W / 2 ? "left" : "right";
+    if (this.flashback) {
+      const g = CASE.characters.griffin;
+      this.player = this.makeActor("griffin", g.art, g.faces, start, facing);
+      this.refreshGriffin(true);
+    } else {
+      this.player = this.makeActor("detective", "detective", "right", start, facing);
+    }
 
     for (const n of this.loc.npcs) {
       if (!check(n.showWhen, st)) continue;
@@ -162,6 +182,7 @@ export class LocationScene extends Phaser.Scene {
       });
     }
 
+    if (this.flashback) return;
     const wrenAt = this.clampToWalk({ x: start.x + (start.x > STAGE_W / 2 ? 110 : -110), y: start.y - 14 });
     this.wren = this.makeActor("wren", "wren", "left", wrenAt, this.player.facing);
     this.wren.sprite.setInteractive({ useHandCursor: true, pixelPerfect: true, alphaTolerance: 40 });
@@ -184,13 +205,29 @@ export class LocationScene extends Phaser.Scene {
     });
   }
 
+  /** A fingerprint of which hotspots and exits are showing, to rebuild only on change. */
+  private visibleKey() {
+    const st = useGame.getState();
+    return [...this.loc.hotspots, ...this.loc.exits].map((h) => (check(h.showWhen, st) ? "1" : "0")).join("");
+  }
+
+  private refreshZones() {
+    if (this.visibleKey() === this.seen) return;
+    this.zones.forEach((z) => z.destroy());
+    this.zones = [];
+    this.buildHotspots();
+  }
+
   private buildHotspots() {
     const st = useGame.getState();
+    this.seen = this.visibleKey();
     for (const h of this.loc.hotspots) {
       if (!check(h.showWhen, st)) continue;
       const z = this.add.zone(h.rect.x, h.rect.y, h.rect.w, h.rect.h).setOrigin(0).setDepth(1);
       z.setInteractive({ useHandCursor: true });
-      const label = h.id === "reenact" ? h.label : `Look at ${lower(h.label)}`;
+      const special = h.id === "reenact" || h.id === "reconstruct";
+      const label = special ? h.label : `Look at ${lower(h.label)}`;
+      this.zones.push(z);
       z.on("pointerover", (p: Phaser.Input.Pointer) => this.hover(label, p, "look"));
       z.on("pointermove", (p: Phaser.Input.Pointer) => this.hover(label, p, "look"));
       z.on("pointerout", () => this.unhover());
@@ -203,12 +240,14 @@ export class LocationScene extends Phaser.Scene {
           useGame.getState().examine(this.loc.id, h.id);
         });
       });
-      if (h.id === "reenact") this.ghostMarker(h.rect.x + h.rect.w / 2, h.rect.y + h.rect.h / 2);
+      if (special) this.ghostMarker(h.rect.x + h.rect.w / 2, h.rect.y + h.rect.h / 2, h.id === "reenact" ? 0x9fd0ff : 0xffcf8a);
     }
     for (const ex of this.loc.exits) {
+      if (!check(ex.showWhen, st)) continue;
       const z = this.add.zone(ex.rect.x, ex.rect.y, ex.rect.w, ex.rect.h).setOrigin(0).setDepth(1);
       z.setInteractive({ useHandCursor: true });
       const label = ex.label;
+      this.zones.push(z);
       z.on("pointerover", (p: Phaser.Input.Pointer) => this.hover(label, p, "go"));
       z.on("pointermove", (p: Phaser.Input.Pointer) => this.hover(label, p, "go"));
       z.on("pointerout", () => this.unhover());
@@ -230,9 +269,98 @@ export class LocationScene extends Phaser.Scene {
     }
   }
 
-  private ghostMarker(x: number, y: number) {
-    const g = this.add.image(x, y, "glow").setTint(0x9fd0ff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.35).setDepth(2).setScale(2.4, 0.9);
+  private ghostMarker(x: number, y: number, tint: number) {
+    const g = this.add.image(x, y, "glow").setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.35).setDepth(2).setScale(2.4, 0.9);
     this.tweens.add({ targets: g, alpha: { from: 0.18, to: 0.5 }, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.zones.push(g);
+  }
+
+  // ---------- the past, played as Griffin ----------
+
+  private buildFlashback() {
+    // Old-photograph look: the camera renders the whole room in sepia, a little faded.
+    const cm = this.cameras.main.filters.internal.addColorMatrix();
+    cm.colorMatrix.sepia();
+    cm.colorMatrix.brightness(0.92, true);
+    const grain = this.add.particles(0, 0, "mote", {
+      x: { min: 0, max: STAGE_W },
+      y: { min: 0, max: STAGE_H },
+      lifespan: 160,
+      scale: { min: 0.15, max: 0.4 },
+      alpha: { min: 0.2, max: 0.5 },
+      tint: 0xfff1d6,
+      frequency: 18,
+    });
+    grain.setDepth(4802);
+  }
+
+  /** Griffin is a shimmer until he finds clothes; dressed, anyone could see him. */
+  private refreshGriffin(initial = false) {
+    if (!this.flashback || !this.player || !this.loc.flashback) return;
+    const a = this.player;
+    const clothed = check(this.loc.flashback.clothedWhen, useGame.getState());
+    const wasGhost = a.ghost;
+    if (clothed && (wasGhost || initial)) {
+      a.ghost = false;
+      a.sprite.setTexture(`ch-${CASE.characters.griffin.art}`).setAlpha(1).setBlendMode(Phaser.BlendModes.NORMAL).setTint(this.loc.light);
+      a.shadow.setAlpha(0.75);
+      if (!initial) {
+        const puff = this.add.image(a.pos.x, a.pos.y - this.heightAt(a.pos.y) / 2, "glow").setTint(0xfff0d0).setBlendMode(Phaser.BlendModes.ADD).setDepth(a.pos.y + 1);
+        this.tweens.add({ targets: puff, alpha: { from: 0.8, to: 0 }, scale: { from: 1, to: 3.2 }, duration: 700, onComplete: () => puff.destroy() });
+      }
+    } else if (!clothed && (!wasGhost || initial)) {
+      a.ghost = true;
+      a.sprite.setTexture("glow").setOrigin(0.5, 1).setTint(0xdfeeff).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.22);
+      a.shadow.setAlpha(0.45);
+    }
+    this.placeActor(a);
+  }
+
+  // ---------- following footprints ----------
+
+  private startTrail() {
+    const pts = this.loc.trail;
+    if (!pts?.length) return;
+    this.stopWalking();
+    let i = 0;
+    const show = () => {
+      const p = pts[i];
+      const t = i / Math.max(1, pts.length - 1);
+      const scale = 0.9 + 0.55 * Phaser.Math.Clamp((p.y - 470) / 260, 0, 1);
+      const right = i % 2 === 0;
+      // Toes point the way he walked (the texture's toes point up).
+      const to = pts[Math.min(i + 1, pts.length - 1)];
+      const from = pts[Math.max(0, Math.min(i, pts.length - 2))];
+      const heading = Phaser.Math.RadToDeg(Math.atan2(to.y - from.y, to.x - from.x)) + 90;
+      const print = this.add
+        .image(p.x + (right ? 7 : -7) * scale, p.y, "bareprint")
+        .setScale(scale)
+        .setFlipX(!right)
+        .setAngle(heading)
+        .setAlpha(0)
+        .setDepth(p.y - 2);
+      // Fresh and dark on the steps, fainter with every step.
+      this.tweens.add({ targets: print, alpha: 0.95 - t * 0.72, duration: 380 });
+      const ring = this.add.image(p.x, p.y, "glow").setTint(0xffd08a).setBlendMode(Phaser.BlendModes.ADD).setScale(0.55 * scale).setDepth(4300);
+      this.tweens.add({ targets: ring, alpha: { from: 0.75, to: 0.25 }, scale: 0.85 * scale, duration: 700, yoyo: true, repeat: -1 });
+      const hit = this.add.zone(p.x, p.y, 70 * scale + 30, 50 * scale + 26).setDepth(4400).setInteractive({ useHandCursor: true });
+      hit.on("pointerover", (ptr: Phaser.Input.Pointer) =>
+        useGame.getState().setHover({ label: "Follow the footprint", kind: "look", x: (ptr.x / STAGE_W) * 100, y: (ptr.y / STAGE_H) * 100 }),
+      );
+      hit.on("pointerout", () => this.unhover());
+      hit.once("pointerdown", (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+        e.stopPropagation();
+        this.unhover();
+        sfx.step("wood");
+        ring.destroy();
+        hit.destroy();
+        this.tweens.add({ targets: print, alpha: 0, delay: 3500, duration: 2500, onComplete: () => print.destroy() });
+        i++;
+        if (i < pts.length) show();
+        else this.time.delayedCall(700, () => useGame.getState().finishTrail());
+      });
+    };
+    show();
   }
 
   private buildFx() {

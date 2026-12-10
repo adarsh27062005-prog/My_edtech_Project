@@ -132,7 +132,7 @@ Student ────────►│  Game engine (browser)        NPC brain (
 | Maps | **Tiled** map format (JSON) | Industry-standard 2D map format Phaser reads directly; I can generate and edit the files |
 | Hosting | **Local** (founder's laptop) in Phase 1; **Vercel** when we go online | No cost now; same code deploys later |
 | Database, login | **SQLite** on the laptop in Phase 1; **Supabase** when online | Free, no setup; easy move to Supabase's Postgres later |
-| Voices | **ElevenLabs** API | Every scripted line is generated **once** and saved as an audio file, so credits are only spent when writing new content |
+| Voices | **Kokoro** (open-source, runs on the laptop, free) | Every scripted line is generated **once** and saved as an audio file. ElevenLabs' free tier (10,000 characters a month) is too small for a whole chapter (about 20,000) |
 
 ### Zero-cost AI setup (no paid AI API in Phase 1)
 
@@ -171,7 +171,7 @@ Student ────────►│  Game engine (browser)        NPC brain (
 - **Base tilesets:** licensed packs (CC0 or paid commercial licence) so the world looks consistent from day one
 - **Custom art via AI:** character sprites and portraits (SpriteCook), key art and cutscene illustrations (Higgsfield), all with one fixed style guide so everything matches
 - **Characters:** every main character gets a portrait, 4-direction walk sprite and 3–4 expressions (neutral, nervous, angry, happy)
-- **Voices:** ElevenLabs, one designed voice per character
+- **Voices:** Kokoro, one voice per character (British voices; blends for the boys and the reporter)
 - **Music & sound:** a calm investigation theme, a tense confrontation theme, a victory sting, ambient town sounds, UI sounds
 - **No copyrighted characters.** Everything is original or properly licensed.
 
@@ -186,10 +186,10 @@ Estimates assume steady daily work together. Each milestone ends with something 
 | **M0** ✅ | Setup | Empty Curio app running on your laptop, opening in your browser | Starts with one command; voice key working. **Done 10 Dec 2026** |
 | **M1** 🟡 | Game design doc + paper test | Full design of case 1 written out; you test it on paper with 2–3 students | Students understand the loop without explanation. **Design + kit done 10 Dec 2026 (`docs/`); paper test skipped for now at your request: test with real students on the playable build instead** |
 | **M2** ✅ | Playable grey-box | Walk a placeholder town, talk to placeholder NPCs, pick up evidence | Case 1 playable start-to-finish with boxes and plain text. **Skipped grey-box: built straight with painted art. Act 1 playable start to finish, 10 Dec 2026** |
-| **M3** ✅ | Deduction board + confrontations | The core learning mechanics working | A tester can solve case 1 only by getting the links right. **Done for Act 1 (board, re-enactment puzzle, confrontation), 10 Dec 2026. Act 2 (London) still to build** |
+| **M3** ✅ | Deduction board + confrontations | The core learning mechanics working | A tester can solve case 1 only by getting the links right. **Done for both acts of “Footprints without Feet”, 10 Dec 2026: Act 1 (Iping) and Act 2 (London: footprint trail, disguise matching, flashbacks played as Griffin, 10-event story order, character board, reporter confrontation)** |
 | **M4** | Case format + review screen | Cases stored as checked data files; a review screen where you read every clue and line before it goes live | Case 1 fully written, checked and approved |
-| **M5** | Voices + optional free-typed questions | Every scripted line voiced; local AI answers extra questions in character, with guardrails | Game works fully with the local AI switched off; with it on, passes the 200-prompt safety/accuracy test |
-| **M6** 🟡 | Art & audio pass | Real art, voices, music | Looks and sounds like a real game on a phone. **Act 1 art (5 painted places, 7 characters) and procedural sound done; voices and music pending** |
+| **M5** 🟡 | Voices + optional free-typed questions | Every scripted line voiced; local AI answers extra questions in character, with guardrails | Game works fully with the local AI switched off; with it on, passes the 200-prompt safety/accuracy test. **Every scripted line of case 1 voiced with Kokoro (free, open-source, runs locally; see `curio/voice-source/README.md`), 10 Dec 2026. Free-typed questions not started** |
+| **M6** 🟡 | Art & audio pass | Real art, voices, music | Looks and sounds like a real game on a phone. **Act 1 and Act 2 art, procedural sound and voices done; music pending** |
 | **M7** | Accounts, progress, cold cases | Login, save, case library, spaced repetition, parent view | A student can play case 1 today and get a cold case tomorrow |
 | **M8** | Cases 2 & 3 | All 3 cases reviewed and live | Zero factual errors after review |
 | **M9** | Quality hardening | Speed on phones, bug fixes, accessibility | All quality-bar boxes in section 2 ticked except the pilot |

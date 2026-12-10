@@ -1,0 +1,65 @@
+import manifest from "./vo-manifest.json";
+import { isMuted, onMuteChange } from "./sound";
+
+/**
+ * Spoken lines. Every recorded line lives at /game/vo/<key>.mp3, where the key is a hash
+ * of who says it and the exact words, so editing a line simply makes it silent until it
+ * is recorded again (see voice-source/README.md).
+ */
+
+const recorded = new Set<string>(manifest as string[]);
+let current: HTMLAudioElement | null = null;
+
+/** FNV-1a, 32-bit, as 8 hex digits. Mirrored in scripts/vo-lines.ts. */
+export function voiceKey(who: string, text: string) {
+  let h = 0x811c9dc5;
+  const s = `${who}|${text}`;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+
+let queue: { who: string; text: string }[] = [];
+
+export function stopVoice() {
+  queue = [];
+  if (!current) return;
+  current.pause();
+  current = null;
+}
+
+function playNext() {
+  const next = queue.shift();
+  if (!next) return;
+  const key = voiceKey(next.who, next.text);
+  if (!recorded.has(key)) return playNext();
+  const a = new Audio(`/game/vo/${key}.mp3`);
+  a.volume = 0.95;
+  current = a;
+  a.onended = () => {
+    if (current !== a) return;
+    current = null;
+    // A short breath between speakers.
+    setTimeout(() => current === null && playNext(), 250);
+  };
+  a.play().catch(() => {
+    if (current === a) current = null;
+  });
+}
+
+/** Speak lines one after another, if recorded. Stops whatever was being said. */
+export function speakAll(lines: { who: string; text: string }[]) {
+  stopVoice();
+  if (typeof window === "undefined" || isMuted()) return;
+  queue = lines.filter((l) => l.text);
+  playNext();
+}
+
+/** Speak a line if it has been recorded. Stops whatever was being said. */
+export function speak(who: string, text: string) {
+  speakAll([{ who, text }]);
+}
+
+if (typeof window !== "undefined") onMuteChange((m) => m && stopVoice());

@@ -18,7 +18,7 @@ export const ACTS: Record<number, CaseFile> = { 1: case01, 2: case01act2 };
  */
 export let CASE: CaseFile = case01;
 const ACT_FLAGS = ["board-unlocked", "board-solved"];
-function useAct(n: number) {
+function switchAct(n: number) {
   CASE = ACTS[n] ?? case01;
 }
 
@@ -205,11 +205,11 @@ export const useGame = create<GameState>()(
 
         begin: (fresh) => {
           if (fresh || get().startedAt === null) {
-            useAct(1);
+            switchAct(1);
             set({ ...freshSave(), startedAt: Date.now(), spawn: CASE.start.at, screen: "play", modal: null, reveals: [], boardFresh: false, pending: null });
             say(CASE.intro);
           } else {
-            useAct(get().act);
+            switchAct(get().act);
             const s = get();
             const done = s.flags.includes(CASE.doneFlag);
             const resume = done ? undefined : CASE.resume?.find((r) => check(r.when, s));
@@ -219,7 +219,7 @@ export const useGame = create<GameState>()(
         },
 
         startAct: (n) => {
-          useAct(n);
+          switchAct(n);
           const s = get();
           set({
             act: n,
@@ -384,7 +384,7 @@ export const useGame = create<GameState>()(
       version: 2,
       migrate: (old) => ({ ...(old as Saved), act: 1, actStart: { wrong: 0, hints: 0 } }),
       onRehydrateStorage: () => (s) => {
-        if (s) useAct(s.act);
+        if (s) switchAct(s.act);
       },
       partialize: (s): Saved => ({
         act: s.act,

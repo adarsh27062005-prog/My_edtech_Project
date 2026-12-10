@@ -144,6 +144,30 @@ body {
   animation: shake 420ms both;
 }
 
+/* A wrong guess in a reconstruction: the past "rewinds" with a sepia flicker and scanlines. */
+@keyframes rewind {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  45% {
+    opacity: 0.85;
+  }
+  30% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.rewind {
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 236, 200, 0.08) 0 2px, transparent 2px 5px),
+    radial-gradient(80% 80% at 50% 50%, rgba(160, 110, 60, 0.15), rgba(40, 25, 10, 0.55));
+  mix-blend-mode: screen;
+  animation: rewind 700ms ease-out both;
+}
+
 @keyframes stamp {
   from {
     transform: scale(2.2) rotate(-14deg);
@@ -176,6 +200,7 @@ body {
   .rise,
   .fade,
   .shake,
+  .rewind,
   .stamp,
   .pulse-lamp {
     animation: none;

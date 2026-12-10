@@ -248,7 +248,7 @@ export const case01: CaseFile = {
         ],
       },
       exits: [
-        { id: "to-street", label: "Back to the street", to: "village", rect: { x: 0, y: 450, w: 72, h: 318 }, stand: { x: 100, y: 725 }, arrive: { x: 1260, y: 700 } },
+        { id: "to-street", label: "Back to the street", to: "village", rect: { x: 0, y: 450, w: 72, h: 318 }, stand: { x: 112, y: 725 }, arrive: { x: 1260, y: 700 } },
       ],
       npcs: [
         { id: "clergyman", at: { x: 420, y: 712 }, facing: "right" },

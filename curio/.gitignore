@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# voice generator environment and model cache
+voice-source/.venv/
+voice-source/cache/

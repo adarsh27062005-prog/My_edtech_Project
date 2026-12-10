@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { CASE, useGame } from "../state/store";
+import { ACTS, useGame } from "../state/store";
 
 /** Loads every painting and builds the small procedural textures. */
 export class BootScene extends Phaser.Scene {
@@ -8,9 +8,12 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload() {
-    const bgs = new Set(Object.values(CASE.locations).map((l) => l.bg));
+    // Every act's paintings, so moving between acts never waits on a download.
+    const acts = Object.values(ACTS);
+    const bgs = new Set(acts.flatMap((a) => Object.values(a.locations).map((l) => l.bg)));
+    const chs = new Set(acts.flatMap((a) => Object.values(a.characters).map((c) => c.art)).filter(Boolean));
     bgs.forEach((bg) => this.load.image(`bg-${bg}`, `/game/bg/${bg}.webp`));
-    Object.values(CASE.characters).forEach((c) => this.load.image(`ch-${c.art}`, `/game/ch/${c.art}.webp`));
+    chs.forEach((art) => this.load.image(`ch-${art}`, `/game/ch/${art}.webp`));
     this.load.on("progress", (p: number) => useGame.setState({ loadProgress: p }));
   }
 
@@ -36,6 +39,7 @@ export class BootScene extends Phaser.Scene {
     ]);
     this.sparkle();
     this.footprint();
+    this.bareFoot();
     this.vignette();
     useGame.setState({ loadProgress: 1 });
     this.scene.start("location");
@@ -84,6 +88,33 @@ export class BootScene extends Phaser.Scene {
     ctx.beginPath();
     ctx.ellipse(12, 6, 10, 4.5, 0, 0, Math.PI * 2);
     ctx.fill();
+    tex.refresh();
+  }
+
+  /** A muddy bare footprint, toes up, for the London trail. */
+  private bareFoot() {
+    const tex = this.textures.createCanvas("bareprint", 40, 64);
+    if (!tex) return;
+    const ctx = tex.getContext();
+    ctx.fillStyle = "rgba(104,72,42,0.96)";
+    ctx.beginPath();
+    ctx.ellipse(20, 40, 10, 17, 0.08, 0, Math.PI * 2); // sole
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(19, 58, 8, 6, 0, 0, Math.PI * 2); // heel
+    ctx.fill();
+    const toes: [number, number, number][] = [
+      [13, 17, 4.4],
+      [20, 14, 3.6],
+      [26, 15, 3.2],
+      [30, 18, 2.8],
+      [33, 22, 2.4],
+    ];
+    toes.forEach(([x, y, r]) => {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
     tex.refresh();
   }
 

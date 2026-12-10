@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { canConfront, CASE, topicsFor, useGame } from "@/game/state/store";
 import { sfx } from "@/game/audio/sound";
+import { speak, stopVoice } from "@/game/audio/voice";
 import { Portrait, speakerName } from "./parts";
 
 const CPS = 58; // characters per second
@@ -21,6 +22,12 @@ function LineView() {
   const [shown, setShown] = useState(0);
   const done = shown >= line.text.length;
   const reduce = useRef(typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  // Speak the line; moving on (or closing) cuts it off.
+  useEffect(() => {
+    speak(line.who, line.text);
+    return stopVoice;
+  }, [line.who, line.text]);
 
   useEffect(() => {
     if (reduce.current) {

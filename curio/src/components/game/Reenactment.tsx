@@ -17,21 +17,24 @@ export default function Reenactment() {
     if (order.includes(id) || order.length >= r.order.length) return;
     sfx.select();
     setMsg(null);
-    setOrder([...order, id]);
+    setOrder((o) => (o.includes(id) || o.length >= r.order.length ? o : [...o, id]));
   };
   const remove = (id: string) => {
     sfx.page();
-    setOrder(order.filter((x) => x !== id));
+    setOrder((o) => o.filter((x) => x !== id));
   };
+  const n = r.order.length;
+  const cols = n > 4 ? "grid-cols-5" : "grid-cols-4";
   const check = () => {
-    if (order.every((id, i) => r.order[i] === id)) {
+    const right = order.filter((id, i) => r.order[i] === id).length;
+    if (right === n) {
       sfx.solved();
       solve();
       return;
     }
     sfx.wrong();
     wrong();
-    setMsg(r.wrong);
+    setMsg(n > 4 ? `${r.wrong} (${right} of ${n} are in the right place.)` : r.wrong);
     setShake(true);
     setTimeout(() => setShake(false), 450);
   };
@@ -44,12 +47,12 @@ export default function Reenactment() {
         <div className="flex items-end gap-[1cqw]">
           <Portrait who="wren" toward="right" className="h-[8cqw] w-[6.5cqw] shrink-0 rounded-[0.4cqw] bg-black/25" />
           <div>
-            <h2 className="font-fell text-[2.4cqw] leading-tight text-[#eaf2ff]">What happened in this room?</h2>
+            <h2 className="font-fell text-[2.4cqw] leading-tight text-[#eaf2ff]">{r.title ?? "What happened in this room?"}</h2>
             <p className="text-[1.2cqw] text-[#c8d6ea]">{r.prompt} Click a numbered step to take it back.</p>
           </div>
         </div>
 
-        <ol className={`grid grid-cols-4 gap-[1cqw] ${shake ? "shake" : ""}`}>
+        <ol className={`grid ${cols} gap-[1cqw] ${shake ? "shake" : ""}`}>
           {r.order.map((_, i) => {
             const id = order[i];
             return (
@@ -58,19 +61,19 @@ export default function Reenactment() {
                   type="button"
                   disabled={!id}
                   onClick={() => id && remove(id)}
-                  className={`lamp-focus flex h-[10cqw] w-full flex-col rounded-[0.4cqw] p-[1cqw] text-left transition-colors ${
+                  className={`lamp-focus flex ${n > 4 ? "h-[7.4cqw]" : "h-[10cqw]"} w-full flex-col rounded-[0.4cqw] p-[1cqw] text-left transition-colors ${
                     id ? "paper shadow-[0_0.5cqw_1.2cqw_rgba(0,0,0,0.45)]" : "border border-dashed border-[#9fb6d6]/50 text-[#9fb6d6]"
                   }`}
                 >
-                  <span className="font-fell text-[2cqw] leading-none">{i + 1}</span>
-                  <span className="mt-auto text-[1.12cqw] leading-snug">{id ? text(id) : i === 0 ? "First…" : i === 3 ? "Last…" : "Then…"}</span>
+                  <span className={`font-fell leading-none ${n > 4 ? "text-[1.5cqw]" : "text-[2cqw]"}`}>{i + 1}</span>
+                  <span className={`mt-auto leading-snug ${n > 4 ? "text-[0.98cqw]" : "text-[1.12cqw]"}`}>{id ? text(id) : i === 0 ? "First…" : i === n - 1 ? "Last…" : "Then…"}</span>
                 </button>
               </li>
             );
           })}
         </ol>
 
-        <div className="grid grid-cols-4 gap-[1cqw]">
+        <div className={`grid ${cols} gap-[1cqw]`}>
           {r.moments.map((m) => {
             const used = order.includes(m.id);
             return (
@@ -79,7 +82,7 @@ export default function Reenactment() {
                 type="button"
                 onClick={() => add(m.id)}
                 disabled={used}
-                className="lamp-focus rounded-[0.4cqw] bg-[rgba(170,205,255,0.1)] p-[1cqw] text-left text-[1.15cqw] leading-snug text-[#eaf2ff] ring-1 ring-[#9fb6d6]/35 transition-all hover:bg-[rgba(170,205,255,0.2)] disabled:opacity-25"
+                className={`lamp-focus rounded-[0.4cqw] bg-[rgba(170,205,255,0.1)] p-[1cqw] text-left ${n > 4 ? "text-[1cqw]" : "text-[1.15cqw]"} leading-snug text-[#eaf2ff] ring-1 ring-[#9fb6d6]/35 transition-all hover:bg-[rgba(170,205,255,0.2)] disabled:opacity-25`}
               >
                 {m.text}
               </button>
@@ -92,7 +95,7 @@ export default function Reenactment() {
             {msg}
           </p>
           <Button onClick={check} disabled={order.length < r.order.length}>
-            Replay it
+            {r.replay ? "Replay it" : "Check the order"}
           </Button>
         </div>
       </div>

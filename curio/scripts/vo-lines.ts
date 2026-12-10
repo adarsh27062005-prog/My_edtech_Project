@@ -1,0 +1,66 @@
+/**
+ * Lists every spoken line in the case (both acts) for the voice generator.
+ * Run: npx jiti scripts/vo-lines.ts  ->  voice-source/lines.json
+ */
+import { writeFileSync } from "node:fs";
+import { case01 } from "../src/game/case/case01";
+import { case01act2 } from "../src/game/case/case01-act2";
+import type { CaseFile } from "../src/game/case/types";
+
+/** Same hash as src/game/audio/voice.ts. */
+function voiceKey(who: string, text: string) {
+  let h = 0x811c9dc5;
+  const s = `${who}|${text}`;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+
+const out = new Map<string, { key: string; who: string; text: string }>();
+const add = (who: string, text: string) => {
+  if (!text?.trim()) return;
+  const key = voiceKey(who, text);
+  out.set(key, { key, who, text });
+};
+
+function walk(v: unknown) {
+  if (Array.isArray(v)) return v.forEach(walk);
+  if (!v || typeof v !== "object") return;
+  const o = v as Record<string, unknown>;
+  if (typeof o.who === "string" && typeof o.text === "string") add(o.who, o.text);
+  for (const k of Object.keys(o)) walk(o[k]);
+}
+
+for (const act of [case01, case01act2] as CaseFile[]) {
+  walk(act.conversations);
+  walk(act.locations);
+  walk(act.board);
+  walk(act.reenactment);
+  walk(act.intro);
+  walk(act.outro);
+  walk(act.match);
+  walk(act.trail);
+  const c = act.confrontation;
+  walk(c.intro);
+  walk(c.outro);
+  for (const s of c.statements) {
+    add(c.npc, s.says);
+    add(c.npc, s.rebut);
+    walk(s.breaks);
+  }
+  // Wren's hints.
+  act.objectives.forEach((o) => o.hints.forEach((h) => add("wren", h)));
+  act.boardNeeds.forEach((n) => add("wren", n.hint));
+  add("wren", "Open the deduction board.");
+  for (const ch of Object.values(act.choices ?? {})) {
+    add(ch.who, ch.prompt);
+    ch.options.forEach((o) => walk(o.reply));
+  }
+}
+
+const lines = [...out.values()];
+writeFileSync("voice-source/lines.json", JSON.stringify(lines, null, 1));
+const chars = lines.reduce((n, l) => n + l.text.length, 0);
+console.log(`${lines.length} lines, ${chars} characters`);
