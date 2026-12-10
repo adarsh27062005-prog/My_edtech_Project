@@ -1418,5 +1418,300 @@
   "key": "ebbdd992",
   "who": "narration",
   "text": "Invisible again, and naked again, out in the chill January air."
+ },
+ {
+  "key": "4facdd82",
+  "who": "narration",
+  "text": "Bombay, 1975. The monsoon has been falling for three days."
+ },
+ {
+  "key": "dc126deb",
+  "who": "nani",
+  "text": "So you're the Brain. Sit. Drink your chai before it goes cold."
+ },
+ {
+  "key": "6554ca93",
+  "who": "nani",
+  "text": "Seth Bhandari has tricked the Shanti Nagar girls' school out of the deed to its land."
+ },
+ {
+  "key": "86a62137",
+  "who": "nani",
+  "text": "At dawn he auctions that land. Tonight, we take the deed back from his vault."
+ },
+ {
+  "key": "3befca69",
+  "who": "bunty",
+  "text": "Every lock in that house runs on maths. That's why we need you."
+ },
+ {
+  "key": "b0122a8c",
+  "who": "nani",
+  "text": "One rule, Brain. Two unknowns need two clues. Remember that and you'll be fine."
+ },
+ {
+  "key": "7e8a020d",
+  "who": "bunty",
+  "text": "I listened outside the guard hut. Twelve guards on the night shift."
+ },
+ {
+  "key": "b54961fd",
+  "who": "bunty",
+  "text": "And the garden has two more guards than the house."
+ },
+ {
+  "key": "44261b00",
+  "who": "nani",
+  "text": "The gate panel wants both numbers. First, name your unknowns."
+ },
+ {
+  "key": "25d33fb7",
+  "who": "bunty",
+  "text": "This is the gate's camera screen. Every equation shows up as a laser beam on it."
+ },
+ {
+  "key": "65f15f45",
+  "who": "nani",
+  "text": "To draw a beam you need two points that fit its equation. Find two, and the line draws itself."
+ },
+ {
+  "key": "896c63fe",
+  "who": "bunty",
+  "text": "One and eleven. Six and six. Ten and two. Every point on that beam fits the first clue."
+ },
+ {
+  "key": "65cc2258",
+  "who": "nani",
+  "text": "One clue gives you a whole line of answers. The second clue picks one of them."
+ },
+ {
+  "key": "fee2efce",
+  "who": "nani",
+  "text": "Five in the house, seven in the garden. Five and seven make twelve, and seven is two more than five."
+ },
+ {
+  "key": "8cd19458",
+  "who": "nani",
+  "text": "Always check the answer against both clues. A good thief checks twice."
+ },
+ {
+  "key": "93fbb47b",
+  "who": "bunty",
+  "text": "Gate's open. Seven in the garden, so we go over the side wall and straight inside."
+ },
+ {
+  "key": "294bd2f0",
+  "who": "bunty",
+  "text": "The long gallery. Every door has two laser beams across it."
+ },
+ {
+  "key": "b3f59dbb",
+  "who": "bunty",
+  "text": "My cutter can kill both beams at once, but only if I hit them at the same point."
+ },
+ {
+  "key": "8d914776",
+  "who": "nani",
+  "text": "So for each door, Brain: where can Bunty cut? At one point, nowhere, or anywhere along the beam?"
+ },
+ {
+  "key": "478952bc",
+  "who": "nani",
+  "text": "Crossing beams: exactly one solution. Parallel beams: no solution. One beam on top of the other: infinitely many."
+ },
+ {
+  "key": "a808f8d2",
+  "who": "nani",
+  "text": "Mathematicians call a pair with a solution consistent. A pair with no solution is inconsistent."
+ },
+ {
+  "key": "d66d1ada",
+  "who": "bunty",
+  "text": "Door C. One clean cut at (2, 3), and we're through."
+ },
+ {
+  "key": "879b3393",
+  "who": "bunty",
+  "text": "Camera fuses. Four pairs. A pair is live only if its two equations have a common solution."
+ },
+ {
+  "key": "c369058e",
+  "who": "bunty",
+  "text": "The guards change shift in five minutes. No time to draw graphs."
+ },
+ {
+  "key": "efe79d3c",
+  "who": "nani",
+  "text": "You don't need to draw. Write each equation as ax + by + c = 0 and compare the ratios."
+ },
+ {
+  "key": "76178eb9",
+  "who": "nani",
+  "text": "a₁ over a₂, b₁ over b₂, c₁ over c₂. The ratios tell you what the lines would do."
+ },
+ {
+  "key": "dc658815",
+  "who": "nani",
+  "text": "Live means consistent: one solution, or infinitely many. Pair 2 was the same line written twice, so it's live too."
+ },
+ {
+  "key": "c3ed3587",
+  "who": "bunty",
+  "text": "Cameras are dark. Upstairs to the study."
+ },
+ {
+  "key": "a4eb1d4b",
+  "who": "narration",
+  "text": "Seth Bhandari's study. Behind a painting of himself: a safe with two number dials."
+ },
+ {
+  "key": "307bcd60",
+  "who": "bunty",
+  "text": "There's a brass plaque on the safe door."
+ },
+ {
+  "key": "e774355f",
+  "who": "nani",
+  "text": "Old men love their ages as codes. Let s be Seth's age today, and g his grandson's."
+ },
+ {
+  "key": "377a6dac",
+  "who": "nani",
+  "text": "Now open it the substitution way. Get one letter on its own, put it into the other equation, and you're left with one unknown."
+ },
+ {
+  "key": "047aeeae",
+  "who": "nani",
+  "text": "Sixty-eight and eight. Check: four years ago, 64 and 4, and 64 is sixteen fours. In four years, 72 and 12, and 72 is six twelves."
+ },
+ {
+  "key": "5e9ec2c8",
+  "who": "bunty",
+  "text": "Dials set. It's open! No deed though. Just a key marked VAULT."
+ },
+ {
+  "key": "2967c840",
+  "who": "bunty",
+  "text": "And the desk drawer has its own coin lock. There's a note on it."
+ },
+ {
+  "key": "41d3de66",
+  "who": "nani",
+  "text": "Eighty equals eighty. True, but there's no x and no y left. The second clue is just the first one doubled."
+ },
+ {
+  "key": "ea3a4fd0",
+  "who": "nani",
+  "text": "Infinitely many answers fit, so the lock can't know which one you mean. It's a decoy. Leave it."
+ },
+ {
+  "key": "caf145cc",
+  "who": "bunty",
+  "text": "Basement, then. The vault."
+ },
+ {
+  "key": "1f969954",
+  "who": "narration",
+  "text": "The vault door: two great steel dials and a heavy lever."
+ },
+ {
+  "key": "f17849b9",
+  "who": "bunty",
+  "text": "The guard's delivery ledger is on the desk. The dials want the weight of one big crate and one small crate."
+ },
+ {
+  "key": "0511367f",
+  "who": "nani",
+  "text": "Let x be one big crate and y one small crate, in kilograms. Write both days down."
+ },
+ {
+  "key": "142fd63c",
+  "who": "nani",
+  "text": "This door is built for elimination. Multiply so one letter has the same number in both, then add or subtract to knock it out."
+ },
+ {
+  "key": "7afe89be",
+  "who": "bunty",
+  "text": "Thirty and twenty-five. The door's moving!"
+ },
+ {
+  "key": "5b6595da",
+  "who": "bunty",
+  "text": "Wait. There's a second lock on the inner gate, with two equations stamped on it."
+ },
+ {
+  "key": "41e8ca26",
+  "who": "nani",
+  "text": "Zero equals three. That's false, and there's no letter left. No solution at all: these lines are parallel."
+ },
+ {
+  "key": "e77ae2cc",
+  "who": "nani",
+  "text": "That lock can never open. It's a trap for people who guess. The real catch is the latch underneath."
+ },
+ {
+  "key": "d63885d6",
+  "who": "bunty",
+  "text": "Got it! And there's the deed box."
+ },
+ {
+  "key": "15407d42",
+  "who": "narration",
+  "text": "Inside the vault: a small steel box with a two-digit lock."
+ },
+ {
+  "key": "89f7a093",
+  "who": "bunty",
+  "text": "Something's scratched on the lid."
+ },
+ {
+  "key": "0f11bbe3",
+  "who": "nani",
+  "text": "Let x be the tens digit and y the units digit. Then the number itself is 10x + y."
+ },
+ {
+  "key": "7e22a3a5",
+  "who": "nani",
+  "text": "Two cases. Take the first one: x + y = 9 and x − y = 3. Use whichever method you like."
+ },
+ {
+  "key": "2a30e095",
+  "who": "bunty",
+  "text": "Three. Six. It's open! The deed!"
+ },
+ {
+  "key": "fa5ccad2",
+  "who": "nani",
+  "text": "Then we leave. Quietly."
+ },
+ {
+  "key": "dee2201e",
+  "who": "narration",
+  "text": "Dawn. The rain has stopped. The deed is safe in Nani's shopping bag."
+ },
+ {
+  "key": "77a4c39e",
+  "who": "bunty",
+  "text": "My cousin's taxi. He charges a fixed amount, plus so much for every kilometre."
+ },
+ {
+  "key": "3d3cf6a0",
+  "who": "nani",
+  "text": "The school is 15 km away, and we have ₹140 between us. Let f be the fixed charge and k the charge per kilometre."
+ },
+ {
+  "key": "08365636",
+  "who": "narration",
+  "text": "At eight o'clock, the Shanti Nagar headmistress finds the deed on her desk, with a steel tumbler of chai beside it."
+ },
+ {
+  "key": "b6b60c92",
+  "who": "seth",
+  "text": "Cancelled? What do you mean, the auction is cancelled?"
+ },
+ {
+  "key": "7148e853",
+  "who": "nani",
+  "text": "Funny how that works. Good job, Brain. Same time next month?"
  }
 ]

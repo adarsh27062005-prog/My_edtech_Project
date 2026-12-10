@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { IM_Fell_English, Literata } from "next/font/google";
+import { Hind, IM_Fell_English, Literata, Rozha_One } from "next/font/google";
 import "./globals.css";
 
 const fell = IM_Fell_English({
@@ -15,9 +15,13 @@ const literata = Literata({
   variable: "--font-literata",
 });
 
+// The heist: a 1970s Bombay film-poster face for titles, an Indian sans for reading.
+const rozha = Rozha_One({ weight: "400", subsets: ["latin"], variable: "--font-rozha" });
+const hind = Hind({ weight: ["400", "500", "600"], subsets: ["latin"], variable: "--font-hind" });
+
 export const metadata: Metadata = {
-  title: "Curio: The Footprints Case",
-  description: "Solve the case. Learn the story.",
+  title: "Curio",
+  description: "Play the chapter. Learn the chapter.",
 };
 
 export const viewport: Viewport = {
@@ -27,7 +31,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     // Browser extensions (e.g. crxlauncher) add attributes to <html> before React loads.
-    <html lang="en" className={`${fell.variable} ${literata.variable} h-full`} suppressHydrationWarning>
+    <html lang="en" className={`${fell.variable} ${literata.variable} ${rozha.variable} ${hind.variable} h-full`} suppressHydrationWarning>
       <body className="flex min-h-full items-center justify-center">{children}</body>
     </html>
   );

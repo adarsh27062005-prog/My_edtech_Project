@@ -1,0 +1,225 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { sfx } from "@/game/audio/sound";
+import { JOB, useHeist } from "@/heist/store";
+import type { Hints, Speaker } from "@/heist/types";
+
+/** Paintings that exist in /game/bg and /game/ch. Anything else falls back to the blueprint look. */
+export const PAINTED_BG = new Set(["heist-hideout"]);
+export const PAINTED_CH = new Set<string>([]);
+
+/** An equation or expression, typeset: italic letters, real minus signs. */
+export function Eq({ children, className = "" }: { children: string; className?: string }) {
+  const text = children.replace(/-/g, "−").replace(/\*/g, "·");
+  const parts = text.split(/([a-z])/g);
+  return (
+    <span className={`math whitespace-nowrap ${className}`}>
+      {parts.map((p, i) => (/^[a-z]$/.test(p) ? <i key={i}>{p}</i> : <span key={i}>{p}</span>))}
+    </span>
+  );
+}
+
+/** Prose with maths in it: only the unknowns (standing alone) are set in italic, and minus signs fixed. */
+export function Rich({ text, letters = ["x", "y"] }: { text: string; letters?: string[] }) {
+  const re = new RegExp(`(?<![A-Za-z])([${letters.join("")}])(?![A-Za-z])`, "g");
+  const parts = text.replace(/(\d|\s)-(\s|\d|[a-z(])/g, "$1−$2").split(re);
+  return (
+    <>
+      {parts.map((p, i) =>
+        i % 2 === 1 ? (
+          <i key={i} className="math">
+            {p}
+          </i>
+        ) : (
+          <span key={i}>{p}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+export function Btn({
+  children,
+  onClick,
+  tone = "brass",
+  disabled,
+  className = "",
+  label,
+}: {
+  children: ReactNode;
+  onClick?: () => void;
+  tone?: "brass" | "ghost" | "chalk";
+  disabled?: boolean;
+  className?: string;
+  label?: string;
+}) {
+  const look =
+    tone === "brass"
+      ? "brass-btn font-semibold"
+      : tone === "chalk"
+        ? "bg-[var(--chalk)] text-[var(--bp-deep)] font-semibold"
+        : "border border-[var(--chalk-dim)]/50 text-[var(--chalk)] hover:bg-white/10";
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => {
+        sfx.select();
+        onClick?.();
+      }}
+      className={`heist-focus rounded-[0.5cqw] px-[1.4cqw] py-[0.55cqw] transition disabled:opacity-40 ${look} ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** A character's face: their painting if we have one, else a lettered brass medallion. */
+export function Face({ who, size = 6 }: { who: Speaker; size?: number }) {
+  if (who === "narration") return null;
+  const c = JOB.characters[who];
+  const style = { width: `${size}cqw`, height: `${size}cqw`, borderColor: c.color };
+  if (PAINTED_CH.has(c.art))
+    return (
+      <div className="shrink-0 overflow-hidden rounded-full border-[0.25cqw] bg-[var(--bp-deep)]" style={style}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/game/ch/${c.art}.webp`} alt={c.name} className="h-[220%] w-full object-cover object-top" />
+      </div>
+    );
+  return (
+    <div
+      className="font-rozha flex shrink-0 items-center justify-center rounded-full border-[0.25cqw] bg-[var(--bp-deep)]"
+      style={{ ...style, color: c.color, fontSize: `${size * 0.48}cqw` }}
+      aria-label={c.name}
+    >
+      {c.name[0]}
+    </div>
+  );
+}
+
+/** What Nani says about the player's last try. */
+export interface Say {
+  tone: "good" | "bad" | "info";
+  text: string;
+}
+
+export function Feedback({ say }: { say: Say | null }) {
+  if (!say) return <div className="min-h-[3.4cqw]" />;
+  const color = say.tone === "good" ? "var(--go)" : say.tone === "bad" ? "#ff8a80" : "var(--chalk-dim)";
+  return (
+    <div role="status" aria-live="polite" className="flex min-h-[3.4cqw] items-center gap-[1cqw]">
+      <Face who="nani" size={3.2} />
+      <p className="leading-snug" style={{ color }}>
+        {say.text}
+      </p>
+    </div>
+  );
+}
+
+/** Two hints, each asked for. */
+export function HintBox({ hints, bind = {} }: { hints: Hints; bind?: Record<string, string> }) {
+  const [shown, setShown] = useState(0);
+  const hint = useHeist((s) => s.hint);
+  const fill = (t: string) => t.replace(/\{(\w+)\}/g, (m, k: string) => bind[k] ?? m);
+  return (
+    <div className="flex flex-col items-end gap-[0.5cqw]">
+      {shown < 2 && (
+        <button
+          type="button"
+          className="heist-focus text-[0.9em] text-[var(--brass)] underline decoration-dotted underline-offset-4 hover:text-[#f1c76a]"
+          onClick={() => {
+            sfx.select();
+            hint();
+            setShown(shown + 1);
+          }}
+        >
+          {shown === 0 ? "Ask Nani for a hint" : "Still stuck? One more"}
+        </button>
+      )}
+      {shown > 0 && (
+        <div className="max-w-[34cqw] rounded-[0.5cqw] border border-[var(--brass)]/40 bg-[var(--bp-deep)]/80 px-[1cqw] py-[0.6cqw] text-[0.92em] leading-snug">
+          {fill(shown === 1 ? hints[0] : hints[1])}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The bench every puzzle sits on. */
+export function Bench({
+  prompt,
+  children,
+  say,
+  hints,
+  bind,
+  solved,
+  onDone,
+  wide,
+}: {
+  prompt: ReactNode;
+  children: ReactNode;
+  say: Say | null;
+  hints?: Hints;
+  bind?: Record<string, string>;
+  solved: boolean;
+  onDone: () => void;
+  wide?: boolean;
+}) {
+  return (
+    <div className="absolute inset-x-0 top-[9cqh] bottom-[2.5cqh] flex items-start justify-center">
+      <section
+        className={`blueprint relative flex max-h-full flex-col gap-[1cqw] rounded-[0.8cqw] border border-[var(--chalk-dim)]/30 px-[2.2cqw] py-[1.6cqw] shadow-[0_1.5cqw_4cqw_rgba(0,0,0,0.55)] ${wide ? "w-[92cqw]" : "w-[78cqw]"}`}
+      >
+        <h2 className="text-[1.15em] font-medium leading-snug">{prompt}</h2>
+        <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+        <div className="flex items-end justify-between gap-[2cqw] border-t border-[var(--chalk-dim)]/20 pt-[0.8cqw]">
+          <Feedback say={say} />
+          {solved ? (
+            <Btn onClick={onDone} className="shrink-0">
+              Continue
+            </Btn>
+          ) : (
+            hints && <HintBox hints={hints} bind={bind} />
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** Shared puzzle state: feedback, the alarm on a miss, and the solved flag. */
+export function useJudge() {
+  const [say, setSay] = useState<Say | null>(null);
+  const [solved, setSolved] = useState(false);
+  const wrong = useHeist((s) => s.wrong);
+  return {
+    say,
+    solved,
+    /** A wrong answer: explain it and raise the alarm. */
+    miss(text: string) {
+      setSay({ tone: "bad", text });
+      if (wrong()) sfx.alarm();
+      else sfx.wrong();
+    },
+    /** A slip that isn't a maths mistake (a typo, an empty box): explain, no alarm. */
+    note(text: string) {
+      setSay({ tone: "info", text });
+    },
+    /** A failed check: a slip gets a note, a maths mistake raises the alarm. */
+    verdict(v: { say: string; slip?: boolean }) {
+      if (v.slip) this.note(v.say);
+      else this.miss(v.say);
+    },
+    good(text: string) {
+      setSay({ tone: "good", text });
+      sfx.pin();
+    },
+    done(text: string) {
+      setSay({ tone: "good", text });
+      setSolved(true);
+      sfx.solved();
+    },
+  };
+}

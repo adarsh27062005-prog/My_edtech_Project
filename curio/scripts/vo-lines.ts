@@ -1,11 +1,12 @@
 /**
- * Lists every spoken line in the case (both acts) for the voice generator.
+ * Lists every spoken line (the detective case, both acts, and the heist jobs) for the voice generator.
  * Run: npx jiti scripts/vo-lines.ts  ->  voice-source/lines.json
  */
 import { writeFileSync } from "node:fs";
 import { case01 } from "../src/game/case/case01";
 import { case01act2 } from "../src/game/case/case01-act2";
 import type { CaseFile } from "../src/game/case/types";
+import { job01 } from "../src/heist/jobs/job01";
 
 /** Same hash as src/game/audio/voice.ts. */
 function voiceKey(who: string, text: string) {
@@ -59,6 +60,9 @@ for (const act of [case01, case01act2] as CaseFile[]) {
     ch.options.forEach((o) => walk(o.reply));
   }
 }
+
+// The heist: every dialogue line in every room.
+for (const job of [job01]) walk(job.rooms);
 
 const lines = [...out.values()];
 writeFileSync("voice-source/lines.json", JSON.stringify(lines, null, 1));

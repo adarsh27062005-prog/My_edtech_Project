@@ -195,6 +195,7 @@ Estimates assume steady daily work together. Each milestone ends with something 
 | **M9** | Quality hardening | Speed on phones, bug fixes, accessibility | All quality-bar boxes in section 2 ticked except the pilot |
 | **M10** | Pilot study | Real students, real results | Pilot report with numbers (section 10) |
 | **M11** | Show-ready | Landing page, demo video, pitch deck | Ready to show investors, schools, competitions |
+| **H1** 🟡 | Heist framework, first job (brought forward from Phase 3) | “The Two-Line Job”: NCERT Class 10 Maths Ch. 3, *Pair of Linear Equations in Two Variables*, at `/heist`. Library home at `/`, detective case moved to `/footprints` | **Playable start to finish, 10 Dec 2026.** Design and fact sheet in `docs/job-01-pair-of-linear-equations.md`. Exact maths engine (any equivalent equation accepted; `scripts/check-heist-math.ts`, 71 checks) and every puzzle replayed by `scripts/check-heist-job.ts` (432 checks). Rooms: writing equations, plotting laser beams, consistent/inconsistent/dependent pairs, the ratio test, substitution and elimination machines, two-case digits problem, a word-problem getaway. Voices recorded with Kokoro. **Pending:** paintings for six rooms and three characters (Figma credits ran out; blueprint look stands in), music |
 
 ---
 
@@ -293,7 +294,7 @@ Estimates assume steady daily work together. Each milestone ends with something 
 
 - **Phase 2:** More of CBSE English: Class 9 and Class 12 stories, then Classes 6–8 with a younger art style and simpler cases; go online (Vercel + Supabase); upload-your-own-notes; teacher dashboard
 - **Phase 2b:** A **grammar and writing** framework for CBSE English (e.g. an "editor's desk" or "forger" game where you fix tampered documents)
-- **Phase 3:** Second framework, **Heist** (step-by-step: math derivations, procedures); Play Store app; payments; school licences
+- **Phase 3:** More **Heist** jobs (the first, Class 10 Maths Ch. 3, is built: see H1); Play Store app; payments; school licences
 - **Phase 4:** **Workshop** simulations (physics, chemistry), **Code Robot**, multiplayer detective teams, 3D world
 
 ---

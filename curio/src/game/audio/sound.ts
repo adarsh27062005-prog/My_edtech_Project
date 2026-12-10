@@ -6,7 +6,7 @@
  * The context starts on the first user gesture (the title-screen button).
  */
 
-type Ambience = "wind" | "fire" | "room";
+type Ambience = "wind" | "fire" | "room" | "rain" | "hum";
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -110,6 +110,39 @@ export function setAmbience(kind: Ambience) {
       crackleTimer = setTimeout(crackle, 60 + Math.random() * (Math.random() < 0.2 ? 900 : 260));
     };
     crackle();
+  } else if (kind === "rain") {
+    // Monsoon: a wide hiss with a low roof-drum under it.
+    lp.frequency.value = 5200;
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 700;
+    lp.disconnect();
+    lp.connect(hp).connect(out);
+    const drum = noiseSource();
+    const dl = ctx.createBiquadFilter();
+    dl.type = "lowpass";
+    dl.frequency.value = 160;
+    const dg = ctx.createGain();
+    dg.gain.value = 0.9;
+    drum.connect(dl).connect(dg).connect(out);
+    drum.start(0, Math.random() * 2);
+    nodes.push(drum);
+    out.gain.setTargetAtTime(0.2, t, 1.5);
+  } else if (kind === "hum") {
+    // Wiring and a fluorescent buzz behind the walls.
+    lp.frequency.value = 200;
+    const o = ctx.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.value = 50;
+    const of = ctx.createBiquadFilter();
+    of.type = "lowpass";
+    of.frequency.value = 240;
+    const og = ctx.createGain();
+    og.gain.value = 0.05;
+    o.connect(of).connect(og).connect(out);
+    o.start();
+    nodes.push(o);
+    out.gain.setTargetAtTime(0.16, t, 1);
   } else {
     lp.frequency.value = 180;
     out.gain.setTargetAtTime(0.16, t, 1);
@@ -193,6 +226,21 @@ export const sfx = {
   slam() {
     burst("lowpass", 900, 0.5, 0.35);
     blip(55, 0.5, "sine", 0.25, 0, 35);
+  },
+  /** A short two-tone siren: the alarm rising. */
+  alarm() {
+    [0, 0.22].forEach((w) => blip(880, 0.2, "square", 0.03, w, 660));
+  },
+  laser() {
+    blip(1800, 0.25, "sawtooth", 0.025, 0, 300);
+  },
+  dial() {
+    burst("highpass", 4000, 0.03, 0.05);
+    blip(1200, 0.03, "square", 0.015);
+  },
+  lever() {
+    burst("lowpass", 700, 0.3, 0.2);
+    blip(90, 0.4, "sine", 0.18, 0.05, 50);
   },
   sniff() {
     burst("bandpass", 2400, 0.18, 0.05);

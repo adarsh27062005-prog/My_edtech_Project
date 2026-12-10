@@ -36,6 +36,10 @@ VOICES = {
     "assistant": ("bf_lily", 1.03),
     "reporter": ("bm_fable,am_puck", 1.08),
     "detective": ("bm_lewis,bm_daniel", 1.0),
+    # The Two-Line Job (Bombay, 1975).
+    "nani": ("bf_alice,bf_isabella", 0.94),
+    "bunty": ("am_puck,bm_lewis", 1.08),
+    "seth": ("bm_george,am_onyx", 0.9),
 }
 
 # Spell out what a speech model might read letter by letter.
@@ -44,6 +48,17 @@ SAY = [
     (r"\bMr\b\.?", "Mister"),
     (r"‘|’", "'"),
     (r"…|\.\.\.", ", "),
+    # Maths, read aloud the way a teacher would.
+    (r"ax \+ by \+ c = 0", "a x, plus b y, plus c, equals zero"),
+    (r"([abc])₁", r"\1 one"),
+    (r"([abc])₂", r"\1 two"),
+    (r"\((\d+), (\d+)\)", r"\1, \2"),
+    (r"10x \+ y", "ten x plus y"),
+    (r"₹(\d+)", r"\1 rupees"),
+    (r"(\d+) km\b", r"\1 kilometres"),
+    (r"\s=\s", " equals "),
+    (r"\s\+\s", " plus "),
+    (r"\s[−-]\s", " minus "),
 ]
 
 
