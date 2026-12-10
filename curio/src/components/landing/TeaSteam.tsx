@@ -60,7 +60,7 @@ export default function TeaSteam() {
       life: rand(3.6, 5.6),
       vy: rand(15, 24),
       r0: rand(5, 9),
-      peak: rand(0.1, 0.18),
+      peak: rand(0.14, 0.22),
       spin: rand(-1, 1),
     });
 
