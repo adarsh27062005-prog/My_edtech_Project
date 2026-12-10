@@ -261,13 +261,37 @@ export const job01: Job = {
       id: "study",
       name: "The Study",
       place: "heist-study",
-      blurb: "A safe that opens to two ages.",
-      teaches: "3.3.1",
+      blurb: "A door no graph can open, and a safe that opens to two ages.",
+      teaches: "3.3, 3.3.1",
       beats: [
         {
           kind: "say",
           lines: [
-            { who: "narration", text: "Seth Bhandari's study. Behind a painting of himself: a safe with two number dials." },
+            { who: "narration", text: "The study door. Its lock has a small green screen with two beams on it." },
+            { who: "bunty", text: "It wants the point where the beams cross. Easy, after the gate." },
+          ],
+        },
+        {
+          kind: "blur",
+          id: "study-door",
+          prompt: "Click the point where the two beams cross.",
+          equations: ["2x + 3y = 8", "4x - 3y = 1"],
+          letters: XY,
+          grid: { x: [0, 5], y: [0, 5] },
+          ask: "No grid point is on both beams. The crossing falls between the lines. What now?",
+          options: [
+            { text: "Click the nearest grid point and hope", reply: "Close isn't enough for a lock. No grid point is on both beams, so any one you pick is wrong." },
+            { text: "Look closer and read it off the screen", reply: "Look as hard as you like: you can't read a number like 5/3 off a graph exactly." },
+            { text: "Work it out with algebra instead", correct: true, reply: "Yes. Algebra gives the exact answer: x = 3/2 and y = 5/3." },
+          ],
+          hints: ["Zoom in on the crossing. Is it on a grid point?", "A graph can't show an exact answer like 5/3. Which choice gives an exact answer?"],
+        },
+        {
+          kind: "say",
+          lines: [
+            { who: "nani", text: "This is why we don't solve everything with graphs. When the answer isn't a whole number, a graph can only guess." },
+            { who: "nani", text: "Algebra gives it exactly. I'll do this one: x is three halves, y is five thirds. Inside, you'll learn how." },
+            { who: "narration", text: "The door clicks open. Behind a painting of Seth himself: a safe with two number dials." },
             { who: "bunty", text: "There's a brass plaque on the safe door." },
           ],
         },
@@ -654,6 +678,7 @@ export const job01: Job = {
   learned: [
     { text: "Two unknowns need two equations. One equation alone is a whole line of possible answers.", ref: "3.1–3.2, pp. 24–27" },
     { text: "The solution of a pair is the point where their two lines meet.", ref: "3.2, p. 25" },
+    { text: "A graph can't give an exact answer when it isn't a whole number (like 5/3). Algebra can, so we use substitution or elimination.", ref: "3.3, p. 30" },
     { text: "Lines that cross: exactly one solution (consistent). Parallel: no solution (inconsistent). Coincident: infinitely many (dependent, and consistent).", ref: "3.2, p. 25" },
     { text: "a₁/a₂ ≠ b₁/b₂: the lines cross. All three ratios equal: the same line. Only a₁/a₂ = b₁/b₂: parallel.", ref: "3.2, Table 3.1, p. 26" },
     { text: "Substitution: get one variable in terms of the other, substitute into the other equation, solve, then substitute back.", ref: "3.3.1, p. 31" },

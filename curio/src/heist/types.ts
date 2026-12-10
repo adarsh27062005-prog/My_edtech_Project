@@ -140,6 +140,23 @@ export interface ChoiceBeat {
   hints: Hints;
 }
 
+/**
+ * Two beams that cross between grid points: the player tries to read the crossing off the
+ * graph, finds they can't, and says what to do instead (NCERT 3.3: why algebra is needed).
+ */
+export interface BlurBeat {
+  kind: "blur";
+  id: string;
+  prompt: string;
+  equations: [string, string];
+  letters: [string, string];
+  grid: Grid;
+  /** Asked once the player has tried a point. */
+  ask: string;
+  options: { text: string; correct?: boolean; reply: string }[];
+  hints: Hints;
+}
+
 export interface SayBeat {
   kind: "say";
   lines: Line[];
@@ -153,7 +170,7 @@ export interface IntelBeat {
   from: Speaker;
 }
 
-export type Beat = SayBeat | IntelBeat | VarsBeat | WriteBeat | PlotBeat | CrossBeat | HallBeat | RatioBeat | SolveBeat | AnswerBeat | ChoiceBeat;
+export type Beat = SayBeat | IntelBeat | VarsBeat | WriteBeat | PlotBeat | CrossBeat | HallBeat | RatioBeat | SolveBeat | AnswerBeat | ChoiceBeat | BlurBeat;
 export type PuzzleBeat = Exclude<Beat, SayBeat | IntelBeat>;
 
 export interface Room {

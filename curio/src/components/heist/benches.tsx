@@ -6,7 +6,7 @@ import { checkPoint, checkRatio, checkWrite, fill, kindOf, own, type Point } fro
 import { ratios, showEq, showQ, solvePair, type Kind } from "@/heist/math/linear";
 import { eq as qEq, parseQ, type Q } from "@/heist/math/rational";
 import { useHeist } from "@/heist/store";
-import type { AnswerBeat, ChoiceBeat, CrossBeat, HallBeat, PlotBeat, RatioBeat, VarsBeat, WriteBeat } from "@/heist/types";
+import type { AnswerBeat, BlurBeat, ChoiceBeat, CrossBeat, HallBeat, PlotBeat, RatioBeat, VarsBeat, WriteBeat } from "@/heist/types";
 import { EquationInput } from "./EquationInput";
 import { Graph, type Mark } from "./Graph";
 import { Bench, Btn, Eq, Rich, useJudge } from "./ui";
@@ -258,6 +258,80 @@ export function CrossBench({ beat, onDone }: Props<CrossBeat>) {
   );
 }
 
+// ------------------------------------------------------------------ a crossing no graph can read
+
+const num = (q: Q) => q.n / q.d;
+
+export function BlurBench({ beat, onDone }: Props<BlurBeat>) {
+  const j = useJudge();
+  const eqs = useMemo(() => beat.equations.map((s) => own(s, beat.letters)), [beat]);
+  const cross = useMemo(() => {
+    const s = solvePair(eqs[0], eqs[1], beat.letters);
+    return s ? { x: num(s[beat.letters[0]]), y: num(s[beat.letters[1]]) } : null;
+  }, [eqs, beat.letters]);
+  const [tried, setTried] = useState<Point | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const marks: Mark[] = tried ? [{ p: tried, kind: "bad" }, ...(cross ? [{ p: cross, kind: "blur" as const }] : [])] : [];
+
+  return (
+    <Bench prompt={tried ? beat.ask : beat.prompt} say={j.say} hints={beat.hints} solved={j.solved} onDone={onDone} wide>
+      <div className="flex flex-1 items-center gap-[3cqw]">
+        <Graph
+          grid={beat.grid}
+          letters={beat.letters}
+          beams={[
+            { eq: eqs[0], slot: 0 },
+            { eq: eqs[1], slot: 1 },
+          ]}
+          marks={marks}
+          size={36}
+          onPick={
+            tried
+              ? undefined
+              : (p) => {
+                  // A first try here is the lesson, not a mistake: no alarm.
+                  setTried(p);
+                  const on = eqs.map((e) => checkPoint(e, p, beat.letters).ok);
+                  j.note(
+                    on[0] || on[1]
+                      ? `${pt(p)} is on the ${on[0] ? "red" : "amber"} beam only. Look at the crossing: it isn't on a grid point at all.`
+                      : `${pt(p)} isn't on either beam. Look at the crossing: it isn't on a grid point at all.`,
+                  );
+                }
+          }
+        />
+        <div className="flex flex-col gap-[1cqw] text-[1.2em]">
+          <p>
+            <span className="text-[var(--beam-a)]">●</span> <Eq>{showEq(eqs[0], beat.letters)}</Eq>
+          </p>
+          <p>
+            <span className="text-[var(--beam-b)]">●</span> <Eq>{showEq(eqs[1], beat.letters)}</Eq>
+          </p>
+          {tried && (
+            <div className="mt-[0.6cqw] flex flex-col gap-[0.7cqw]">
+              {beat.options.map((o, i) => (
+                <button
+                  key={o.text}
+                  type="button"
+                  disabled={j.solved}
+                  onClick={() => {
+                    setPicked(i);
+                    if (o.correct) j.done(o.reply);
+                    else j.miss(o.reply);
+                  }}
+                  className={`heist-focus max-w-[30cqw] rounded-[0.5cqw] border-[0.12cqw] px-[1.2cqw] py-[0.6cqw] text-left text-[0.85em] transition ${picked === i && o.correct ? "border-[var(--go)] text-[var(--go)]" : picked === i ? "border-[#ff8a80]/70" : "border-[var(--chalk-dim)]/40 hover:bg-white/10"}`}
+                >
+                  {o.text}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </Bench>
+  );
+}
+
 // ------------------------------------------------------------------ the laser hall
 
 const READS: { kind: Kind; text: string }[] = [
@@ -417,7 +491,7 @@ function RatioCell({ real, onRight, onWrong, onNote, label }: { real: Q | null; 
       onBlur={check}
       onKeyDown={(e) => e.key === "Enter" && check()}
       placeholder="?"
-      className={`math heist-focus w-[6.5cqw] rounded-[0.4cqw] border bg-[var(--bp-deep)]/80 px-[0.6cqw] py-[0.25cqw] text-center text-[1.1em] ${ok ? "border-[var(--go)] text-[var(--go)]" : "border-[var(--chalk-dim)]/40"}`}
+      className={`math heist-focus w-[6.5cqw] rounded-[0.4cqw] border bg-[var(--bp-deep)]/80 px-[0.6cqw] py-[0.25cqw] text-center text-[1.1em] pointer-coarse:py-[1cqw] ${ok ? "border-[var(--go)] text-[var(--go)]" : "border-[var(--chalk-dim)]/40"}`}
     />
   );
 }
@@ -498,7 +572,7 @@ export function RatioBench({ beat, onDone }: Props<RatioBeat>) {
                         setVerdict(verdict.map((x, m) => (m === i ? v : x)));
                         j.good(explain(i));
                       }}
-                      className={`heist-focus rounded-[0.4cqw] border px-[0.7cqw] py-[0.2cqw] text-[0.92em] disabled:cursor-default ${verdict[i] === v ? "border-[var(--go)] bg-[var(--go)]/15 text-[var(--go)]" : "border-[var(--chalk-dim)]/40 hover:bg-white/10 disabled:opacity-35"}`}
+                      className={`heist-focus rounded-[0.4cqw] border px-[0.7cqw] py-[0.2cqw] text-[0.92em] disabled:cursor-default pointer-coarse:min-h-[5.4cqw] pointer-coarse:px-[1cqw] ${verdict[i] === v ? "border-[var(--go)] bg-[var(--go)]/15 text-[var(--go)]" : "border-[var(--chalk-dim)]/40 hover:bg-white/10 disabled:opacity-35"}`}
                     >
                       {v === "cross" ? "cross" : v === "parallel" ? "are parallel" : "are the same"}
                     </button>

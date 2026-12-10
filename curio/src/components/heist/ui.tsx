@@ -128,7 +128,7 @@ export function HintBox({ hints, bind = {} }: { hints: Hints; bind?: Record<stri
       {shown < 2 && (
         <button
           type="button"
-          className="heist-focus text-[0.9em] text-[var(--brass)] underline decoration-dotted underline-offset-4 hover:text-[#f1c76a]"
+          className="heist-focus text-[0.9em] text-[var(--brass)] underline decoration-dotted underline-offset-4 hover:text-[#f1c76a] pointer-coarse:py-[1.4cqw] pointer-coarse:text-[1.1em]"
           onClick={() => {
             sfx.select();
             hint();

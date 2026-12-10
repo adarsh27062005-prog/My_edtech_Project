@@ -176,6 +176,26 @@ function checkJob(job: Job, bind: Record<string, string>) {
           ok(got === expect[beat.id], `${where}: result ${got}, expected ${expect[beat.id]}`);
           break;
         }
+        case "blur": {
+          // The whole point: the crossing must NOT be on a grid point, but must be on screen.
+          const [a, b] = beat.equations.map((s) => own(s, beat.letters, bind));
+          const s = solvePair(a, b, beat.letters);
+          ok(!!s, `${where}: lines cross`);
+          if (s) {
+            const p = { x: s[beat.letters[0]].n / s[beat.letters[0]].d, y: s[beat.letters[1]].n / s[beat.letters[1]].d };
+            ok(!Number.isInteger(p.x) || !Number.isInteger(p.y), `${where}: crossing is between grid points`);
+            ok(p.x > beat.grid.x[0] && p.x < beat.grid.x[1] && p.y > beat.grid.y[0] && p.y < beat.grid.y[1], `${where}: crossing on screen`);
+            ok(showQ(s.x) === "3/2" && showQ(s.y) === "5/3", `${where}: crossing at (3/2, 5/3), got (${showQ(s.x)}, ${showQ(s.y)})`);
+            let both = 0;
+            for (let x = beat.grid.x[0]; x <= beat.grid.x[1]; x++)
+              for (let y = beat.grid.y[0]; y <= beat.grid.y[1]; y++)
+                if (checkPoint(a, { x, y }, beat.letters).ok && checkPoint(b, { x, y }, beat.letters).ok) both++;
+            ok(both === 0, `${where}: no grid point on both beams`);
+          }
+          for (const e of [a, b]) ok(!!beamEnds(e, beat.letters, beat.grid), `${where}: beam on screen`);
+          ok(beat.options.filter((o) => o.correct).length === 1, `${where}: exactly one right option`);
+          break;
+        }
         case "answer":
           ok(beat.fields.length > 0, `${where}: fields`);
           break;

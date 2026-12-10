@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { beamEnds, type Point } from "@/heist/check";
 import type { Equation } from "@/heist/math/linear";
 import type { Grid } from "@/heist/types";
@@ -14,14 +14,18 @@ export interface Beam {
 
 export interface Mark {
   p: Point;
-  kind: "a" | "b" | "bad" | "cut";
+  /** "blur": a crossing that falls between grid points, drawn fuzzy on purpose. */
+  kind: "a" | "b" | "bad" | "cut" | "blur";
 }
 
 const COLORS = ["var(--beam-a)", "var(--beam-b)"];
+/** Tallest the screen may be, in cqw (the stage is 56 cqw tall). */
+const MAX_H = 32;
 
 /**
  * The CCTV screen: a coordinate grid where equations show as laser beams.
- * Whole-number points are clickable when `onPick` is given.
+ * Whole-number points are clickable when `onPick` is given; a typed-point box under the
+ * screen does the same job for keyboard and screen-reader users.
  */
 export function Graph({
   grid,
@@ -42,6 +46,7 @@ export function Graph({
   size?: number;
 }) {
   const [hover, setHover] = useState<Point | null>(null);
+  const svg = useRef<SVGSVGElement>(null);
   const nx = grid.x[1] - grid.x[0];
   const ny = grid.y[1] - grid.y[0];
   const cell = 40;
@@ -52,10 +57,19 @@ export function Graph({
   const Y = (y: number) => pad.t + (grid.y[1] - y) * cell;
   const xs = Array.from({ length: nx + 1 }, (_, i) => grid.x[0] + i);
   const ys = Array.from({ length: ny + 1 }, (_, i) => grid.y[0] + i);
+  /** The grid point nearest to where the pointer is. */
+  const nearest = (e: { clientX: number; clientY: number }): Point | null => {
+    const m = svg.current?.getScreenCTM();
+    if (!m) return null;
+    const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const clamp = (v: number, r: [number, number]) => Math.min(r[1], Math.max(r[0], v));
+    return { x: clamp(Math.round((q.x - pad.l) / cell) + grid.x[0], grid.x), y: clamp(grid.y[1] - Math.round((q.y - pad.t) / cell), grid.y) };
+  };
 
   return (
-    <div className="relative" style={{ width: `${size}cqw` }}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Camera screen grid">
+    // Never taller than MAX_H, so a tall grid plus the typing row still fits above the feedback line.
+    <div className="relative" style={{ width: `min(${size}cqw, ${((MAX_H * W) / H).toFixed(2)}cqw)` }}>
+      <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Camera screen grid">
         <defs>
           <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
             <feGaussianBlur stdDeviation="3.5" />
@@ -129,6 +143,16 @@ export function Graph({
                 <line x1={cx - 7} y1={cy + 7} x2={cx + 7} y2={cy - 7} />
               </g>
             );
+          if (m.kind === "blur")
+            return (
+              <g key={i} pointerEvents="none">
+                <circle cx={cx} cy={cy} r="20" fill="#fff" opacity="0.22" filter="url(#glow)" />
+                <circle cx={cx} cy={cy} r="14" fill="none" stroke="#fff" strokeWidth="1.6" strokeDasharray="3 4" opacity="0.85" />
+                <text x={cx + 18} y={cy - 16} fontSize="15" fill="#fff" className="math">
+                  ?
+                </text>
+              </g>
+            );
           if (m.kind === "cut")
             return (
               <g key={i}>
@@ -139,28 +163,86 @@ export function Graph({
           return <circle key={i} cx={cx} cy={cy} r="7" fill={COLORS[m.kind === "a" ? 0 : 1]} stroke="#fff" strokeWidth="2" />;
         })}
 
-        {onPick &&
-          xs.map((x) =>
-            ys.map((y) => (
-              <circle
-                key={`h${x},${y}`}
-                cx={X(x)}
-                cy={Y(y)}
-                r={cell * 0.42}
-                fill={hover && hover.x === x && hover.y === y ? "rgba(201,245,228,0.16)" : "transparent"}
-                className="cursor-crosshair"
-                onPointerEnter={() => setHover({ x, y })}
-                onPointerLeave={() => setHover(null)}
-                onClick={() => onPick({ x, y })}
-              />
-            )),
-          )}
+        {onPick && (
+          // One target over the whole grid: a tap or click picks the nearest grid point, so a
+          // finger doesn't have to land on a dot a few pixels wide.
+          <rect
+            x={X(grid.x[0]) - cell / 2}
+            y={Y(grid.y[1]) - cell / 2}
+            width={nx * cell + cell}
+            height={ny * cell + cell}
+            fill="transparent"
+            className="cursor-crosshair"
+            onPointerMove={(e) => setHover(nearest(e))}
+            onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}
+            onClick={(e) => {
+              const p = nearest(e);
+              if (p) onPick(p);
+            }}
+          />
+        )}
+        {onPick && hover && <circle cx={X(hover.x)} cy={Y(hover.y)} r={cell * 0.3} fill="rgba(201,245,228,0.18)" stroke="rgba(201,245,228,0.5)" pointerEvents="none" />}
         {onPick && hover && (
           <text x={X(hover.x) + 12} y={Y(hover.y) - 12} fontSize="14" fill="#fff" className="math" pointerEvents="none">
             ({hover.x}, {hover.y})
           </text>
         )}
       </svg>
+      {onPick && <PointTyper grid={grid} letters={letters} onPick={onPick} />}
     </div>
+  );
+}
+
+/** Type a point instead of clicking it: same rules, same `onPick`. */
+function PointTyper({ grid, letters, onPick }: { grid: Grid; letters: [string, string]; onPick: (p: Point) => void }) {
+  const id = useId();
+  const [x, setX] = useState("");
+  const [y, setY] = useState("");
+  const [err, setErr] = useState("");
+  const range = `${grid.x[0]} to ${grid.x[1]}`;
+  const read = (s: string, r: [number, number]) => {
+    const t = s.trim().replace("−", "-");
+    if (!/^-?\d+$/.test(t)) return null;
+    const n = Number(t);
+    return n >= r[0] && n <= r[1] ? n : null;
+  };
+  const box =
+    "heist-focus math w-[4.2cqw] rounded-[0.35cqw] border border-[#8fe0c4]/40 bg-black/30 px-[0.5cqw] py-[0.25cqw] text-center text-[#c9f5e4] outline-none";
+  return (
+    <form
+      className="mt-[0.7cqw] flex flex-wrap items-center gap-x-[0.5cqw] gap-y-[0.3cqw] text-[0.95em] text-[var(--chalk-dim)]"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const px = read(x, grid.x);
+        const py = read(y, grid.y);
+        if (px === null || py === null) {
+          setErr(`Type whole numbers: ${letters[0]} from ${range}, ${letters[1]} from ${grid.y[0]} to ${grid.y[1]}.`);
+          return;
+        }
+        setErr("");
+        onPick({ x: px, y: py });
+      }}
+    >
+      <span>Or type a point:</span>
+      <span className="math text-[#c9f5e4]">(</span>
+      <label htmlFor={`${id}x`} className="sr-only">
+        {letters[0]}
+      </label>
+      <input id={`${id}x`} value={x} onChange={(e) => setX(e.target.value)} inputMode="numeric" autoComplete="off" placeholder={letters[0]} className={box} />
+      <span className="math text-[#c9f5e4]">,</span>
+      <label htmlFor={`${id}y`} className="sr-only">
+        {letters[1]}
+      </label>
+      <input id={`${id}y`} value={y} onChange={(e) => setY(e.target.value)} inputMode="numeric" autoComplete="off" placeholder={letters[1]} className={box} />
+      <span className="math text-[#c9f5e4]">)</span>
+      <button type="submit" className="heist-focus ml-[0.4cqw] rounded-[0.35cqw] border border-[#8fe0c4]/50 px-[0.9cqw] py-[0.2cqw] text-[#c9f5e4] hover:bg-white/10">
+        Place
+      </button>
+      {err && (
+        <span role="alert" className="basis-full text-[#ffb4ab]">
+          {err}
+        </span>
+      )}
+    </form>
   );
 }

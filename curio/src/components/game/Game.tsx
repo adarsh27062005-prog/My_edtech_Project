@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { TurnSideways } from "@/components/TurnSideways";
 import * as Phaser from "phaser";
 import { BootScene } from "@/game/scenes/BootScene";
 import { LocationScene, STAGE_H, STAGE_W } from "@/game/scenes/LocationScene";
@@ -68,6 +69,7 @@ export default function Game() {
   }, []);
 
   return (
+    <>
     <div className="stage">
       <div ref={hostRef} className="absolute inset-0" />
       {screen === "title" && <TitleScreen />}
@@ -90,5 +92,7 @@ export default function Game() {
       )}
       {screen === "act-done" && <ActDone />}
     </div>
+    <TurnSideways />
+    </>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { TurnSideways } from "@/components/TurnSideways";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { isMuted, onMuteChange, setAmbience, setMuted, sfx, unlockAudio } from "@/game/audio/sound";
@@ -7,7 +8,7 @@ import { speak, stopVoice } from "@/game/audio/voice";
 import { fill } from "@/heist/check";
 import { ALARM_MAX, JOB, rank, useHeist } from "@/heist/store";
 import type { Beat, IntelBeat, SayBeat } from "@/heist/types";
-import { AnswerBench, ChoiceBench, CrossBench, HallBench, PlotBench, RatioBench, VarsBench, WriteBench } from "./benches";
+import { AnswerBench, BlurBench, ChoiceBench, CrossBench, HallBench, PlotBench, RatioBench, VarsBench, WriteBench } from "./benches";
 import { SolveBench } from "./SolveBench";
 import { Btn, Face, PAINTED_BG } from "./ui";
 
@@ -39,7 +40,7 @@ function MuteButton() {
     <button
       type="button"
       onClick={() => setMuted(!muted)}
-      className="heist-focus rounded-full border border-[var(--chalk-dim)]/40 px-[0.9cqw] py-[0.2cqw] text-[0.85em] text-[var(--chalk-dim)] hover:bg-white/10"
+      className="heist-focus rounded-full border border-[var(--chalk-dim)]/40 px-[0.9cqw] py-[0.2cqw] text-[0.85em] text-[var(--chalk-dim)] hover:bg-white/10 pointer-coarse:px-[1.6cqw] pointer-coarse:py-[1cqw] pointer-coarse:text-[1em]"
     >
       {muted ? "Sound off" : "Sound on"}
     </button>
@@ -168,6 +169,8 @@ function BeatView({ beat, onDone }: { beat: Beat; onDone: () => void }) {
       return <AnswerBench beat={beat} onDone={onDone} />;
     case "choice":
       return <ChoiceBench beat={beat} onDone={onDone} />;
+    case "blur":
+      return <BlurBench beat={beat} onDone={onDone} />;
   }
 }
 
@@ -412,8 +415,11 @@ function Debrief() {
 export default function Heist() {
   const screen = useHeist((s) => s.screen);
   return (
-    <div className="stage heist">
-      {screen === "title" ? <Title /> : screen === "map" ? <RouteMap /> : screen === "debrief" ? <Debrief /> : <Room />}
-    </div>
+    <>
+      <div className="stage heist">
+        {screen === "title" ? <Title /> : screen === "map" ? <RouteMap /> : screen === "debrief" ? <Debrief /> : <Room />}
+      </div>
+      <TurnSideways />
+    </>
   );
 }

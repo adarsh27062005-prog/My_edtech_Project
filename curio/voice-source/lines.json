@@ -1560,9 +1560,29 @@
   "text": "Cameras are dark. Upstairs to the study."
  },
  {
-  "key": "a4eb1d4b",
+  "key": "bf33b8a1",
   "who": "narration",
-  "text": "Seth Bhandari's study. Behind a painting of himself: a safe with two number dials."
+  "text": "The study door. Its lock has a small green screen with two beams on it."
+ },
+ {
+  "key": "b91a99aa",
+  "who": "bunty",
+  "text": "It wants the point where the beams cross. Easy, after the gate."
+ },
+ {
+  "key": "f16da8fd",
+  "who": "nani",
+  "text": "This is why we don't solve everything with graphs. When the answer isn't a whole number, a graph can only guess."
+ },
+ {
+  "key": "2a9a115d",
+  "who": "nani",
+  "text": "Algebra gives it exactly. I'll do this one: x is three halves, y is five thirds. Inside, you'll learn how."
+ },
+ {
+  "key": "0d305739",
+  "who": "narration",
+  "text": "The door clicks open. Behind a painting of Seth himself: a safe with two number dials."
  },
  {
   "key": "307bcd60",

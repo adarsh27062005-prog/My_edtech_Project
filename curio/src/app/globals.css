@@ -44,7 +44,11 @@ body {
   aspect-ratio: 1376 / 768;
   width: min(100vw, calc(100dvh * 1376 / 768));
   overflow: hidden;
-  font-size: clamp(14px, 1.42cqw, 21px);
+  /* Text scales with the stage, so every box keeps its shape on any screen. The stage can't
+     measure itself here (cqw in its own font-size means the *viewport*), so this repeats the
+     width rule above: 1.42% of min(100vw, 100dvh * 1376/768). On a wide, short screen such as a
+     phone held sideways, using vw alone made text outgrow its boxes and get cut off. */
+  font-size: clamp(9px, min(1.42vw, 2.544dvh), 21px);
   line-height: 1.55;
   user-select: none;
 }
@@ -336,5 +340,53 @@ body {
   }
   .sweep-flash {
     opacity: 0.6;
+  }
+}
+
+/* ---------------------------------------------------------------- phones held upright */
+.turn-sideways {
+  display: none;
+}
+/* Touch screens only: a narrow desktop window isn't a phone you can turn. */
+@media (orientation: portrait) and (max-width: 760px) and (pointer: coarse) {
+  .turn-sideways {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 32px;
+    text-align: center;
+    color: #e8eef3;
+    background: #0b1420;
+    font-family: var(--font-literata), Georgia, serif;
+  }
+  .turn-sideways-title {
+    font-size: 22px;
+    line-height: 1.3;
+  }
+  .turn-sideways-note {
+    max-width: 26ch;
+    font-size: 15px;
+    line-height: 1.5;
+    color: #9fb6ca;
+  }
+  .turn-sideways-phone {
+    margin-bottom: 8px;
+    animation: turn-sideways 2.4s ease-in-out infinite;
+  }
+}
+@keyframes turn-sideways {
+  0%, 30% { transform: rotate(0deg); }
+  55%, 85% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn-sideways-phone {
+    animation: none;
+    transform: rotate(-90deg);
   }
 }
