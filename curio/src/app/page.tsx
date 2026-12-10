@@ -38,18 +38,10 @@ function Hero() {
       />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] hidden h-24 bg-[linear-gradient(0deg,#0c1526,transparent)] md:block" />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-28 bg-[linear-gradient(180deg,rgba(12,21,38,0.75),transparent)]" />
-      <nav className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-5 py-4 sm:px-10 sm:py-6">
+      <nav className="absolute inset-x-0 top-0 z-10 flex items-center px-5 py-4 sm:px-10 sm:py-6">
         <Link href="/" className="font-fell text-3xl text-[#f2ead9]" style={{ viewTransitionName: "curio-mark" }}>
           Curio
         </Link>
-        <div className="flex gap-5 text-[0.95rem] text-[#d8cfbf] sm:gap-8">
-          <a href="#how" className="hover:text-white">
-            How it works
-          </a>
-          <Link href="/chapters" transitionTypes={["nav-forward"]} className="hover:text-white">
-            Chapters
-          </Link>
-        </div>
       </nav>
       <div className="hero-copy relative z-10 px-5 pb-14 pt-8 sm:px-10 md:absolute md:inset-y-0 md:left-0 md:flex md:w-[44%] md:max-w-[38rem] lg:w-[42%] md:flex-col md:justify-center md:pb-0 md:pt-24">
         <h1 className="font-fell text-[clamp(2.8rem,5.6vw,5.2rem)] leading-[1] text-[#f6efe1]">Step inside the lesson</h1>
@@ -233,13 +225,10 @@ function StartPlaying() {
 function Footer() {
   return (
     <footer className="border-t border-white/[0.07] px-5 py-10 text-sm text-[#9d9486] sm:px-10">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
+      <div className="mx-auto max-w-6xl">
         <p>
           <span className="font-fell text-lg text-[#d8cfbf]">Curio</span>. School chapters you can play. Your progress stays in this browser.
         </p>
-        <Link href="/chapters" transitionTypes={["nav-forward"]} className="underline decoration-dotted underline-offset-4 hover:text-[#ece4d6]">
-          Chapters
-        </Link>
       </div>
     </footer>
   );
