@@ -65,7 +65,7 @@ function AlarmMeter() {
 function TopBar() {
   const room = JOB.rooms[useHeist((s) => s.room)];
   return (
-    <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-[2cqw] pt-[1.4cqh]">
+    <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between bg-gradient-to-b from-[rgba(6,14,24,0.8)] to-transparent px-[2cqw] pt-[1.4cqh] pb-[3cqh]">
       <div className="flex items-baseline gap-[1.2cqw]">
         <h1 className="font-rozha text-[1.9em] leading-none text-[var(--chalk)] drop-shadow">{room.name}</h1>
         <span className="text-[0.85em] text-[var(--chalk-dim)]">NCERT {room.teaches}</span>

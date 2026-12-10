@@ -6,8 +6,8 @@ import { JOB, useHeist } from "@/heist/store";
 import type { Hints, Speaker } from "@/heist/types";
 
 /** Paintings that exist in /game/bg and /game/ch. Anything else falls back to the blueprint look. */
-export const PAINTED_BG = new Set(["heist-hideout"]);
-export const PAINTED_CH = new Set<string>([]);
+export const PAINTED_BG = new Set(["heist-hideout", "heist-gate", "heist-laser-hall", "heist-fuse-room", "heist-study", "heist-vault", "heist-getaway"]);
+export const PAINTED_CH = new Set<string>(["nani", "bunty", "seth"]);
 
 /** An equation or expression, typeset: italic letters, real minus signs. */
 export function Eq({ children, className = "" }: { children: string; className?: string }) {
@@ -85,7 +85,7 @@ export function Face({ who, size = 6 }: { who: Speaker; size?: number }) {
     return (
       <div className="shrink-0 overflow-hidden rounded-full border-[0.25cqw] bg-[var(--bp-deep)]" style={style}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/game/ch/${c.art}.webp`} alt={c.name} className="h-[220%] w-full object-cover object-top" />
+        <img src={`/game/ch/${c.art}.webp`} alt={c.name} className="h-[300%] w-full object-cover object-top" />
       </div>
     );
   return (
