@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { useStoryLog } from "@/components/chapter/logStore";
+import { useStoryLog } from "../../components/chapter/logStore";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { case01 } from "../case/case01";
 import { case01act2 } from "../case/case01-act2";

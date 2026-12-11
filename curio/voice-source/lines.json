@@ -2232,6 +2232,24 @@
   "chapter": "heist"
  },
  {
+  "key": "7554356a",
+  "who": "bunty",
+  "text": "Two hundred girls study at that school, Nani. Where do they go if he sells it?",
+  "chapter": "heist"
+ },
+ {
+  "key": "6ad648b1",
+  "who": "nani",
+  "text": "Nowhere. That is why we go tonight, not tomorrow.",
+  "chapter": "heist"
+ },
+ {
+  "key": "95470831",
+  "who": "narration",
+  "text": "Down in the street, a black Ambassador rolls past, slowly. Seth's driver, watching the stall.",
+  "chapter": "heist"
+ },
+ {
   "key": "3befca69",
   "who": "bunty",
   "text": "Every lock in that house runs on maths. That's why we need you.",
@@ -2259,6 +2277,24 @@
   "key": "44261b00",
   "who": "nani",
   "text": "The gate panel wants both numbers. First, name your unknowns.",
+  "chapter": "heist"
+ },
+ {
+  "key": "5628229d",
+  "who": "narration",
+  "text": "A torch beam swings along the wall. The three of you press flat against the wet bricks.",
+  "chapter": "heist"
+ },
+ {
+  "key": "fb443eec",
+  "who": "bunty",
+  "text": "Guard with a torch. He's humming an old film song.",
+  "chapter": "heist"
+ },
+ {
+  "key": "318c82a7",
+  "who": "nani",
+  "text": "Let him hum. A guard who sings is not a guard who listens.",
   "chapter": "heist"
  },
  {
@@ -2304,6 +2340,24 @@
   "chapter": "heist"
  },
  {
+  "key": "50ad79cd",
+  "who": "narration",
+  "text": "Over the side wall. Bunty lands in a flowerbed, and something crunches under him.",
+  "chapter": "heist"
+ },
+ {
+  "key": "d35421b2",
+  "who": "bunty",
+  "text": "Seth's prize roses. Sorry, roses.",
+  "chapter": "heist"
+ },
+ {
+  "key": "6a8a0a50",
+  "who": "nani",
+  "text": "Up. And watch your feet inside. Those beams don't scratch, they ring bells.",
+  "chapter": "heist"
+ },
+ {
   "key": "294bd2f0",
   "who": "bunty",
   "text": "The long gallery. Every door has two laser beams across it.",
@@ -2340,6 +2394,30 @@
   "chapter": "heist"
  },
  {
+  "key": "44b6ad01",
+  "who": "narration",
+  "text": "The cutter hisses. Both red beams flicker and die at the same moment.",
+  "chapter": "heist"
+ },
+ {
+  "key": "ebe44806",
+  "who": "bunty",
+  "text": "Nani, where did you learn about beams like these?",
+  "chapter": "heist"
+ },
+ {
+  "key": "da69c5e5",
+  "who": "nani",
+  "text": "In 1952 I opened the Governor's own cupboard. With a mirror and a hairpin.",
+  "chapter": "heist"
+ },
+ {
+  "key": "41157c52",
+  "who": "nani",
+  "text": "Ask me again when you're older. Now, the fuse room.",
+  "chapter": "heist"
+ },
+ {
   "key": "879b3393",
   "who": "bunty",
   "text": "Camera fuses. Four pairs. A pair is live only if its two equations have a common solution.",
@@ -2373,6 +2451,24 @@
   "key": "c3ed3587",
   "who": "bunty",
   "text": "Cameras are dark. Upstairs to the study.",
+  "chapter": "heist"
+ },
+ {
+  "key": "ecb349e5",
+  "who": "narration",
+  "text": "On the stairs, a guard passes so close that Nani's sari brushes his sleeve. He never turns round.",
+  "chapter": "heist"
+ },
+ {
+  "key": "0798371d",
+  "who": "bunty",
+  "text": "How did he not see you?",
+  "chapter": "heist"
+ },
+ {
+  "key": "99944220",
+  "who": "nani",
+  "text": "Nobody looks twice at a grandmother, beta. It's my best tool.",
   "chapter": "heist"
  },
  {
@@ -2454,6 +2550,24 @@
   "chapter": "heist"
  },
  {
+  "key": "5c7bd123",
+  "who": "narration",
+  "text": "On the desk, Seth's diary lies open at tomorrow's page.",
+  "chapter": "heist"
+ },
+ {
+  "key": "dad77351",
+  "who": "bunty",
+  "text": "Listen to this. “Auction at dawn. Builder pays double. School gone by Monday.”",
+  "chapter": "heist"
+ },
+ {
+  "key": "f3c244cc",
+  "who": "nani",
+  "text": "Let him write. A plan for land he doesn't own is just ink.",
+  "chapter": "heist"
+ },
+ {
   "key": "caf145cc",
   "who": "bunty",
   "text": "Basement, then. The vault.",
@@ -2487,6 +2601,18 @@
   "key": "7afe89be",
   "who": "bunty",
   "text": "Thirty and twenty-five. The door's moving!",
+  "chapter": "heist"
+ },
+ {
+  "key": "a7775cc8",
+  "who": "narration",
+  "text": "The great door swings open. Cold air, and the smell of old paper and camphor.",
+  "chapter": "heist"
+ },
+ {
+  "key": "fedc2638",
+  "who": "nani",
+  "text": "Forty years of other people's things in here. Touch nothing that isn't ours.",
   "chapter": "heist"
  },
  {
@@ -2544,6 +2670,36 @@
   "chapter": "heist"
  },
  {
+  "key": "2b13ce65",
+  "who": "narration",
+  "text": "Upstairs, a light comes on. A door opens. Slippers on the stairs.",
+  "chapter": "heist"
+ },
+ {
+  "key": "57efceaf",
+  "who": "seth",
+  "text": "Who's down there? Ramu? Is that you?",
+  "chapter": "heist"
+ },
+ {
+  "key": "39dfd7dc",
+  "who": "bunty",
+  "text": "Nani, he's awake!",
+  "chapter": "heist"
+ },
+ {
+  "key": "12183ea7",
+  "who": "nani",
+  "text": "Haan, sahib. Only the cat, in the storeroom.",
+  "chapter": "heist"
+ },
+ {
+  "key": "764f9d20",
+  "who": "narration",
+  "text": "A long pause. A grunt. The slippers go back up, and the light goes out.",
+  "chapter": "heist"
+ },
+ {
   "key": "fa5ccad2",
   "who": "nani",
   "text": "Then we leave. Quietly.",
@@ -2553,6 +2709,24 @@
   "key": "dee2201e",
   "who": "narration",
   "text": "Dawn. The rain has stopped. The deed is safe in Nani's shopping bag.",
+  "chapter": "heist"
+ },
+ {
+  "key": "b8a88eb2",
+  "who": "narration",
+  "text": "Out through the servants' gate. The street is empty, except for a milkman on his bicycle.",
+  "chapter": "heist"
+ },
+ {
+  "key": "c5242d4b",
+  "who": "bunty",
+  "text": "We did it, Nani. We actually did it!",
+  "chapter": "heist"
+ },
+ {
+  "key": "4e6aadf1",
+  "who": "nani",
+  "text": "Not yet. Nothing is done until the deed is on the headmistress's desk.",
   "chapter": "heist"
  },
  {
@@ -2577,6 +2751,12 @@
   "key": "b6b60c92",
   "who": "seth",
   "text": "Cancelled? What do you mean, the auction is cancelled?",
+  "chapter": "heist"
+ },
+ {
+  "key": "4068918b",
+  "who": "narration",
+  "text": "Across the city, the Shanti Nagar girls line up for morning prayer, on their own land.",
   "chapter": "heist"
  },
  {

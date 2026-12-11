@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { job01 } from "./jobs/job01";
 import type { Job } from "./types";
-import { useStoryLog } from "@/components/chapter/logStore";
+import { useStoryLog } from "../components/chapter/logStore";
 
 export const JOB: Job = job01;
 
