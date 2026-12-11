@@ -17,8 +17,10 @@ import {
   subStep1,
   subStep2,
 } from "../src/heist/check";
-import { ratios, solvePair, showQ } from "../src/heist/math/linear";
-import type { Beat, Job } from "../src/heist/types";
+import { equivalent, evalLin, parseEquation, ratios, solvePair, showQ } from "../src/heist/math/linear";
+import { decimalQ, isZero, q, type Q } from "../src/heist/math/rational";
+import { anchorAt, notes01 } from "../src/heist/notes";
+import type { Beat, Job, PuzzleBeat } from "../src/heist/types";
 
 let fails = 0;
 let passes = 0;
@@ -209,8 +211,97 @@ function checkJob(job: Job, bind: Record<string, string>) {
   }
 }
 
+// ---------------------------------------------------------------- "Show me how" walkthroughs
+
+/** The answer each puzzle leads to, by the thing it stands for ({house} etc. are bound below). */
+const ANSWERS: Record<string, Record<string, number>> = {
+  gate: { house: 5, garden: 7 },
+  study: { s: 68, g: 8 },
+  vault: { x: 30, y: 25 },
+  "box-case-1": { x: 6, y: 3 },
+  "box-case-2": { x: 3, y: 6 },
+  getaway: { f: 16, k: 8 },
+};
+/** Puzzles with no single answer (or none at all): their maths must restate one of their own equations. */
+const NO_SINGLE = new Set(["study-drawer", "vault-decoy", "box-sum", "box-diff", "hall-doors", "fuse-ratios", "study-door", "gate-plot-1", "gate-plot-2"]);
+
+function ownEquations(beat: PuzzleBeat): string[] {
+  switch (beat.kind) {
+    case "write":
+      return beat.answers;
+    case "plot":
+      return [beat.equation];
+    case "cross":
+    case "blur":
+    case "solve":
+      return [...beat.equations];
+    case "hall":
+      return beat.doors.flatMap((d) => d.equations);
+    case "ratio":
+      return beat.pairs.flatMap((p) => p.equations);
+    default:
+      return [];
+  }
+}
+
+function checkShow(job: Job, bind: Record<string, string>) {
+  const tag = JSON.stringify(bind);
+  let n = 0;
+  for (const room of job.rooms)
+    for (const beat of room.beats as Beat[]) {
+      if (beat.kind === "say" || beat.kind === "intel" || beat.kind === "vars") continue;
+      const where = `${room.id}/${beat.id} show ${tag}`;
+      ok(beat.show.length >= 2 && beat.show.length <= 6, `${where}: 2 to 6 steps`);
+      for (const line of beat.show) ok(line.split(" ").length <= 26, `${where}: short step "${line.slice(0, 40)}..."`);
+      const raw = ANSWERS[beat.id] ?? (NO_SINGLE.has(beat.id) ? null : ANSWERS[room.id]);
+      const at: Record<string, Q> | null = raw ? Object.fromEntries(Object.entries(raw).map(([k, v]) => [bind[k] ?? k, q(v)])) : null;
+      // Answer and choice puzzles carry no letters of their own: use the ones their answer is in.
+      const letters: [string, string] = "letters" in beat ? beat.letters : raw ? (Object.keys(raw).map((k) => bind[k] ?? k) as [string, string]) : ["x", "y"];
+      const mine = ownEquations(beat).map((e) => own(e, letters, bind));
+      for (const line of beat.show) {
+        const maths = fill(line, bind).split("`").filter((_, i) => i % 2);
+        for (const m of maths) {
+          n++;
+          const pt = m.match(/^\((-?[\d.]+), (-?[\d.]+)\)$/);
+          if (pt) {
+            const p = { [letters[0]]: decimalQ(pt[1]), [letters[1]]: decimalQ(pt[2]) };
+            ok(mine.some((e) => isZero(evalLin(e.form, p))), `${where}: point ${m} is on the line`);
+            continue;
+          }
+          const r = parseEquation(m, letters);
+          if (!r.ok) {
+            ok(false, `${where}: can't read \`${m}\` (${r.error})`);
+            continue;
+          }
+          const form = r.value.form;
+          if (Object.keys(form.coef).every((k) => isZero(form.coef[k]))) ok(isZero(form.c), `${where}: \`${m}\` is true`);
+          else if (at) ok(isZero(evalLin(form, at)), `${where}: \`${m}\` fits the answer ${JSON.stringify(raw)}`);
+          else ok(mine.some((e) => equivalent(e.form, form)), `${where}: \`${m}\` restates one of the puzzle's equations`);
+        }
+      }
+    }
+  return n;
+}
+
+// ---------------------------------------------------------------- the notebook
+
+function checkNotes(job: Job, bind: Record<string, string>) {
+  const ids = new Set<string>();
+  for (const n of notes01) {
+    ok(!ids.has(n.id), `note ${n.id}: unique id`);
+    ids.add(n.id);
+    ok(!!anchorAt(n.after, job.rooms), `note ${n.id}: anchor "${n.after}" exists`);
+    for (const b of n.blocks)
+      if (b.k === "sketch") for (const e of b.equations) ok(!!beamEnds(own(e, b.letters, bind), b.letters, b.grid), `note ${n.id}: sketch ${e} on the grid`);
+  }
+}
+
 checkJob(job01, { house: "x", garden: "y" });
 checkJob(job01, { house: "y", garden: "x" });
+const shown = checkShow(job01, { house: "x", garden: "y" }) + checkShow(job01, { house: "y", garden: "x" });
+console.log(`Checked ${shown / 2} pieces of maths in the "Show me how" walkthroughs.`);
+checkNotes(job01, { house: "x", garden: "y" });
+checkNotes(job01, { house: "y", garden: "x" });
 
 console.log(fails ? `${fails} of ${passes + fails} checks FAILED` : `All ${passes} job checks passed.`);
 if (fails) process.exit(1);

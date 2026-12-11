@@ -80,6 +80,12 @@ export const job01: Job = {
           ],
           otherwise: "Every guard is either in the house or in the garden. What do the two numbers add up to?",
           hints: ["Each guard is in exactly one of the two places.", "House plus garden makes twelve: {house} + {garden} = 12."],
+          show: [
+            "Read the clue: “Twelve guards on the night shift.” It's about all the guards together.",
+            "Each guard is either in the house ({house}) or in the garden ({garden}).",
+            "So house guards plus garden guards make the whole twelve.",
+            "In letters: `{house} + {garden} = 12`.",
+          ],
         },
         {
           kind: "write",
@@ -95,6 +101,12 @@ export const job01: Job = {
           ],
           otherwise: "Which place has more guards, and how many more? Write the bigger number as the smaller one plus something.",
           hints: ["Take the house number and add two. What do you get?", "The garden is the house plus two: {garden} = {house} + 2."],
+          show: [
+            "This clue compares the two places, and the garden has more.",
+            "“Two more than the house” means: take the house number and add 2.",
+            "That gives the garden number, so garden = house + 2.",
+            "In letters: `{garden} = {house} + 2`.",
+          ],
         },
         {
           kind: "say",
@@ -112,6 +124,12 @@ export const job01: Job = {
           grid: { x: [0, 12], y: [0, 12] },
           slot: 0,
           hints: ["Pick any number for x, then work out what y must be.", "If x = 0, then y = 12. If x = 12, then y = 0. Place (0, 12) and (12, 0)."],
+          show: [
+            "Choose an easy value for x. Zero is the easiest.",
+            "Put x = 0 in: 0 + y = 12, so y = 12. First point: `(0, 12)`.",
+            "Now try x = 12: 12 + y = 12, so y = 0. Second point: `(12, 0)`.",
+            "Click those two points. The beam draws itself through them.",
+          ],
         },
         {
           kind: "say",
@@ -130,6 +148,12 @@ export const job01: Job = {
           grid: { x: [0, 12], y: [0, 12] },
           slot: 1,
           hints: ["Choose a house number, then add two for the garden.", "Try the house at 0 and 4: that gives the garden 2 and 6."],
+          show: [
+            "Pick a house number. Zero is easy: {house} = 0.",
+            "The garden has 2 more, so {garden} = 0 + 2 = 2.",
+            "Pick another: {house} = 4 gives {garden} = 6.",
+            "Place both points. x is across the screen and y is up, so check which letter is which.",
+          ],
         },
         {
           kind: "cross",
@@ -143,6 +167,12 @@ export const job01: Job = {
             { thing: "garden", label: "Guards in the garden" },
           ],
           hints: ["Follow both beams until they meet.", "They meet where the house has 5 and the garden has 7."],
+          show: [
+            "Follow the red beam with your eye, then the amber one.",
+            "There is exactly one spot where they touch. That point fits both clues.",
+            "Click it, then read it off: across first, then up.",
+            "Check it in both equations before you trust it.",
+          ],
         },
         {
           kind: "say",
@@ -200,6 +230,12 @@ export const job01: Job = {
             "Crossing beams meet once. Parallel beams never meet. Beams on top of each other meet everywhere.",
             "Door A: the second equation is the first one doubled. Door B: both have x + y, with different totals. Door C: they cross at (2, 3).",
           ],
+          show: [
+            "Take one door at a time and look at its two beams.",
+            "Cross once: the cutter hits both at one point.",
+            "Side by side, never touching: nowhere. One exactly on top of the other: anywhere along the beam.",
+            "Door A's second equation is the first one doubled. Doubling an equation doesn't move its line.",
+          ],
         },
         {
           kind: "say",
@@ -245,6 +281,12 @@ export const job01: Job = {
             "Move everything to one side first: 4x + 3y = 7 becomes 4x + 3y − 7 = 0, so c is −7.",
             "If a₁/a₂ ≠ b₁/b₂ the lines cross. If all three ratios are equal they're the same line. If only the first two are equal, they're parallel.",
           ],
+          show: [
+            "Pair 1: move everything to one side: `4x + 3y - 7 = 0` and `2x - 5y - 1 = 0`.",
+            "So a₁ = 4, a₂ = 2, b₁ = 3, b₂ = −5, c₁ = −7, c₂ = −1.",
+            "a₁/a₂ = 4/2 = 2, but b₁/b₂ = 3/(−5). Not equal, so the lines cross: live.",
+            "Do the same for pairs 2, 3 and 4. Compare a₁/a₂ and b₁/b₂ first, then c₁/c₂.",
+          ],
         },
         {
           kind: "say",
@@ -285,6 +327,11 @@ export const job01: Job = {
             { text: "Work it out with algebra instead", correct: true, reply: "Yes. Algebra gives the exact answer: x = 3/2 and y = 5/3." },
           ],
           hints: ["Zoom in on the crossing. Is it on a grid point?", "A graph can't show an exact answer like 5/3. Which choice gives an exact answer?"],
+          show: [
+            "Try to read the crossing: it sits between grid lines, near x = 1.5 and y = 1.7.",
+            "A lock needs the exact numbers. A graph can't show 5/3 exactly.",
+            "So the way in is algebra, which gives the exact answer.",
+          ],
         },
         {
           kind: "say",
@@ -321,6 +368,12 @@ export const job01: Job = {
           ],
           otherwise: "Four years ago Seth was s − 4 and his grandson was g − 4. Which one was sixteen times the other?",
           hints: ["Four years ago, Seth's age was s − 4 and the grandson's was g − 4.", "Seth's age then equals sixteen times the grandson's then: s − 4 = 16(g − 4)."],
+          show: [
+            "“Four years ago” means take 4 away from each age now.",
+            "Seth then: s − 4. Grandson then: g − 4.",
+            "“Sixteen times as old”: Seth's age then = 16 × grandson's age then.",
+            "So: `s - 4 = 16(g - 4)`.",
+          ],
         },
         {
           kind: "write",
@@ -335,6 +388,11 @@ export const job01: Job = {
           ],
           otherwise: "In four years Seth will be s + 4 and his grandson g + 4. Which is six times the other?",
           hints: ["Four years from now: Seth is s + 4, the grandson g + 4.", "s + 4 = 6(g + 4)."],
+          show: [
+            "“Four years from now” means add 4 to each age now: s + 4 and g + 4.",
+            "Seth then will be 6 times his grandson then.",
+            "So: `s + 4 = 6(g + 4)`.",
+          ],
         },
         {
           kind: "say",
@@ -353,6 +411,13 @@ export const job01: Job = {
           hints: [
             "Equation (2) gives s easily: s + 4 = 6g + 24, so s = 6g + 20.",
             "Put s = 6g + 20 into equation (1): 6g + 20 − 4 = 16g − 64. That leaves only g.",
+          ],
+          show: [
+            "Open the brackets in (2): `s + 4 = 6g + 24`.",
+            "Take 4 from both sides: `s = 6g + 20`. Type this in step 1.",
+            "Put 6g + 20 in place of s in (1): `6g + 20 - 4 = 16(g - 4)`.",
+            "Tidy up: `6g + 16 = 16g - 64`, so `80 = 10g` and `g = 8`.",
+            "Then s = 6 × 8 + 20, so `s = 68`.",
           ],
         },
         {
@@ -380,6 +445,12 @@ export const job01: Job = {
           hints: [
             "From equation (1), 2y = 40 − 3x, so y = (40 − 3x)/2. Put that into equation (2).",
             "6x + 4·(40 − 3x)/2 = 80 becomes 6x + 80 − 6x = 80, so 80 = 80. The x has vanished.",
+          ],
+          show: [
+            "From (1): `2y = 40 - 3x`, so y = (40 − 3x)/2. Type that in step 1.",
+            "Put it into (2): 6x + 4 × (40 − 3x)/2 = 80.",
+            "4 halves to 2, so 6x + 80 − 6x = 80. The x cancels out.",
+            "You're left with 80 = 80: true, with no letter left. Every point on the line works.",
           ],
         },
         {
@@ -428,6 +499,11 @@ export const job01: Job = {
           mistakes: [{ eq: "4x + 3y = 190", say: "That's 4 big and 3 small. Monday was 3 big and 4 small." }],
           otherwise: "Three big crates weigh 3x. Four small ones weigh 4y. Together they make 190.",
           hints: ["Three big crates weigh 3 times x.", "3x + 4y = 190."],
+          show: [
+            "x is one big crate, so 3 big crates weigh 3 × x = 3x.",
+            "y is one small crate, so 4 small crates weigh 4y.",
+            "Together they weigh 190 kg: `3x + 4y = 190`.",
+          ],
         },
         {
           kind: "write",
@@ -439,6 +515,10 @@ export const job01: Job = {
           mistakes: [{ eq: "2x + 5y = 200", say: "That's 2 big and 5 small. Thursday was 5 big and 2 small." }],
           otherwise: "Five big crates and two small crates together weigh 200.",
           hints: ["Five big crates weigh 5x.", "5x + 2y = 200."],
+          show: [
+            "5 big crates weigh 5x. 2 small crates weigh 2y.",
+            "Together they weigh 200 kg: `5x + 2y = 200`.",
+          ],
         },
         {
           kind: "say",
@@ -457,6 +537,12 @@ export const job01: Job = {
           hints: [
             "Double equation (2) and y has 4 in both: 10x + 4y = 400.",
             "Now subtract equation (1) from the doubled one: 7x = 210.",
+          ],
+          show: [
+            "Look at y: it has 4 in (1) and 2 in (2).",
+            "Double (2) and both have 4y: `10x + 4y = 400`. Set the dials to 1 and 2.",
+            "Both have +4y, so subtract (1) from the doubled (2): `7x = 210`.",
+            "So `x = 30`. Put it back in (1): `90 + 4y = 190`, so `y = 25`.",
           ],
         },
         {
@@ -477,6 +563,11 @@ export const job01: Job = {
           hints: [
             "Multiply equation (1) by 3 and x has 3 in both.",
             "3x + 6y = 15 minus 3x + 6y = 12 leaves 0 = 3. What does that mean?",
+          ],
+          show: [
+            "x has 1 in (1) and 3 in (2). Multiply (1) by 3: `3x + 6y = 15`. Set the dials to 3 and 1.",
+            "Subtract (2) from that: 15 − 12 leaves 0 = 3, and both letters are gone.",
+            "0 = 3 is false. No x and y can make it true, so there is no solution.",
           ],
         },
         {
@@ -525,6 +616,11 @@ export const job01: Job = {
           mistakes: [{ eq: "10x + y = 9", say: "That's the whole number. The clue is about the two digits." }],
           otherwise: "The tens digit plus the units digit is nine.",
           hints: ["Add the two digits.", "x + y = 9."],
+          show: [
+            "x is the tens digit and y is the units digit.",
+            "“The two digits add up to 9”: tens digit + units digit = 9.",
+            "In letters: `x + y = 9`.",
+          ],
         },
         {
           kind: "write",
@@ -537,6 +633,12 @@ export const job01: Job = {
           more: "Right. But the clue doesn't say which digit is bigger. Write the other possibility too.",
           otherwise: "The difference between the two digits is three.",
           hints: ["The bigger digit minus the smaller is 3, but we don't know which is bigger.", "Either x − y = 3 or y − x = 3. Write both."],
+          show: [
+            "“They differ by 3”: the bigger digit minus the smaller one is 3.",
+            "We don't know which digit is bigger, so there are two possibilities.",
+            "Tens digit bigger: `x - y = 3`. Units digit bigger: `y - x = 3`.",
+            "Write both, one after the other.",
+          ],
         },
         {
           kind: "say",
@@ -553,6 +655,11 @@ export const job01: Job = {
           letters: XY,
           meaning: { x: "the tens digit", y: "the units digit" },
           hints: ["Adding the two equations gets rid of y.", "2x = 12, so x = 6 and y = 3."],
+          show: [
+            "Add the two equations: the +y and the −y cancel.",
+            "(x + y) + (x − y) = 9 + 3, so `2x = 12` and `x = 6`.",
+            "Put x = 6 into x + y = 9: `6 + y = 9`, so `y = 3`.",
+          ],
         },
         {
           kind: "answer",
@@ -565,6 +672,11 @@ export const job01: Job = {
           check: ["3 + 6 = 9 ✓", "6 − 3 = 3 ✓"],
           wrong: "Those don't fit both equations. Add them: the x cancels this time.",
           hints: ["Adding the equations: 2y = 12.", "y = 6, so x = 3."],
+          show: [
+            "Add the equations: this time the −x and +x cancel.",
+            "That leaves `2y = 12`, so `y = 6`.",
+            "Then `x + 6 = 9`, so `x = 3`.",
+          ],
         },
         {
           kind: "choice",
@@ -575,6 +687,11 @@ export const job01: Job = {
             { text: "36", correct: true, reply: "Reverse 36 and you get 63. It grows." },
           ],
           hints: ["Reverse each number and compare.", "36 reversed is 63, which is bigger."],
+          show: [
+            "“Reverse me” means swap the two digits.",
+            "63 reversed is 36, which is smaller. 36 reversed is 63, which is bigger.",
+            "The lock is the number that grows when you reverse it.",
+          ],
         },
         {
           kind: "say",
@@ -623,6 +740,11 @@ export const job01: Job = {
           mistakes: [{ eq: "6f + k = 64", say: "The fixed charge is paid once. It's the per-kilometre charge that's paid six times." }],
           otherwise: "You pay the fixed charge once, plus the rate for each of the 6 kilometres.",
           hints: ["Fixed charge, plus 6 times the rate.", "f + 6k = 64."],
+          show: [
+            "f is paid once for the ride. k is paid for every kilometre.",
+            "6 km costs 6 × k = 6k, on top of f.",
+            "So the fare is f + 6k, and it was ₹64: `f + 6k = 64`.",
+          ],
         },
         {
           kind: "write",
@@ -633,6 +755,10 @@ export const job01: Job = {
           answers: ["f + 11k = 104"],
           otherwise: "The fixed charge once, plus 11 times the rate.",
           hints: ["Fixed charge, plus 11 times the rate.", "f + 11k = 104."],
+          show: [
+            "11 km costs 11k, plus the fixed charge f once.",
+            "So: `f + 11k = 104`.",
+          ],
         },
         {
           kind: "solve",
@@ -643,6 +769,11 @@ export const job01: Job = {
           letters: ["f", "k"],
           meaning: { f: "the fixed charge (₹)", k: "the charge per km (₹)" },
           hints: ["Subtracting the first equation from the second removes f.", "5k = 40, so k = 8, and f = 64 − 48 = 16."],
+          show: [
+            "Both equations have exactly one f, so subtracting removes it.",
+            "(f + 11k) − (f + 6k) = 104 − 64, so `5k = 40` and `k = 8`.",
+            "Put k = 8 into f + 6k = 64: `f + 48 = 64`, so `f = 16`.",
+          ],
         },
         {
           kind: "answer",
@@ -652,6 +783,11 @@ export const job01: Job = {
           check: ["16 + 15 × 8 = 16 + 120 = 136"],
           wrong: "Fixed charge once, plus 15 times the rate per km.",
           hints: ["f + 15k, with the f and k you just found.", "16 + 15 × 8 = 136."],
+          show: [
+            "The fare for any trip is the fixed charge plus km × k.",
+            "For 15 km: 16 + 15 × 8.",
+            "`15 × 8 = 120` and `16 + 120 = 136`.",
+          ],
         },
         {
           kind: "choice",
@@ -662,6 +798,11 @@ export const job01: Job = {
             { text: "No, we're short", reply: "Compare again: the fare is ₹136 and we have ₹140." },
           ],
           hints: ["Compare the fare with ₹140.", "136 is less than 140."],
+          show: [
+            "Compare what we have with what the ride costs: ₹140 and ₹136.",
+            "140 is more than 136, so it's enough.",
+            "What's left over: `140 - 136 = 4`.",
+          ],
         },
         {
           kind: "say",

@@ -24,6 +24,13 @@ export interface Character {
 /** Two hints: a nudge, then the next step spelled out. */
 export type Hints = [string, string];
 
+/**
+ * "Show me how": the third step, after both hints. A short worked walkthrough of the method,
+ * one line per step, for a player who is new to it. Maths inside `backticks` is checked by
+ * scripts/check-heist-job.ts against the puzzle's own answer.
+ */
+export type ShowMe = string[];
+
 export interface VarsBeat {
   kind: "vars";
   id: string;
@@ -50,6 +57,7 @@ export interface WriteBeat {
   /** Said when the equation is wrong and matches no listed mistake. */
   otherwise: string;
   hints: Hints;
+  show: ShowMe;
 }
 
 export interface Grid {
@@ -70,6 +78,7 @@ export interface PlotBeat {
   /** Colour slot: 0 = first equation (red), 1 = second (amber). */
   slot: 0 | 1;
   hints: Hints;
+  show: ShowMe;
 }
 
 export interface CrossBeat {
@@ -82,6 +91,7 @@ export interface CrossBeat {
   /** After the crossing is found, the player reads off what it means. */
   ask: { thing: string; label: string }[];
   hints: Hints;
+  show: ShowMe;
 }
 
 export type Kind = "unique" | "none" | "infinite";
@@ -96,6 +106,7 @@ export interface HallBeat {
   /** What Wren-style feedback says for each wrong reading, keyed by the true kind then the chosen one. */
   wrongReads: Record<Kind, Partial<Record<Kind, string>>>;
   hints: Hints;
+  show: ShowMe;
 }
 
 export interface RatioBeat {
@@ -107,6 +118,7 @@ export interface RatioBeat {
   /** The last question: which pairs are live (consistent)? */
   pullPrompt: string;
   hints: Hints;
+  show: ShowMe;
 }
 
 export interface SolveBeat {
@@ -119,6 +131,7 @@ export interface SolveBeat {
   /** What each letter stands for, for the final readout. */
   meaning: Record<string, string>;
   hints: Hints;
+  show: ShowMe;
 }
 
 export interface AnswerBeat {
@@ -130,6 +143,7 @@ export interface AnswerBeat {
   check: string[];
   wrong: string;
   hints: Hints;
+  show: ShowMe;
 }
 
 export interface ChoiceBeat {
@@ -138,6 +152,7 @@ export interface ChoiceBeat {
   prompt: string;
   options: { text: string; correct?: boolean; reply: string }[];
   hints: Hints;
+  show: ShowMe;
 }
 
 /**
@@ -155,6 +170,7 @@ export interface BlurBeat {
   ask: string;
   options: { text: string; correct?: boolean; reply: string }[];
   hints: Hints;
+  show: ShowMe;
 }
 
 export interface SayBeat {

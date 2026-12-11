@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { sfx } from "@/game/audio/sound";
 import { JOB, useHeist } from "@/heist/store";
-import type { Hints, Speaker } from "@/heist/types";
+import type { Hints, ShowMe, Speaker } from "@/heist/types";
 
 /** Paintings that exist in /game/bg and /game/ch. Anything else falls back to the blueprint look. */
 export const PAINTED_BG = new Set(["heist-hideout", "heist-gate", "heist-laser-hall", "heist-fuse-room", "heist-study", "heist-vault", "heist-getaway"]);
@@ -120,31 +121,90 @@ export function Feedback({ say }: { say: Say | null }) {
   );
 }
 
-/** Two hints, each asked for. */
-export function HintBox({ hints, bind = {} }: { hints: Hints; bind?: Record<string, string> }) {
+/** Maths in `backticks` is set as maths; the rest stays as words. */
+function Worked({ text }: { text: string }) {
+  return (
+    <>
+      {text.split("`").map((part, i) =>
+        i % 2 ? (
+          <span key={i} className="math whitespace-nowrap text-[var(--chalk)]">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
+/**
+ * Help, a step at a time: a nudge, then the next step spelled out, then "Show me how", a worked
+ * walkthrough of the method for a player who is new to it. Each step is asked for.
+ */
+export function HintBox({ hints, show, bind = {} }: { hints: Hints; show?: ShowMe; bind?: Record<string, string> }) {
   const [shown, setShown] = useState(0);
+  const [open, setOpen] = useState(false);
   const hint = useHeist((s) => s.hint);
   const fill = (t: string) => t.replace(/\{(\w+)\}/g, (m, k: string) => bind[k] ?? m);
+  const last = show && show.length ? 3 : 2;
+  const ask = () => {
+    sfx.select();
+    hint();
+    setShown(shown + 1);
+    if (shown + 1 === 3) setOpen(true);
+  };
+  const link =
+    "heist-focus text-[0.9em] text-[var(--brass)] underline decoration-dotted underline-offset-4 hover:text-[#f1c76a] pointer-coarse:py-[1.4cqw] pointer-coarse:text-[1.1em]";
+  // Docked at the foot of the screen, below the bench, so it leaves the answer boxes clear.
+  const panel = show && (
+    <div
+      role="region"
+      aria-label="Show me how"
+      className="rise absolute bottom-[2.5cqh] right-[2cqw] z-20 w-[44cqw] rounded-[0.6cqw] border border-[var(--brass)]/60 bg-[var(--bp-deep)]/97 px-[1.4cqw] pb-[1cqw] pt-[1cqw] text-left shadow-[0_1cqw_3cqw_rgba(0,0,0,0.6)]"
+    >
+      <div className="mb-[0.6cqw] flex items-center justify-between gap-[1cqw]">
+        <div className="flex items-center gap-[0.8cqw]">
+          <Face who="nani" size={2.8} />
+          <p className="font-rozha text-[1.1em] text-[var(--brass)]">Show me how</p>
+        </div>
+        <button type="button" onClick={() => setOpen(false)} className="heist-focus text-[0.85em] text-[var(--chalk-dim)] underline decoration-dotted underline-offset-4 hover:text-[var(--chalk)]">
+          Hide
+        </button>
+      </div>
+      <ol className="flex flex-col gap-[0.45cqw]">
+        {show.map((line, i) => (
+          <li key={i} className="flex gap-[0.8cqw] text-[0.95em] leading-snug">
+            <span className="mt-[0.05cqw] flex h-[1.6cqw] w-[1.6cqw] shrink-0 items-center justify-center rounded-full bg-[var(--brass)] text-[0.8em] font-semibold text-[var(--bp-deep)]">
+              {i + 1}
+            </span>
+            <span>
+              <Worked text={fill(line)} />
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
   return (
     <div className="flex flex-col items-end gap-[0.5cqw]">
-      {shown < 2 && (
-        <button
-          type="button"
-          className="heist-focus text-[0.9em] text-[var(--brass)] underline decoration-dotted underline-offset-4 hover:text-[#f1c76a] pointer-coarse:py-[1.4cqw] pointer-coarse:text-[1.1em]"
-          onClick={() => {
-            sfx.select();
-            hint();
-            setShown(shown + 1);
-          }}
-        >
-          {shown === 0 ? "Ask Nani for a hint" : "Still stuck? One more"}
+      {shown < last ? (
+        <button type="button" className={link} onClick={ask}>
+          {shown === 0 ? "Ask Nani for a hint" : shown === 1 ? "Still stuck? One more" : "Show me how, step by step"}
         </button>
+      ) : (
+        !open && (
+          <button type="button" className={link} onClick={() => setOpen(true)}>
+            Show me how again
+          </button>
+        )
       )}
-      {shown > 0 && (
+      {shown > 0 && shown < 3 && (
         <div className="max-w-[34cqw] rounded-[0.5cqw] border border-[var(--brass)]/40 bg-[var(--bp-deep)]/80 px-[1cqw] py-[0.6cqw] text-[0.92em] leading-snug">
           {fill(shown === 1 ? hints[0] : hints[1])}
         </div>
       )}
+      {shown === 3 && open && panel && createPortal(panel, document.querySelector(".stage.heist") ?? document.body)}
     </div>
   );
 }
@@ -155,6 +215,7 @@ export function Bench({
   children,
   say,
   hints,
+  show,
   bind,
   solved,
   onDone,
@@ -164,6 +225,7 @@ export function Bench({
   children: ReactNode;
   say: Say | null;
   hints?: Hints;
+  show?: ShowMe;
   bind?: Record<string, string>;
   solved: boolean;
   onDone: () => void;
@@ -183,7 +245,7 @@ export function Bench({
               Continue
             </Btn>
           ) : (
-            hints && <HintBox hints={hints} bind={bind} />
+            hints && <HintBox hints={hints} show={show} bind={bind} />
           )}
         </div>
       </section>

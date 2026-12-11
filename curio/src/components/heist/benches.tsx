@@ -92,7 +92,7 @@ export function WriteBench({ beat, onDone }: Props<WriteBeat>) {
   const [shown, setShown] = useState<string[]>([]);
 
   return (
-    <Bench prompt={<Rich text={fill(beat.prompt, bind)} letters={beat.letters} />} say={j.say} hints={beat.hints} bind={bind} solved={j.solved} onDone={onDone}>
+    <Bench prompt={<Rich text={fill(beat.prompt, bind)} letters={beat.letters} />} say={j.say} hints={beat.hints} show={beat.show} bind={bind} solved={j.solved} onDone={onDone}>
       <blockquote className="note mb-[1.2cqw] -rotate-[0.6deg] self-start rounded-[0.3cqw] px-[1.6cqw] py-[0.9cqw] text-[1.2em] shadow-lg">
         {fill(beat.clue, bind)}
       </blockquote>
@@ -147,7 +147,7 @@ export function PlotBench({ beat, onDone }: Props<PlotBeat>) {
     <Bench
       prompt={<Rich text={fill(beat.prompt, bind)} letters={beat.letters} />}
       say={j.say}
-      hints={beat.hints}
+      hints={beat.hints} show={beat.show}
       bind={bind}
       solved={j.solved}
       onDone={onDone}
@@ -222,7 +222,7 @@ export function CrossBench({ beat, onDone }: Props<CrossBeat>) {
   const val = (thing: string) => (cut ? (bind[thing] === beat.letters[0] ? cut.x : cut.y) : 0);
 
   return (
-    <Bench prompt={beat.prompt} say={j.say} hints={beat.hints} bind={bind} solved={j.solved} onDone={onDone} wide>
+    <Bench prompt={beat.prompt} say={j.say} hints={beat.hints} show={beat.show} bind={bind} solved={j.solved} onDone={onDone} wide>
       <div className="flex flex-1 items-center gap-[3cqw]">
         <Graph
           grid={beat.grid}
@@ -292,7 +292,7 @@ export function BlurBench({ beat, onDone }: Props<BlurBeat>) {
   const marks: Mark[] = tried ? [{ p: tried, kind: "bad" }, ...(cross ? [{ p: cross, kind: "blur" as const }] : [])] : [];
 
   return (
-    <Bench prompt={tried ? beat.ask : beat.prompt} say={j.say} hints={beat.hints} solved={j.solved} onDone={onDone} wide>
+    <Bench prompt={tried ? beat.ask : beat.prompt} say={j.say} hints={beat.hints} show={beat.show} solved={j.solved} onDone={onDone} wide>
       <div className="flex flex-1 items-center gap-[3cqw]">
         <Graph
           grid={beat.grid}
@@ -380,7 +380,7 @@ export function HallBench({ beat, onDone }: Props<HallBeat>) {
   };
 
   return (
-    <Bench prompt={beat.prompt} say={j.say} hints={beat.hints} solved={j.solved} onDone={onDone} wide>
+    <Bench prompt={beat.prompt} say={j.say} hints={beat.hints} show={beat.show} solved={j.solved} onDone={onDone} wide>
       <div className="flex flex-1 items-center gap-[3cqw]">
         <Graph
           key={door.id}
@@ -555,7 +555,7 @@ export function RatioBench({ beat, onDone }: Props<RatioBeat>) {
   };
 
   return (
-    <Bench prompt={allRead ? beat.pullPrompt : beat.prompt} say={j.say} hints={beat.hints} solved={j.solved} onDone={onDone} wide>
+    <Bench prompt={allRead ? beat.pullPrompt : beat.prompt} say={j.say} hints={beat.hints} show={beat.show} solved={j.solved} onDone={onDone} wide>
       <table className="w-full border-collapse text-[1.02em]">
         <thead>
           <tr className="text-left text-[var(--chalk-dim)]">
@@ -674,7 +674,7 @@ export function AnswerBench({ beat, onDone }: Props<AnswerBeat>) {
   const [vals, setVals] = useState<string[]>(beat.fields.map(() => ""));
   const [checked, setChecked] = useState(false);
   return (
-    <Bench prompt={<Rich text={beat.prompt} />} say={j.say} hints={beat.hints} solved={j.solved} onDone={onDone}>
+    <Bench prompt={<Rich text={beat.prompt} />} say={j.say} hints={beat.hints} show={beat.show} solved={j.solved} onDone={onDone}>
       <div className="flex flex-1 flex-col justify-center gap-[1.2cqw]">
         {beat.fields.map((f, i) => (
           <label key={f.label} className="flex items-center gap-[1.2cqw] text-[1.2em]">
@@ -724,7 +724,7 @@ export function ChoiceBench({ beat, onDone }: Props<ChoiceBeat>) {
   const j = useJudge();
   const [picked, setPicked] = useState<number | null>(null);
   return (
-    <Bench prompt={beat.prompt} say={j.say} hints={beat.hints} solved={j.solved} onDone={onDone}>
+    <Bench prompt={beat.prompt} say={j.say} hints={beat.hints} show={beat.show} solved={j.solved} onDone={onDone}>
       <div className="flex flex-1 items-center gap-[1.6cqw]">
         {beat.options.map((o, i) => (
           <button

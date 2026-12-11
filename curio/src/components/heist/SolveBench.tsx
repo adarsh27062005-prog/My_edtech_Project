@@ -442,7 +442,7 @@ export function SolveBench({ beat, onDone }: { beat: SolveBeat; onDone: () => vo
         </span>
       }
       say={j.say}
-      hints={beat.hints}
+      hints={beat.hints} show={beat.show}
       solved={j.solved}
       onDone={onDone}
       wide
