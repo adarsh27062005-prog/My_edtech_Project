@@ -67,6 +67,7 @@ export default function ControlsCard() {
         },
         { what: "Ask Wren for a hint", keys: <Keycap>H</Keycap>, or: "or click Wren" },
         { what: "Casebook: every clue so far", keys: <Keycap>C</Keycap> },
+        { what: "Story so far: the chapter, up to where you are", keys: <Keycap>J</Keycap> },
         { what: "Deduction board, once it opens", keys: <Keycap>B</Keycap> },
         { what: "Close a window", keys: <Keycap wide>Esc</Keycap> },
       ]
@@ -76,6 +77,7 @@ export default function ControlsCard() {
         { what: "Next line", keys: <Tap>Tap the words</Tap> },
         { what: "Ask Wren for a hint", keys: <Tap>Tap Wren</Tap> },
         { what: "Casebook: every clue so far", keys: <Tap>Casebook, at the top</Tap> },
+        { what: "Story so far: the chapter, up to where you are", keys: <Tap>Story, at the top</Tap> },
       ];
 
   return (

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CASE, currentObjective, isLocked, useGame } from "@/game/state/store";
 import { sfx } from "@/game/audio/sound";
+import { useBook } from "./useBook";
 import { AudioSwitches, ToolButton as HudButton } from "@/components/chapter/controls";
 
 export default function Hud() {
@@ -14,6 +15,7 @@ export default function Hud() {
   const gathering = !!CASE.board && !!objective?.when.notFlags?.includes("board-unlocked");
   const needs = gathering ? CASE.boardNeeds.map((n) => state.evidence.includes(n.evidence)) : [];
   const fresh = useNewLead(objective?.id);
+  const book = useBook();
 
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between p-[1.4cqw]">
@@ -49,6 +51,14 @@ export default function Hud() {
           aria-label="Case tools"
         >
           <HudButton onClick={() => state.openModal("casebook")} label="Casebook" sub={`${state.evidence.length}`} keyHint="C" disabled={locked} />
+          <HudButton
+            onClick={() => state.openModal("book")}
+            label="Story"
+            sub={book.fresh.length ? `${book.fresh.length} new` : undefined}
+            keyHint="J"
+            disabled={locked}
+            className={book.fresh.length ? "pulse-lamp" : ""}
+          />
           {boardOpen && (
             <HudButton
               onClick={() => state.openModal("board")}

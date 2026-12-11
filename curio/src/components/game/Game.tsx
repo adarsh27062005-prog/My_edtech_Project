@@ -25,6 +25,7 @@ import ChoicePanel from "./ChoicePanel";
 import MatchPuzzle from "./MatchPuzzle";
 import TrailPrompt from "./TrailPrompt";
 import ControlsCard from "./ControlsCard";
+import StoryBook from "./StoryBook";
 
 export default function Game() {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -66,12 +67,13 @@ export default function Game() {
     const onKey = (e: KeyboardEvent) => {
       const s = useGame.getState();
       if (s.screen !== "play" || e.repeat) return;
-      if (e.key === "Escape" && (s.modal === "casebook" || s.modal === "board" || s.modal === "match")) s.closeModal();
+      if (e.key === "Escape" && (s.modal === "casebook" || s.modal === "board" || s.modal === "match" || s.modal === "book")) s.closeModal();
       if (s.dialogue || s.reveals.length || s.modal) return;
       if (e.key === "c" || e.key === "C") s.openModal("casebook");
       if ((e.key === "b" || e.key === "B") && s.flags.includes("board-unlocked") && !s.flags.includes("board-solved")) s.openModal("board");
       if (e.key === "h" || e.key === "H") s.hint();
       if (e.key === "?") s.openModal("controls");
+      if (e.key === "j" || e.key === "J") s.openModal("book");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -99,6 +101,7 @@ export default function Game() {
             {modal === "match" && <MatchPuzzle />}
             {modal === "trail" && <TrailPrompt />}
             {modal === "controls" && <ControlsCard />}
+            {modal === "book" && <StoryBook />}
             {reveal && <EvidenceReveal key={reveal} id={reveal} />}
           </>
         )}

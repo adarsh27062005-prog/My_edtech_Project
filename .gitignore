@@ -8,3 +8,6 @@ Thumbs.db
 # Voice tools, AI models and caches live in tools/ (big, machine-specific). Only its README is tracked.
 tools/*
 !tools/README.md
+# NCERT chapter text: on this computer only, never uploaded (see memory: NCERT text during development)
+curio/private/
+curio/public/story-text/

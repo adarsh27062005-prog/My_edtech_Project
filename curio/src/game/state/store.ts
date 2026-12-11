@@ -9,7 +9,7 @@ import type { CaseFile, Cond, Effect, Line, Opening, Point, Topic } from "../cas
 import { pickLead, sayAction } from "./lead";
 
 type Screen = "title" | "play" | "act-done";
-type Modal = null | "casebook" | "board" | "reenact" | "confront" | "match" | "trail" | "choice" | "controls";
+type Modal = null | "casebook" | "board" | "reenact" | "confront" | "match" | "trail" | "choice" | "controls" | "book";
 
 const CONTROLS_SEEN = "curio-controls-seen";
 /** Whether the player has seen how to play (it opens by itself once, when play first begins). */
@@ -55,6 +55,8 @@ interface Saved {
   /** Stats when the current act began, so each act gets its own rank. */
   actStart: { wrong: number; hints: number };
   hintLevel: Record<string, number>;
+  /** Story-book paragraphs the player has already seen open (to mark new ones). */
+  bookSeen: number[];
   startedAt: number | null;
 }
 
@@ -106,6 +108,7 @@ interface Actions {
   setNear: (n: Live["near"]) => void;
   toastMsg: (text: string) => void;
   backToTitle: () => void;
+  markBookSeen: (open: number[]) => void;
 }
 
 export type GameState = Saved & Live & Actions;
@@ -121,6 +124,7 @@ const freshSave = (): Saved => ({
   stats: { wrong: 0, hints: 0 },
   actStart: { wrong: 0, hints: 0 },
   hintLevel: {},
+  bookSeen: [],
   startedAt: null,
 });
 
@@ -456,6 +460,7 @@ export const useGame = create<GameState>()(
           }, 5200);
         },
         backToTitle: () => set({ screen: "title", dialogue: null, modal: null, reveals: [], choice: null }),
+        markBookSeen: (open) => set({ bookSeen: [...new Set([...(get().bookSeen ?? []), ...open])] }),
       };
     },
     {
@@ -477,6 +482,7 @@ export const useGame = create<GameState>()(
         stats: s.stats,
         actStart: s.actStart,
         hintLevel: s.hintLevel,
+        bookSeen: s.bookSeen ?? [],
         startedAt: s.startedAt,
       }),
     },
