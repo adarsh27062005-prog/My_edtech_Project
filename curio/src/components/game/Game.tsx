@@ -62,7 +62,7 @@ export default function Game() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const s = useGame.getState();
-      if (s.screen !== "play") return;
+      if (s.screen !== "play" || e.repeat) return;
       if (e.key === "Escape" && (s.modal === "casebook" || s.modal === "board" || s.modal === "match")) s.closeModal();
       if (s.dialogue || s.reveals.length || s.modal) return;
       if (e.key === "c" || e.key === "C") s.openModal("casebook");
@@ -75,29 +75,29 @@ export default function Game() {
 
   return (
     <>
-    <div className="stage">
-      <div ref={hostRef} className="absolute inset-0" />
-      {screen === "title" && <TitleScreen />}
-      {screen === "play" && (
-        <>
-          <PlaceCard />
-          <Hud />
-          <HoverTag />
-          <DialoguePanel />
-          <Toast />
-          {modal === "casebook" && <Casebook />}
-          {modal === "board" && <DeductionBoard />}
-          {modal === "reenact" && <Reenactment />}
-          {modal === "confront" && <Confrontation />}
-          {modal === "choice" && <ChoicePanel />}
-          {modal === "match" && <MatchPuzzle />}
-          {modal === "trail" && <TrailPrompt />}
-          {reveal && <EvidenceReveal key={reveal} id={reveal} />}
-        </>
-      )}
-      {screen === "act-done" && <ActDone />}
-    </div>
-    <TurnSideways />
+      <div className="stage">
+        <div ref={hostRef} className="absolute inset-0" />
+        {screen === "title" && <TitleScreen />}
+        {screen === "play" && (
+          <>
+            <PlaceCard />
+            <Hud />
+            <HoverTag />
+            <DialoguePanel />
+            <Toast />
+            {modal === "casebook" && <Casebook />}
+            {modal === "board" && <DeductionBoard />}
+            {modal === "reenact" && <Reenactment />}
+            {modal === "confront" && <Confrontation />}
+            {modal === "choice" && <ChoicePanel />}
+            {modal === "match" && <MatchPuzzle />}
+            {modal === "trail" && <TrailPrompt />}
+            {reveal && <EvidenceReveal key={reveal} id={reveal} />}
+          </>
+        )}
+        {screen === "act-done" && <ActDone />}
+      </div>
+      <TurnSideways />
     </>
   );
 }

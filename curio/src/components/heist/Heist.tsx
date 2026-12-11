@@ -85,7 +85,8 @@ function Dialogue({ beat, onDone }: { beat: SayBeat; onDone: () => void }) {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        advanceRef.current();
+        // One press, one line: holding the key down must not race through the story.
+        if (!e.repeat) advanceRef.current();
       }
     };
     window.addEventListener("keydown", key);

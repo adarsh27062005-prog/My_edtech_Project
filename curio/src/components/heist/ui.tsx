@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { sfx } from "@/game/audio/sound";
 import { JOB, useHeist } from "@/heist/store";
 import type { Hints, Speaker } from "@/heist/types";
@@ -14,9 +14,7 @@ export function Eq({ children, className = "" }: { children: string; className?:
   const text = children.replace(/-/g, "−").replace(/\*/g, "·");
   const parts = text.split(/([a-z])/g);
   return (
-    <span className={`math whitespace-nowrap ${className}`}>
-      {parts.map((p, i) => (/^[a-z]$/.test(p) ? <i key={i}>{p}</i> : <span key={i}>{p}</span>))}
-    </span>
+    <span className={`math whitespace-nowrap ${className}`}>{parts.map((p, i) => (/^[a-z]$/.test(p) ? <i key={i}>{p}</i> : <span key={i}>{p}</span>))}</span>
   );
 }
 
@@ -101,17 +99,21 @@ export function Face({ who, size = 6 }: { who: Speaker; size?: number }) {
 
 /** What Nani says about the player's last try. */
 export interface Say {
-  tone: "good" | "bad" | "info";
+  /** "slip": not a maths mistake (a stray symbol, an empty box), so no alarm, but it must still be noticed. */
+  tone: "good" | "bad" | "slip";
   text: string;
+  /** Counts every reply, so the same reply twice still shows up as new. */
+  n: number;
 }
 
 export function Feedback({ say }: { say: Say | null }) {
   if (!say) return <div className="min-h-[3.4cqw]" />;
-  const color = say.tone === "good" ? "var(--go)" : say.tone === "bad" ? "#ff8a80" : "var(--chalk-dim)";
+  const color = say.tone === "good" ? "var(--go)" : say.tone === "bad" ? "#ff8a80" : "#f1c76a";
   return (
-    <div role="status" aria-live="polite" className="flex min-h-[3.4cqw] items-center gap-[1cqw]">
+    <div key={say.n} role="status" aria-live="polite" className={`flex min-h-[3.4cqw] items-center gap-[1cqw] ${say.tone === "good" ? "" : "shake"}`}>
       <Face who="nani" size={3.2} />
       <p className="leading-snug" style={{ color }}>
+        {say.tone === "slip" && <span className="font-semibold">Check what you typed. </span>}
         {say.text}
       </p>
     </div>
@@ -191,21 +193,28 @@ export function Bench({
 
 /** Shared puzzle state: feedback, the alarm on a miss, and the solved flag. */
 export function useJudge() {
-  const [say, setSay] = useState<Say | null>(null);
+  const [say, setSayState] = useState<Say | null>(null);
+  const setSay = (s: Omit<Say, "n">) => setSayState((old) => ({ ...s, n: (old?.n ?? 0) + 1 }));
   const [solved, setSolved] = useState(false);
   const wrong = useHeist((s) => s.wrong);
+  /** The last mistake and when it was marked: a double-click is one mistake, not two. */
+  const last = useRef({ text: "", at: 0 });
   return {
     say,
     solved,
     /** A wrong answer: explain it and raise the alarm. */
     miss(text: string) {
+      const now = performance.now();
+      if (text === last.current.text && now - last.current.at < 600) return;
+      last.current = { text, at: now };
       setSay({ tone: "bad", text });
       if (wrong()) sfx.alarm();
       else sfx.wrong();
     },
-    /** A slip that isn't a maths mistake (a typo, an empty box): explain, no alarm. */
+    /** A slip that isn't a maths mistake (a typo, an empty box): flagged clearly, but no alarm. */
     note(text: string) {
-      setSay({ tone: "info", text });
+      setSay({ tone: "slip", text });
+      sfx.wrong();
     },
     /** A failed check: a slip gets a note, a maths mistake raises the alarm. */
     verdict(v: { say: string; slip?: boolean }) {

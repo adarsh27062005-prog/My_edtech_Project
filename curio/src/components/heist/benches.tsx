@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { sfx } from "@/game/audio/sound";
 import { checkPoint, checkRatio, checkWrite, fill, kindOf, own, type Point } from "@/heist/check";
 import { ratios, showEq, showQ, solvePair, type Kind } from "@/heist/math/linear";
@@ -70,7 +70,9 @@ export function VarsBench({ beat, onDone }: Props<VarsBeat>) {
             onClick={() => {
               if (!bind) return;
               setBind(bind);
-              j.done(`Let ${bind[keys[0]]} be the number of ${beat.things[keys[0]]}, and ${bind[keys[1]]} the number of ${beat.things[keys[1]]}. Either way round works, as long as you stick to it.`);
+              j.done(
+                `Let ${bind[keys[0]]} be the number of ${beat.things[keys[0]]}, and ${bind[keys[1]]} the number of ${beat.things[keys[1]]}. Either way round works, as long as you stick to it.`,
+              );
             }}
           >
             Lock in
@@ -91,7 +93,9 @@ export function WriteBench({ beat, onDone }: Props<WriteBeat>) {
 
   return (
     <Bench prompt={<Rich text={fill(beat.prompt, bind)} letters={beat.letters} />} say={j.say} hints={beat.hints} bind={bind} solved={j.solved} onDone={onDone}>
-      <blockquote className="note mb-[1.2cqw] -rotate-[0.6deg] self-start rounded-[0.3cqw] px-[1.6cqw] py-[0.9cqw] text-[1.2em] shadow-lg">{fill(beat.clue, bind)}</blockquote>
+      <blockquote className="note mb-[1.2cqw] -rotate-[0.6deg] self-start rounded-[0.3cqw] px-[1.6cqw] py-[0.9cqw] text-[1.2em] shadow-lg">
+        {fill(beat.clue, bind)}
+      </blockquote>
       {shown.length > 0 && (
         <div className="mb-[1cqw] flex flex-wrap gap-[1.2cqw]">
           {shown.map((s) => (
@@ -134,10 +138,21 @@ export function PlotBench({ beat, onDone }: Props<PlotBeat>) {
   const [bad, setBad] = useState<Point | null>(null);
   const done = pts.length >= 2;
   const eqText = showEq(e, beat.letters);
-  const marks: Mark[] = [...pts.map((p) => ({ p, kind: beat.slot === 0 ? ("a" as const) : ("b" as const) })), ...(bad ? [{ p: bad, kind: "bad" as const }] : [])];
+  const marks: Mark[] = [
+    ...pts.map((p) => ({ p, kind: beat.slot === 0 ? ("a" as const) : ("b" as const) })),
+    ...(bad ? [{ p: bad, kind: "bad" as const }] : []),
+  ];
 
   return (
-    <Bench prompt={<Rich text={fill(beat.prompt, bind)} letters={beat.letters} />} say={j.say} hints={beat.hints} bind={bind} solved={j.solved} onDone={onDone} wide>
+    <Bench
+      prompt={<Rich text={fill(beat.prompt, bind)} letters={beat.letters} />}
+      say={j.say}
+      hints={beat.hints}
+      bind={bind}
+      solved={j.solved}
+      onDone={onDone}
+      wide
+    >
       <div className="flex flex-1 items-center gap-[3cqw]">
         <Graph
           grid={beat.grid}
@@ -187,7 +202,9 @@ export function PlotBench({ beat, onDone }: Props<PlotBeat>) {
               ))}
             </tbody>
           </table>
-          <p className="max-w-[30cqw] text-[0.95em] text-[var(--chalk-dim)]">Click a point on the screen where the equation is true. Pick a value for one letter and work out the other.</p>
+          <p className="max-w-[30cqw] text-[0.95em] text-[var(--chalk-dim)]">
+            Click a point on the screen where the equation is true. Pick a value for one letter and work out the other.
+          </p>
         </div>
       </div>
     </Bench>
@@ -228,7 +245,8 @@ export function CrossBench({ beat, onDone }: Props<CrossBeat>) {
                     return j.done(`${pt(p)} is on both beams, so it fits both clues at once.`);
                   }
                   setBad(p);
-                  if (on[0] || on[1]) j.miss(`${pt(p)} is on the ${on[0] ? "red" : "amber"} beam, but not the ${on[0] ? "amber" : "red"} one. It fits only one clue.`);
+                  if (on[0] || on[1])
+                    j.miss(`${pt(p)} is on the ${on[0] ? "red" : "amber"} beam, but not the ${on[0] ? "amber" : "red"} one. It fits only one clue.`);
                   else j.miss(`${pt(p)} isn't on either beam.`);
                 }
           }
@@ -447,7 +465,7 @@ export function HallBench({ beat, onDone }: Props<HallBeat>) {
               );
             })}
           </div>
-          {read[at] && at < doors.length - 1 && !(needsCut) && (
+          {read[at] && at < doors.length - 1 && !needsCut && (
             <Btn tone="ghost" className="self-start" onClick={() => setAt(at + 1)}>
               Next door
             </Btn>
@@ -468,11 +486,26 @@ export function HallBench({ beat, onDone }: Props<HallBeat>) {
 type Verdict = "cross" | "parallel" | "same";
 const VERDICT_OF: Record<Kind, Verdict> = { unique: "cross", none: "parallel", infinite: "same" };
 
-function RatioCell({ real, onRight, onWrong, onNote, label }: { real: Q | null; onRight: () => void; onWrong: (s: string) => void; onNote: (s: string) => void; label: string }) {
+function RatioCell({
+  real,
+  onRight,
+  onWrong,
+  onNote,
+  label,
+}: {
+  real: Q | null;
+  onRight: () => void;
+  onWrong: (s: string) => void;
+  onNote: (s: string) => void;
+  label: string;
+}) {
   const [text, setText] = useState("");
   const [ok, setOk] = useState(false);
+  /** The answer last marked, so pressing Enter and then leaving the box judges it once, not twice. */
+  const judged = useRef("");
   const check = () => {
-    if (ok || !text.trim()) return;
+    if (ok || !text.trim() || text.trim() === judged.current) return;
+    judged.current = text.trim();
     const r = checkRatio(text, real);
     if (r.ok) {
       setOk(true);
@@ -489,7 +522,7 @@ function RatioCell({ real, onRight, onWrong, onNote, label }: { real: Q | null; 
       readOnly={ok}
       onChange={(e) => setText(e.target.value)}
       onBlur={check}
-      onKeyDown={(e) => e.key === "Enter" && check()}
+      onKeyDown={(e) => e.key === "Enter" && !e.repeat && check()}
       placeholder="?"
       className={`math heist-focus w-[6.5cqw] rounded-[0.4cqw] border bg-[var(--bp-deep)]/80 px-[0.6cqw] py-[0.25cqw] text-center text-[1.1em] pointer-coarse:py-[1cqw] ${ok ? "border-[var(--go)] text-[var(--go)]" : "border-[var(--chalk-dim)]/40"}`}
     />
@@ -513,7 +546,9 @@ export function RatioBench({ beat, onDone }: Props<RatioBeat>) {
 
   const explain = (i: number) => {
     const { r } = rows[i];
-    const a = r.a ? showQ(r.a) : "—", b = r.b ? showQ(r.b) : "—", c = r.c ? showQ(r.c) : "—";
+    const a = r.a ? showQ(r.a) : "—",
+      b = r.b ? showQ(r.b) : "—",
+      c = r.c ? showQ(r.c) : "—";
     if (rows[i].kind === "unique") return `a₁/a₂ = ${a} but b₁/b₂ = ${b}. The first two ratios differ, so the lines cross.`;
     if (rows[i].kind === "infinite") return `All three ratios are ${a}. Every number is in proportion: it's the same line, written twice.`;
     return `a₁/a₂ = b₁/b₂ = ${a}, but c₁/c₂ = ${c}. Same slope, different line: parallel.`;
@@ -580,7 +615,7 @@ export function RatioBench({ beat, onDone }: Props<RatioBeat>) {
                 </div>
               </td>
               {allRead && (
-                <td>
+                <td className="text-center">
                   <button
                     type="button"
                     role="switch"
@@ -593,8 +628,13 @@ export function RatioBench({ beat, onDone }: Props<RatioBeat>) {
                     }}
                     className={`heist-focus relative h-[3.4cqw] w-[2.2cqw] rounded-[0.4cqw] border bg-[#2b2f33] ${pull[i] ? "border-[var(--go)] shadow-[0_0_0.8cqw_var(--go)]" : "border-[var(--chalk-dim)]/50"}`}
                   >
-                    <span className={`absolute left-[0.25cqw] right-[0.25cqw] h-[1.3cqw] rounded-[0.25cqw] bg-[var(--brass)] transition-all ${pull[i] ? "bottom-[0.25cqw]" : "top-[0.25cqw]"}`} />
+                    <span
+                      className={`absolute left-[0.25cqw] right-[0.25cqw] h-[1.3cqw] rounded-[0.25cqw] bg-[var(--brass)] transition-all ${pull[i] ? "bottom-[0.25cqw]" : "top-[0.25cqw]"}`}
+                    />
                   </button>
+                  <div aria-hidden className={`mt-[0.2cqw] text-[0.85em] font-semibold ${pull[i] ? "text-[var(--go)]" : "text-[var(--chalk-dim)]"}`}>
+                    {pull[i] ? "Yes" : "No"}
+                  </div>
                 </td>
               )}
             </tr>

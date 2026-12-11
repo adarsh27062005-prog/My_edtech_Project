@@ -14,6 +14,7 @@ export default function EvidenceReveal({ id }: { id: string }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
         e.preventDefault();
+        if (e.repeat) return;
         sfx.page();
         close();
       }
@@ -37,7 +38,9 @@ export default function EvidenceReveal({ id }: { id: string }) {
           >
             Add to casebook
           </Button>
-          <span className="text-[1cqw] text-frost">{count} {count === 1 ? "card" : "cards"} collected</span>
+          <span className="text-[1cqw] text-frost">
+            {count} {count === 1 ? "card" : "cards"} collected
+          </span>
         </div>
       </div>
     </div>

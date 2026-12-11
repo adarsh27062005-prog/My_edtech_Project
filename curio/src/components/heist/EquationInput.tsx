@@ -73,7 +73,7 @@ export function EquationInput({
           value={text}
           disabled={disabled}
           onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && submit()}
+          onKeyDown={(e) => e.key === "Enter" && !e.repeat && submit()}
           placeholder={placeholder}
           spellCheck={false}
           autoComplete="off"

@@ -21,6 +21,8 @@ function LineView() {
   const line = d.lines[d.i];
   const [shown, setShown] = useState(0);
   const done = shown >= line.text.length;
+  /** Set once the player asks for the whole line, so the typing doesn't carry on underneath. */
+  const skipped = useRef(false);
   const reduce = useRef(typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   // Speak the line; moving on (or closing) cuts it off.
@@ -38,6 +40,7 @@ function LineView() {
     const start = performance.now();
     let last = 0;
     const tick = (now: number) => {
+      if (skipped.current) return;
       const n = Math.min(line.text.length, Math.floor(((now - start) / 1000) * CPS));
       if (n !== last) {
         if (n % 3 === 0) sfx.type();
@@ -51,15 +54,18 @@ function LineView() {
   }, [line.text]);
 
   const next = () => {
-    if (!done) setShown(line.text.length);
-    else advance();
+    if (!done) {
+      skipped.current = true;
+      setShown(line.text.length);
+    } else advance();
   };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === " " || e.key === "Enter") {
         e.preventDefault();
-        next();
+        // One press, one step: holding the key down must not race through the story.
+        if (!e.repeat) next();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -79,9 +85,7 @@ function LineView() {
       className="ink-fade absolute inset-x-0 bottom-0 z-30 flex h-[31cqh] cursor-pointer items-end text-left outline-none"
       aria-live="polite"
     >
-      {name && !isDetective && (
-        <Portrait who={line.who} toward="right" className="rise absolute bottom-0 left-[2.5cqw] h-[29cqh] w-[17cqw]" key={line.who} />
-      )}
+      {name && !isDetective && <Portrait who={line.who} toward="right" className="rise absolute bottom-0 left-[2.5cqw] h-[29cqh] w-[17cqw]" key={line.who} />}
       <div className={`relative mb-[3.4cqh] mr-[6cqw] max-w-[62ch] ${name && !isDetective ? "ml-[21cqw]" : "ml-[8cqw]"}`}>
         {name && (
           <div className="font-fell mb-[0.4cqw] text-[1.7cqw]" style={{ color: isDetective ? "#c9d4e0" : tint }}>
@@ -93,9 +97,7 @@ function LineView() {
           <span className="opacity-0">{line.text.slice(shown)}</span>
         </p>
       </div>
-      <span
-        className={`absolute bottom-[3cqh] right-[2.6cqw] text-[1cqw] text-lamp transition-opacity ${done ? "opacity-90" : "opacity-0"}`}
-      >
+      <span className={`absolute bottom-[3cqh] right-[2.6cqw] text-[1cqw] text-lamp transition-opacity ${done ? "opacity-90" : "opacity-0"}`}>
         Click to continue
       </span>
     </div>
@@ -116,6 +118,7 @@ function TopicMenu() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.repeat) return;
       const n = Number(e.key);
       if (n >= 1 && n <= items.length) state.ask(items[n - 1].id);
       if (e.key === "Escape" || e.key === "0") state.leaveConversation();

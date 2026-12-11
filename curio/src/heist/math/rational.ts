@@ -34,7 +34,8 @@ export function fromDecimal(x: number): Q {
 /** Parses "12", "-3", "0.4" or "7/3". */
 export function parseQ(text: string): Q | null {
   const t = text.trim().replace(/−/g, "-");
-  const m = t.match(/^([+-]?\d+(?:\.\d+)?)(?:\s*\/\s*([+-]?\d+(?:\.\d+)?))?$/);
+  // A number may start with its point (".5"), but a lone "." or a trailing one ("5.") is not a number.
+  const m = t.match(/^([+-]?(?:\d+(?:\.\d+)?|\.\d+))(?:\s*\/\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+)))?$/);
   if (!m) return null;
   const a = decimalQ(m[1]);
   if (!m[2]) return a;

@@ -181,8 +181,7 @@ export const useGame = create<GameState>()(
         if (end) say(CASE.outro, { then: "act-done" });
       };
 
-      const say = (lines: Line[], opts: Partial<Dialogue> = {}) =>
-        set({ dialogue: { lines, i: 0, menu: false, effects: [], ...opts } });
+      const say = (lines: Line[], opts: Partial<Dialogue> = {}) => set({ dialogue: { lines, i: 0, menu: false, effects: [], ...opts } });
 
       const afterOverlays = () => {
         const s = get();
@@ -428,4 +427,13 @@ export function rank(stats: Saved["stats"]) {
 /** Mistakes and hints in the current act only. */
 export function actStats(s: Pick<Saved, "stats" | "actStart">) {
   return { wrong: s.stats.wrong - s.actStart.wrong, hints: s.stats.hints - s.actStart.hints };
+}
+
+// Lets play-tests reach any act, place and overlay from the browser console (development only).
+if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
+  (window as unknown as { __game: { store: typeof useGame; acts: typeof ACTS; case: () => CaseFile } }).__game = {
+    store: useGame,
+    acts: ACTS,
+    case: () => CASE,
+  };
 }
