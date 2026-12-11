@@ -22,6 +22,8 @@ export interface StoryText {
   title: string;
   /** Where the text comes from, as printed under the title. */
   source: string;
+  /** The chapter's opening lines (shown in italics before the story). */
+  blurb?: string;
   paragraphs: StoryParagraph[];
 }
 
@@ -90,7 +92,12 @@ export function bookState(text: StoryText, chapter: BookChapter, acts: Record<nu
     const gate = p.facts.filter((f) => carded.has(f));
     open.push(gate.length ? gate.every((f) => covered.has(f)) : i > 0 && open[i - 1]);
   });
-  const partOf = text.paragraphs.map((p) => chapter.parts.find((part) => p.facts.some((f) => part.facts.includes(f))));
+  // A locked paragraph's part is the one holding the first fact still missing, so its hint points there.
+  const partOf = text.paragraphs.map((p, i) => {
+    const missing = open[i] ? [] : p.facts.filter((f) => carded.has(f) && !covered.has(f));
+    const facts = missing.length ? missing : p.facts;
+    return chapter.parts.find((part) => facts.some((f) => part.facts.includes(f)));
+  });
   return { open, partOf, openCount: open.filter(Boolean).length };
 }
 

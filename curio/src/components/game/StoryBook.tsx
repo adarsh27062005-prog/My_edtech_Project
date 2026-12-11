@@ -92,6 +92,7 @@ export default function StoryBook() {
 
             <div className="flex-1 overflow-y-auto px-[3cqw] pb-[3cqw] pt-[1.4cqw]">
               <div className="mx-auto max-w-[54cqw]">
+                {text.blurb && <p className="mb-[1.6cqw] font-fell text-[1.3cqw] italic leading-relaxed text-paper-ink/75">{text.blurb}</p>}
                 {blocks.map((b, k) => {
                   const prevPage = k === 0 ? null : (() => {
                     const pb = blocks[k - 1];
