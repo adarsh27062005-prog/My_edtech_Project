@@ -32,6 +32,7 @@ export default function Game() {
   const screen = useGame((s) => s.screen);
   const modal = useGame((s) => s.modal);
   const reveal = useGame((s) => s.reveals[0]);
+  const gameRef = useRef<Phaser.Game | null>(null);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -50,13 +51,23 @@ export default function Game() {
         render: { antialias: true, roundPixels: false },
         scene: [BootScene, LocationScene],
       });
+      gameRef.current = game;
       if (process.env.NODE_ENV === "development") Object.assign(window, { __curio: { game, store: useGame }, __music: { renderPreview } });
     });
     return () => {
       cancelAnimationFrame(frame);
       game?.destroy(true);
+      gameRef.current = null;
     };
   }, []);
+
+  // While the book is open the scene behind it stands still, so the page turns get the whole machine.
+  useEffect(() => {
+    const loop = gameRef.current?.loop;
+    if (!loop || modal !== "book") return;
+    loop.sleep();
+    return () => loop.wake();
+  }, [modal]);
 
   // Music: tense while catching a liar, calm otherwise. Stops when leaving the chapter.
   useEffect(() => setMood(modal === "confront" ? "tense" : "calm"), [modal]);

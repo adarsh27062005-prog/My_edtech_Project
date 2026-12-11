@@ -774,3 +774,164 @@ body {
 .hero-cta:active {
   filter: brightness(0.97);
 }
+
+/* ---------- The story book: an open book with turning pages ---------- */
+.book {
+  --pw: 33cqw; /* one page */
+  --ph: 80cqh;
+  --tw: 26.4cqw; /* the text block on a page */
+  --th: 63cqh;
+  --gap: 4cqw; /* between pages in the hidden text strip; never seen */
+  --paper-1: #f1e7cf;
+  --paper-2: #e2d3b2;
+  perspective: 240cqw;
+}
+.book-cover {
+  background:
+    radial-gradient(120% 90% at 50% 40%, #5a3524 0%, #3b2117 60%, #26150e 100%);
+  box-shadow:
+    0 2.4cqw 5cqw rgba(0, 0, 0, 0.65),
+    inset 0 0 0 0.18cqw rgba(214, 170, 104, 0.28),
+    inset 0 0 2cqw rgba(0, 0, 0, 0.55);
+}
+/* Paper grain, drawn rather than painted, so it stays sharp at every size. */
+.book {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .16 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.book-paper {
+  background-color: var(--paper-1);
+  background-image: var(--grain);
+  color: #2b2420;
+}
+/* Light falls off toward the spine, as on a real open book. */
+.book-left {
+  background-image:
+    linear-gradient(to right, rgba(120, 90, 50, 0.1) 0%, transparent 6%, transparent 82%, rgba(90, 62, 30, 0.16) 94%, rgba(60, 40, 18, 0.34) 100%),
+    var(--grain, none);
+  border-radius: 0.5cqw 0.15cqw 0.15cqw 0.5cqw;
+}
+.book-right {
+  background-image:
+    linear-gradient(to left, rgba(120, 90, 50, 0.1) 0%, transparent 6%, transparent 82%, rgba(90, 62, 30, 0.16) 94%, rgba(60, 40, 18, 0.34) 100%),
+    var(--grain, none);
+  border-radius: 0.15cqw 0.5cqw 0.5cqw 0.15cqw;
+}
+/* The stacked page edges outside each page. */
+.book-edge-left,
+.book-edge-right {
+  background: repeating-linear-gradient(to right, #e9dcbf 0 0.12cqw, #cdbb97 0.12cqw 0.2cqw);
+}
+.book-strip {
+  width: var(--tw);
+  height: var(--th);
+  column-width: var(--tw);
+  column-gap: var(--gap);
+  column-fill: auto;
+  hyphens: auto;
+}
+.book-strip p.book-text {
+  text-align: justify;
+  text-wrap: pretty;
+}
+/* New since the last look: a slim amber rule in the gutter beside the paragraph. */
+.book-strip p.book-new {
+  box-shadow: inset 0.2cqw 0 0 #b07a2c;
+  padding-left: 0.8cqw;
+  background: linear-gradient(to right, rgba(232, 177, 90, 0.16), transparent 70%);
+}
+.book-strip .keep {
+  break-inside: avoid;
+}
+/* A leaf in mid-turn. */
+.book-leaf {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.book-leaf > .book-face {
+  backface-visibility: hidden;
+}
+.book-leaf > .book-face-back {
+  transform: rotateY(180deg);
+}
+.book-leaf.turn-next {
+  transform-origin: left center;
+  animation: leaf-next 720ms cubic-bezier(0.45, 0.05, 0.3, 1) forwards;
+}
+.book-leaf.turn-cover {
+  transform-origin: left center;
+  animation: leaf-next 820ms cubic-bezier(0.45, 0.05, 0.3, 1) forwards;
+}
+.book-leaf.turn-prev {
+  transform-origin: right center;
+  animation: leaf-prev 720ms cubic-bezier(0.45, 0.05, 0.3, 1) forwards;
+}
+@keyframes leaf-next {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(-180deg); }
+}
+@keyframes leaf-prev {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(180deg); }
+}
+/* Shade the leaf as it lifts and falls, and the page it uncovers. */
+.book-shade {
+  pointer-events: none;
+  opacity: 0;
+}
+.turn-next .book-face-front .book-shade,
+.turn-prev .book-face-front .book-shade,
+.turn-cover .book-face-front .book-shade {
+  animation: shade-out 720ms ease-in forwards;
+}
+.turn-next .book-face-back .book-shade,
+.turn-prev .book-face-back .book-shade,
+.turn-cover .book-face-back .book-shade {
+  animation: shade-in 720ms ease-out forwards;
+}
+@keyframes shade-out {
+  0% { opacity: 0; }
+  100% { opacity: 0.55; }
+}
+@keyframes shade-in {
+  0% { opacity: 0.55; }
+  100% { opacity: 0; }
+}
+.book-cast {
+  pointer-events: none;
+  animation: cast 720ms ease-in-out forwards;
+}
+@keyframes cast {
+  0%, 100% { opacity: 0; }
+  45% { opacity: 1; }
+}
+/* The corner of the right page lifts a little on hover: it can be turned. */
+.book-corner {
+  background: linear-gradient(225deg, transparent 50%, rgba(0, 0, 0, 0.05) 50%, #d9c8a4 60%, #efe3c7 100%);
+  transition: width 180ms ease, height 180ms ease;
+}
+.book-turnable:hover .book-corner {
+  width: 3.2cqw;
+  height: 3.2cqw;
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-leaf.turn-next,
+  .book-leaf.turn-prev,
+  .book-shade,
+  .book-cast {
+    animation-duration: 1ms;
+  }
+}
+/* The book icon hops once when new pages arrive. */
+.book-bob {
+  animation: book-bob 900ms cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+@keyframes book-bob {
+  0% { transform: translateY(0) rotate(0); }
+  25% { transform: translateY(-0.6cqw) rotate(-8deg); }
+  50% { transform: translateY(0) rotate(3deg); }
+  70% { transform: translateY(-0.2cqw) rotate(-2deg); }
+  100% { transform: translateY(0) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-bob { animation: none; }
+}

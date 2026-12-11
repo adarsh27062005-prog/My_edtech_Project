@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { markControlsSeen, useGame } from "@/game/state/store";
 import { Keycap, useHasKeyboard } from "@/components/chapter/Keycap";
+import { BookGlyph } from "./BookIcon";
 
 type Row = { what: string; keys: React.ReactNode; or?: string };
 
@@ -67,7 +68,7 @@ export default function ControlsCard() {
         },
         { what: "Ask Wren for a hint", keys: <Keycap>H</Keycap>, or: "or click Wren" },
         { what: "Casebook: every clue so far", keys: <Keycap>C</Keycap> },
-        { what: "Story so far: the chapter, up to where you are", keys: <Keycap>J</Keycap> },
+        { what: "The book: the chapter's own words, up to where you are", keys: <BookKeys>J</BookKeys> },
         { what: "Deduction board, once it opens", keys: <Keycap>B</Keycap> },
         { what: "Close a window", keys: <Keycap wide>Esc</Keycap> },
       ]
@@ -77,7 +78,7 @@ export default function ControlsCard() {
         { what: "Next line", keys: <Tap>Tap the words</Tap> },
         { what: "Ask Wren for a hint", keys: <Tap>Tap Wren</Tap> },
         { what: "Casebook: every clue so far", keys: <Tap>Casebook, at the top</Tap> },
-        { what: "Story so far: the chapter, up to where you are", keys: <Tap>Story, at the top</Tap> },
+        { what: "The book: the chapter's own words, up to where you are", keys: <BookKeys>Tap it, top right</BookKeys> },
       ];
 
   return (
@@ -122,4 +123,14 @@ export default function ControlsCard() {
 
 function Tap({ children }: { children: React.ReactNode }) {
   return <span className="text-[1.1cqw] text-lamp-soft">{children}</span>;
+}
+
+/** The book icon as it appears top right, with its key (or how to tap it). */
+function BookKeys({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="flex items-center gap-[0.6cqw]">
+      <BookGlyph className="h-[2.4cqw] w-auto drop-shadow-[0_0.15cqw_0.25cqw_rgba(0,0,0,0.5)]" />
+      {children === "J" ? <Keycap>J</Keycap> : <Tap>{children}</Tap>}
+    </span>
+  );
 }

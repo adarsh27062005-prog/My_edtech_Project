@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CASE, currentObjective, isLocked, useGame } from "@/game/state/store";
 import { sfx } from "@/game/audio/sound";
 import { useBook } from "./useBook";
+import { BookButton } from "./BookIcon";
 import { AudioSwitches, ToolButton as HudButton } from "@/components/chapter/controls";
 
 export default function Hud() {
@@ -44,21 +45,14 @@ export default function Hud() {
       ) : (
         <span />
       )}
-      <div className="flex items-center gap-[0.6cqw]">
+      <div className="flex flex-col items-end gap-[0.9cqw]">
+        <div className="flex items-center gap-[0.6cqw]">
         {/* Case tools step aside while someone is talking; the sound switches never do. */}
         <nav
           className={`flex items-center gap-[0.6cqw] transition-opacity ${locked ? "invisible opacity-0" : "pointer-events-auto opacity-100"}`}
           aria-label="Case tools"
         >
           <HudButton onClick={() => state.openModal("casebook")} label="Casebook" sub={`${state.evidence.length}`} keyHint="C" disabled={locked} />
-          <HudButton
-            onClick={() => state.openModal("book")}
-            label="Story"
-            sub={book.fresh.length ? `${book.fresh.length} new` : undefined}
-            keyHint="J"
-            disabled={locked}
-            className={book.fresh.length ? "pulse-lamp" : ""}
-          />
           {boardOpen && (
             <HudButton
               onClick={() => state.openModal("board")}
@@ -72,6 +66,11 @@ export default function Hud() {
           <HudButton onClick={() => state.openModal("controls")} label="Controls" keyHint="?" disabled={locked} />
         </nav>
         <AudioSwitches />
+        </div>
+        {/* The chapter's book, under the sound switches. */}
+        <div className={`transition-opacity ${locked ? "invisible opacity-0" : "pointer-events-auto opacity-100"}`}>
+          <BookButton fresh={book.fresh.length} onOpen={() => state.openModal("book")} disabled={locked} />
+        </div>
       </div>
     </div>
   );
