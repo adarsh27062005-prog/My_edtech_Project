@@ -870,6 +870,132 @@
   "chapter": "footprints"
  },
  {
+  "key": "9c91bee2",
+  "who": "wren",
+  "text": "Open the deduction board from the top of the screen, and pin the cards that prove each statement.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "00a05edf",
+  "who": "wren",
+  "text": "Talk to Mrs Hall in the bar at the inn, and ask: “Who was the stranger?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "096f15c1",
+  "who": "wren",
+  "text": "Talk to Mrs Hall in the bar at the inn, and ask: “Did he ever run out of money?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "4efb8dde",
+  "who": "wren",
+  "text": "Talk to Mrs Hall in the bar at the inn, and ask: “What happened yesterday morning?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "b38a4911",
+  "who": "wren",
+  "text": "Talk to Mrs Hall in the bar at the inn, and ask: “What do you mean, ‘it started’?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "87c34113",
+  "who": "wren",
+  "text": "Talk to Mrs Hall in the bar at the inn, and ask: “What happened in the bar?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "518eadc5",
+  "who": "wren",
+  "text": "Talk to Mrs Hall in the bar at the inn, and ask: “What does the village think?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "6886f562",
+  "who": "wren",
+  "text": "Talk to the landlord in the bar at the inn, and ask: “What did you make of him?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "846a9cf6",
+  "who": "wren",
+  "text": "Talk to the landlord in the bar at the inn, and ask: “What did you see in his room?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "2cb571b4",
+  "who": "wren",
+  "text": "Talk to the landlord in the bar at the inn, and ask: “What do you think he is?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "f96ebd00",
+  "who": "wren",
+  "text": "Talk to the clergyman in the clergyman's house, and ask: “What happened?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "2a33b57f",
+  "who": "wren",
+  "text": "Talk to the clergyman in the clergyman's house, and ask: “Did you search the room?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "8fa5d535",
+  "who": "wren",
+  "text": "Talk to the clergyman's wife in the clergyman's house, and ask: “Who do you suspect?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "c4dd6b6e",
+  "who": "wren",
+  "text": "Talk to Mr Jaffers in Constable Jaffers' cottage, and ask: “Why did you go to the inn?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "5c648286",
+  "who": "wren",
+  "text": "Talk to Mr Jaffers in Constable Jaffers' cottage, and ask: “What happened when you grabbed him?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "1f353a21",
+  "who": "wren",
+  "text": "Talk to Mr Jaffers in Constable Jaffers' cottage, and ask: “How did he get away?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "e4297cd4",
+  "who": "wren",
+  "text": "Talk to Mrs Hall in the bar at the inn, and choose “I know what really happened.”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "ef9d9268",
+  "who": "wren",
+  "text": "In the stranger's room upstairs at the inn, look at the bed.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "9eee3ea4",
+  "who": "wren",
+  "text": "In the stranger's room upstairs at the inn, look at clothes and bandages on the floor.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "e0290b96",
+  "who": "wren",
+  "text": "In the stranger's room upstairs at the inn, stand in the glow where Mrs Hall stood.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "e6357dd7",
+  "who": "wren",
+  "text": "That's every card we need. Let's lay them out on the deduction board and see what they prove.",
+  "chapter": "footprints"
+ },
+ {
   "key": "3e1197da",
   "who": "boys",
   "text": "Are you police? We saw it! We really did!",
@@ -1602,6 +1728,108 @@
   "chapter": "footprints"
  },
  {
+  "key": "b6fb18a8",
+  "who": "wren",
+  "text": "Talk to the two boys in the London street, and ask: “What did you see?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "d5eaa626",
+  "who": "wren",
+  "text": "Talk to the shopkeeper in the shop in Drury Lane, and ask: “What was taken?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "a999a761",
+  "who": "wren",
+  "text": "Talk to the shopkeeper in the shop in Drury Lane, and ask: “What happened to you?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "7ae9fe1b",
+  "who": "wren",
+  "text": "Talk to a store assistant in the big store, and ask: “What happened that morning?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "2269c262",
+  "who": "wren",
+  "text": "Talk to a store assistant in the big store, and ask: “Did you catch him?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "72e28345",
+  "who": "wren",
+  "text": "Talk to the reporter in the burnt house, and ask: “Who lived here?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "afdddc39",
+  "who": "wren",
+  "text": "Talk to the reporter in the burnt house, and ask: “How did the fire start?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "09a2121a",
+  "who": "wren",
+  "text": "Talk to the reporter in the burnt house, and choose “I know what really happened.”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "958a39a1",
+  "who": "wren",
+  "text": "In the London street, look at the muddy steps.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "9571587a",
+  "who": "wren",
+  "text": "In the burnt house, look at half-burnt papers.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "c7957c03",
+  "who": "wren",
+  "text": "In the burnt house, work out what happened the night of the fire.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "0dac2d76",
+  "who": "wren",
+  "text": "In the shop in Drury Lane, look at the stock book on the counter.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "978a6c75",
+  "who": "wren",
+  "text": "In the big store, work out how he spent the night here.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "39146bdc",
+  "who": "wren",
+  "text": "In the store that night, look at the clothing counter.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "7cfdfba9",
+  "who": "wren",
+  "text": "In the store that night, look at the restaurant kitchen.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "32c25fe1",
+  "who": "wren",
+  "text": "In the store that night, look at the grocery counter.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "e82741b3",
+  "who": "wren",
+  "text": "In the store that night, look at the pile of quilts.",
+  "chapter": "footprints"
+ },
+ {
   "key": "a683245e",
   "who": "wren",
   "text": "Why did he set fire to the house?",
@@ -1935,6 +2163,12 @@
   "key": "03e7d6f5",
   "who": "wren",
   "text": "Pick the answer about brilliance with no sense of right and wrong.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "29a1dccb",
+  "who": "wren",
+  "text": "In the bar, look at a glass on the counter.",
   "chapter": "footprints"
  },
  {

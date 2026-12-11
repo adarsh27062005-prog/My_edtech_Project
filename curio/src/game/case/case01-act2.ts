@@ -64,6 +64,7 @@ export const case01act2: CaseFile = {
     "london-street": {
       id: "london-street",
       name: "A street in London",
+      called: "the London street",
       bg: "london-street",
       walk: { x0: 40, x1: 1336, y0: 598, y1: 752 },
       height: { back: 215, front: 320 },
@@ -173,6 +174,7 @@ export const case01act2: CaseFile = {
     "burnt-house": {
       id: "burnt-house",
       name: "The burnt lodging house",
+      called: "the burnt house",
       bg: "burnt-house",
       walk: { x0: 40, x1: 1336, y0: 612, y1: 752 },
       height: { back: 225, front: 315 },
@@ -245,6 +247,7 @@ export const case01act2: CaseFile = {
     "drury-lane": {
       id: "drury-lane",
       name: "A theatre shop in Drury Lane",
+      called: "the shop in Drury Lane",
       bg: "drury-lane",
       walk: { x0: 80, x1: 1290, y0: 622, y1: 756 },
       height: { back: 370, front: 440 },
@@ -326,6 +329,7 @@ export const case01act2: CaseFile = {
     store: {
       id: "store",
       name: "The big store",
+      called: "the big store",
       bg: "store",
       walk: { x0: 80, x1: 1300, y0: 640, y1: 758 },
       height: { back: 385, front: 445 },
@@ -373,6 +377,7 @@ export const case01act2: CaseFile = {
     "store-night": {
       id: "store-night",
       name: "The big store, that night",
+      called: "the store that night",
       bg: "store",
       walk: { x0: 80, x1: 1300, y0: 640, y1: 758 },
       height: { back: 385, front: 445 },

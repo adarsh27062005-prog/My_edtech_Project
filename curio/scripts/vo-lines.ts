@@ -8,6 +8,8 @@ import { case01act2 } from "../src/game/case/case01-act2";
 import { case01act3 } from "../src/game/case/case01-act3";
 import type { CaseFile } from "../src/game/case/types";
 import { job01 } from "../src/heist/jobs/job01";
+import { allPlainHints } from "../src/game/state/lead";
+import { BOARD_READY } from "../src/game/state/store";
 
 /** Same hash as src/game/audio/voice.ts. */
 function voiceKey(who: string, text: string) {
@@ -58,6 +60,9 @@ for (const act of [case01, case01act2, case01act3] as CaseFile[]) {
   act.objectives.forEach((o) => o.hints.forEach((h) => add("wren", h)));
   act.boardNeeds.forEach((n) => add("wren", n.hint));
   add("wren", "Open the deduction board.");
+  // Wren's plainest hints (what to do, and where), and her call when the board is ready.
+  allPlainHints(act).forEach((h) => add("wren", h));
+  walk(act.boardReady ?? (act.board ? BOARD_READY : []));
   for (const ch of Object.values(act.choices ?? {})) {
     add(ch.who, ch.prompt);
     ch.options.forEach((o) => walk(o.reply));

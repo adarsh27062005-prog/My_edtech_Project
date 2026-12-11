@@ -6,6 +6,7 @@ import { case01 } from "../case/case01";
 import { case01act2 } from "../case/case01-act2";
 import { case01act3 } from "../case/case01-act3";
 import type { CaseFile, Cond, Effect, Line, Opening, Point, Topic } from "../case/types";
+import { pickLead, sayAction } from "./lead";
 
 type Screen = "title" | "play" | "act-done";
 type Modal = null | "casebook" | "board" | "reenact" | "confront" | "match" | "trail" | "choice";
@@ -18,6 +19,9 @@ export const ACTS: Record<number, CaseFile> = { 1: case01, 2: case01act2, 3: cas
  * Flags shared by every act's board; cleared when a new act starts.
  */
 export let CASE: CaseFile = case01;
+
+/** What Wren says when every card the board needs is in (a case can give its own lines). */
+export const BOARD_READY: Line[] = [{ who: "wren", text: "That's every card we need. Let's lay them out on the deduction board and see what they prove." }];
 const ACT_FLAGS = ["board-unlocked", "board-solved"];
 function switchAct(n: number) {
   CASE = ACTS[n] ?? case01;
@@ -64,6 +68,10 @@ interface Live {
   /** Bumped to ask the scene to play the haunting replay. */
   replayTick: number;
   boardFresh: boolean;
+  /** Every card the board needs is in: Wren says so and opens it, once the current lines and cards are done. */
+  boardCall: boolean;
+  /** Wren's last hint, so she doesn't say the same thing twice in a row. */
+  lastHint: string | null;
   loadProgress: number;
 }
 
@@ -119,7 +127,11 @@ export function check(c: Cond | undefined, s: Pick<Saved, "flags" | "evidence" |
 }
 
 export function currentObjective(s: Pick<Saved, "flags" | "evidence" | "heard">) {
-  return CASE.objectives.find((o) => check(o.when, s)) ?? null;
+  return currentObjectiveIn(CASE, s);
+}
+
+export function currentObjectiveIn(c: CaseFile, s: Pick<Saved, "flags" | "evidence" | "heard">) {
+  return c.objectives.find((o) => check(o.when, s)) ?? null;
 }
 
 /** Topics the detective can raise with an NPC right now. */
@@ -165,9 +177,11 @@ export const useGame = create<GameState>()(
           }
         }
         let boardFresh = s.boardFresh;
+        let boardCall = s.boardCall;
         if (CASE.board && !flags.includes("board-unlocked") && CASE.boardNeeds.every((n) => evidence.includes(n.evidence))) {
           flags.push("board-unlocked");
           boardFresh = true;
+          boardCall = true;
         }
         set({
           evidence,
@@ -175,9 +189,9 @@ export const useGame = create<GameState>()(
           reveals: [...s.reveals, ...gained],
           pending,
           boardFresh,
+          boardCall,
           ...(travel ? { location: travel.to, spawn: travel.at, hover: null } : {}),
         });
-        if (boardFresh && !s.boardFresh) get().toastMsg("Your deduction board is ready. Open it from the top of the screen.");
         if (end) say(CASE.outro, { then: "act-done" });
       };
 
@@ -186,10 +200,17 @@ export const useGame = create<GameState>()(
       const afterOverlays = () => {
         const s = get();
         if (s.reveals.length || s.dialogue) return;
-        if (!s.pending) return;
+        if (!s.pending) {
+          // The last card for the board is in: a clear moment, not just a glowing button.
+          if (s.boardCall && !s.modal && !s.flags.includes("board-solved")) {
+            set({ boardCall: false });
+            say(CASE.boardReady ?? BOARD_READY, { effects: [{ open: "board" }] });
+          }
+          return;
+        }
         const p = s.pending;
         if (p.startsWith("choice:")) set({ pending: null, modal: "choice", choice: p.slice(7) });
-        else set({ pending: null, modal: p as Modal });
+        else set({ pending: null, modal: p as Modal, hover: null, ...(p === "board" ? { boardFresh: false } : {}) });
       };
 
       return {
@@ -205,12 +226,14 @@ export const useGame = create<GameState>()(
         toast: null,
         replayTick: 0,
         boardFresh: false,
+        boardCall: false,
+        lastHint: null,
         loadProgress: 0,
 
         begin: (fresh) => {
           if (fresh || get().startedAt === null) {
             switchAct(1);
-            set({ ...freshSave(), startedAt: Date.now(), spawn: CASE.start.at, screen: "play", modal: null, reveals: [], boardFresh: false, pending: null });
+            set({ ...freshSave(), startedAt: Date.now(), spawn: CASE.start.at, screen: "play", modal: null, reveals: [], boardFresh: false, boardCall: false, lastHint: null, pending: null });
             say(CASE.intro);
           } else {
             switchAct(get().act);
@@ -237,6 +260,8 @@ export const useGame = create<GameState>()(
             reveals: [],
             pending: null,
             boardFresh: false,
+            boardCall: false,
+            lastHint: null,
           });
           say(CASE.intro);
         },
@@ -359,17 +384,22 @@ export const useGame = create<GameState>()(
           if (s.dialogue || s.modal) return;
           const obj = currentObjective(s);
           if (!obj) return;
-          const level = s.hintLevel[obj.id] ?? 0;
-          let text: string;
-          if (obj.id === "gather") {
-            const missing = CASE.boardNeeds.find((n) => !s.evidence.includes(n.evidence));
-            text = missing?.hint ?? "Open the deduction board.";
-          } else {
-            text = obj.hints[Math.min(level, 2)];
-          }
+          const picked = pickLead(CASE, obj.when, s);
+          const plain = picked ? sayAction(CASE, picked.lead.action) : null;
+          // Gathering cards: hint at the card the footprints lead to; each card keeps its own count.
+          const card = picked && "evidence" in picked.goal ? CASE.boardNeeds.find((n) => n.evidence === (picked.goal as { evidence: string }).evidence) : undefined;
+          const key = card ? `${obj.id}:${card.evidence}` : obj.id;
+          const list = [...new Set([...(card ? [card.hint] : obj.hints), plain].filter((t): t is string => !!t?.trim()))];
+          if (!list.length) list.push("Open the deduction board.");
+          // Gentle first, then plainer; never the same line twice in a row.
+          const level = s.hintLevel[key] ?? 0;
+          let i = Math.min(level, list.length - 1);
+          if (list[i] === s.lastHint && list.length > 1) i = i === list.length - 1 ? i - 1 : i + 1;
+          const text = list[i];
           set({
-            hintLevel: { ...s.hintLevel, [obj.id]: level + 1 },
+            hintLevel: { ...s.hintLevel, [key]: level + 1 },
             stats: { ...s.stats, hints: s.stats.hints + 1 },
+            lastHint: text,
           });
           say([{ who: "wren", text }]);
         },
@@ -431,9 +461,15 @@ export function actStats(s: Pick<Saved, "stats" | "actStart">) {
 
 // Lets play-tests reach any act, place and overlay from the browser console (development only).
 if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
-  (window as unknown as { __game: { store: typeof useGame; acts: typeof ACTS; case: () => CaseFile } }).__game = {
+  (window as unknown as { __game: Record<string, unknown> }).__game = {
     store: useGame,
     acts: ACTS,
     case: () => CASE,
+    /** Where Wren's plainest hint and the glowing footprints point right now. */
+    lead: () => {
+      const s = useGame.getState();
+      const o = currentObjective(s);
+      return o ? pickLead(CASE, o.when, s) : null;
+    },
   };
 }

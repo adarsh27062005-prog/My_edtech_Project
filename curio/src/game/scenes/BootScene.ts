@@ -40,6 +40,7 @@ export class BootScene extends Phaser.Scene {
     this.sparkle();
     this.footprint();
     this.bareFoot();
+    this.leadPrint();
     this.vignette();
     useGame.setState({ loadProgress: 1 });
     this.scene.start("location");
@@ -88,6 +89,36 @@ export class BootScene extends Phaser.Scene {
     ctx.beginPath();
     ctx.ellipse(12, 6, 10, 4.5, 0, 0, Math.PI * 2);
     ctx.fill();
+    tex.refresh();
+  }
+
+  /**
+   * A boot print seen on the ground, toe to the right: lamp-gold with a dark rim, so it reads on
+   * white snow as well as on dark floorboards. It marks the way to the next lead.
+   */
+  private leadPrint() {
+    const tex = this.textures.createCanvas("leadprint", 92, 44);
+    if (!tex) return;
+    const ctx = tex.getContext();
+    const boot = () => {
+      ctx.beginPath(); // the sole: wide at the toe, narrow at the waist
+      ctx.moveTo(40, 14);
+      ctx.bezierCurveTo(52, 8, 76, 7, 84, 16);
+      ctx.bezierCurveTo(90, 23, 86, 34, 74, 36);
+      ctx.bezierCurveTo(62, 38, 50, 33, 40, 30);
+      ctx.closePath();
+      ctx.roundRect(8, 12, 24, 20, 8); // the heel
+    };
+    ctx.shadowColor = "rgba(255,190,80,0.9)";
+    ctx.shadowBlur = 7;
+    ctx.fillStyle = "#ffd27a";
+    boot();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(96,52,12,0.85)";
+    ctx.lineWidth = 2.5;
+    boot();
+    ctx.stroke();
     tex.refresh();
   }
 

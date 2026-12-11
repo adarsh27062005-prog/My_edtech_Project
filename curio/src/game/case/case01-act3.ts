@@ -33,6 +33,7 @@ export const case01act3: CaseFile = {
       ...bar,
       id: "dusk-bar",
       name: "The inn, the empty bar at dusk",
+      called: "the bar",
       light: 0xd9c3ab,
       exits: [],
       npcs: [],

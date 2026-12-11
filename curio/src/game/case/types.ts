@@ -28,6 +28,7 @@ export interface Cond {
 
 /** Puzzles and scenes an effect can open, once any lines and evidence cards have been shown. */
 export type Opening =
+  | "board"
   | "reenact"
   | "confront"
   | "match"
@@ -111,6 +112,8 @@ export interface Glow {
 export interface Location {
   id: string;
   name: string;
+  /** The place as Wren would say it in a sentence ("the bar at the inn"). Defaults to the name. */
+  called?: string;
   bg: string;
   /** Walkable band in stage pixels (the stage is 1376 x 768). */
   walk: { x0: number; x1: number; y0: number; y1: number };
@@ -272,6 +275,8 @@ export interface CaseFile {
   };
   /** Evidence the board needs before it opens, with a hint for finding each piece. */
   boardNeeds: { evidence: string; hint: string }[];
+  /** What Wren says when the last of those cards is found, before the board opens. */
+  boardReady?: Line[];
   choices?: Record<string, Choice>;
   match?: MatchPuzzle;
   /** Lines and effects once the footprint trail has been followed to its end. */

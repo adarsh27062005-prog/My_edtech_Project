@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
-import { ACTS, CASE, check, isLocked, useGame } from "../state/store";
+import { ACTS, CASE, check, currentObjective, isLocked, useGame } from "../state/store";
+import { pickLead } from "../state/lead";
 import type { Location, Point } from "../case/types";
 import { setAmbience, sfx } from "../audio/sound";
 
@@ -43,6 +44,10 @@ export class LocationScene extends Phaser.Scene {
   private zones: Phaser.GameObjects.GameObject[] = [];
   private seen = "";
   private flashback = false;
+  /** The glowing footprints to the next lead, and how long the player has stood still. */
+  private leadObjs: Phaser.GameObjects.GameObject[] = [];
+  private leadIdle = 0;
+  private leadTried = false;
 
   constructor() {
     super("location");
@@ -59,6 +64,9 @@ export class LocationScene extends Phaser.Scene {
     this.target = null;
     this.pending = null;
     this.leaving = false;
+    this.leadObjs = [];
+    this.leadIdle = 0;
+    this.leadTried = false;
 
     this.add.image(0, 0, `bg-${this.loc.bg}`).setOrigin(0).setDisplaySize(STAGE_W, STAGE_H).setDepth(-1000);
     this.buildFx();
@@ -83,6 +91,7 @@ export class LocationScene extends Phaser.Scene {
         if (s.screen !== prev.screen || (s.location !== prev.location && s.screen === "play")) this.restartSoon();
         if (s.replayTick !== prev.replayTick) this.playHaunting();
         if (isLocked(s) && !isLocked(prev)) this.stopWalking();
+        if (isLocked(s) !== isLocked(prev) || s.flags !== prev.flags || s.evidence !== prev.evidence || s.heard !== prev.heard) this.clearLead();
         if (s.modal === "trail" && prev.modal !== "trail") this.startTrail();
         if (!this.titleMode && this.player && (s.flags !== prev.flags || s.evidence !== prev.evidence || s.heard !== prev.heard)) {
           this.refreshZones();
@@ -316,6 +325,90 @@ export class LocationScene extends Phaser.Scene {
     this.placeActor(a);
   }
 
+  // ---------- the way to the next lead ----------
+
+  private clearLead() {
+    this.leadObjs.forEach((o) => o.destroy());
+    this.leadObjs = [];
+    this.leadIdle = 0;
+    this.leadTried = false;
+  }
+
+  /** Glowing boot prints from where the player stands to the next thing worth doing. */
+  private drawLead() {
+    this.leadTried = true;
+    const st = useGame.getState();
+    const obj = currentObjective(st);
+    if (!obj) return;
+    const picked = pickLead(CASE, obj.when, { flags: st.flags, evidence: st.evidence, heard: st.heard, location: this.loc.id });
+    const lead = picked?.lead;
+    if (!lead?.location) return;
+
+    let to: Point | null = null;
+    let mark: Point | null = null;
+    if (lead.location !== this.loc.id) {
+      if (!lead.exit) return;
+      to = this.clampToWalk(lead.exit.stand);
+      mark = { x: lead.exit.rect.x + lead.exit.rect.w / 2, y: lead.exit.rect.y + lead.exit.rect.h / 2 };
+    } else if (lead.action.do === "look") {
+      const h = this.loc.hotspots.find((x) => x.id === (lead.action as { hotspot: string }).hotspot);
+      if (!h) return;
+      to = this.clampToWalk(h.stand);
+      mark = { x: h.rect.x + h.rect.w / 2, y: h.rect.y + h.rect.h / 2 };
+    } else if (lead.action.do === "talk" || lead.action.do === "confront") {
+      const npc = this.npcs.find((n) => n.id === (lead.action as { npc: string }).npc);
+      if (!npc) return;
+      const side = this.player.pos.x < npc.pos.x ? -1 : 1;
+      to = this.clampToWalk({ x: npc.pos.x + side * this.heightAt(npc.pos.y) * 0.42, y: npc.pos.y + 6 });
+    }
+    if (!to) return;
+
+    const from = this.player.pos;
+    const dist = Phaser.Math.Distance.Between(from.x, from.y, to.x, to.y);
+    const dir = { x: (to.x - from.x) / (dist || 1), y: (to.y - from.y) / (dist || 1) };
+    const heading = Phaser.Math.RadToDeg(Math.atan2(dir.y, dir.x));
+    const gold = 0xffcf7a;
+    // Start a little ahead of the feet, and stop at the spot.
+    const prints: Point[] = [];
+    for (let d = this.heightAt(from.y) * 0.3; d < dist - 10; ) {
+      const p = { x: from.x + dir.x * d, y: from.y + dir.y * d };
+      prints.push(p);
+      d += this.heightAt(p.y) * 0.15;
+    }
+    const n = prints.length;
+    prints.forEach((p, i) => {
+      const h = this.heightAt(p.y);
+      const side = i % 2 === 0 ? 1 : -1;
+      const x = p.x - dir.y * side * h * 0.04;
+      const y = p.y + dir.x * side * h * 0.04;
+      // A warm halo under a solid amber print, so it reads on snow as well as on dark floorboards.
+      const halo = this.add.image(x, y, "glow").setTint(gold).setBlendMode(Phaser.BlendModes.ADD).setScale(h / 720, h / 1500).setAlpha(0).setDepth(p.y - 4);
+      const img = this.add
+        .image(x, y, "leadprint")
+        // Flattened a little, as if lying on the ground.
+        .setScale(h / 480, (h / 480) * 0.62)
+        .setAngle(heading)
+        .setAlpha(0)
+        .setDepth(p.y - 3);
+      // A glow that runs along the prints towards the lead, again and again.
+      const wave = { duration: 560, yoyo: true, delay: i * 120, repeat: -1, repeatDelay: Math.max(500, n * 120 - 560), ease: "Sine.easeInOut" };
+      this.tweens.add({ targets: img, alpha: { from: 0.45, to: 1 }, ...wave });
+      this.tweens.add({ targets: halo, alpha: { from: 0.05, to: 0.4 }, ...wave });
+      this.leadObjs.push(img, halo);
+    });
+    // The spot itself: a soft pulse on the door, the thing to look at, or the ground by the person.
+    const at = mark ?? to;
+    const ring = this.add
+      .image(at.x, at.y, "glow")
+      .setTint(gold)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setScale(mark ? 1.5 : 1.4, mark ? 1.5 : 0.55)
+      .setAlpha(0)
+      .setDepth(mark ? 2 : to.y - 2);
+    this.tweens.add({ targets: ring, alpha: { from: 0.2, to: 0.6 }, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    this.leadObjs.push(ring);
+  }
+
   // ---------- following footprints ----------
 
   private startTrail() {
@@ -497,6 +590,13 @@ export class LocationScene extends Phaser.Scene {
       if (this.keys.down.isDown || this.keys.s.isDown) ky += 1;
     }
     let moved = false;
+    // The way to the next lead shows once the player has stood still for a moment, with nobody talking.
+    if (locked || this.target || kx || ky) {
+      if (this.leadObjs.length || this.leadTried) this.clearLead();
+    } else if (!this.leadTried) {
+      this.leadIdle += delta;
+      if (this.leadIdle > 450) this.drawLead();
+    }
     if (kx || ky) {
       this.target = null;
       this.pending = null;

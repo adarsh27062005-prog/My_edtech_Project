@@ -31,6 +31,7 @@ export const case01: CaseFile = {
     village: {
       id: "village",
       name: "Iping, the village street",
+      called: "the village street",
       bg: "village",
       walk: { x0: 40, x1: 1330, y0: 628, y1: 752 },
       height: { back: 160, front: 285 },
@@ -80,6 +81,7 @@ export const case01: CaseFile = {
     "inn-bar": {
       id: "inn-bar",
       name: "The inn, the bar room",
+      called: "the bar at the inn",
       bg: "inn-bar",
       walk: { x0: 70, x1: 955, y0: 592, y1: 756 },
       height: { back: 330, front: 440 },
@@ -137,6 +139,7 @@ export const case01: CaseFile = {
     "inn-room": {
       id: "inn-room",
       name: "The inn, the stranger's room",
+      called: "the stranger's room upstairs at the inn",
       bg: "inn-room",
       walk: { x0: 120, x1: 1250, y0: 660, y1: 756 },
       height: { back: 385, front: 430 },
@@ -235,6 +238,7 @@ export const case01: CaseFile = {
     study: {
       id: "study",
       name: "The clergyman's study",
+      called: "the clergyman's house",
       bg: "study",
       walk: { x0: 110, x1: 1180, y0: 662, y1: 758 },
       height: { back: 400, front: 450 },
@@ -306,6 +310,7 @@ export const case01: CaseFile = {
     jaffers: {
       id: "jaffers",
       name: "Constable Jaffers' cottage",
+      called: "Constable Jaffers' cottage",
       bg: "jaffers",
       walk: { x0: 80, x1: 1290, y0: 628, y1: 760 },
       height: { back: 430, front: 490 },
