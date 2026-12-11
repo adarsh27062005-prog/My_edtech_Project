@@ -7,7 +7,9 @@ const verbs = { look: "Look", talk: "Talk", go: "Go", hint: "Hint" } as const;
 export default function HoverTag() {
   const hover = useGame((s) => s.hover);
   const locked = useGame(isLocked);
-  if (!hover || locked) return null;
+  const near = useGame((s) => s.near);
+  // The prompt already names it.
+  if (!hover || locked || hover.label === near?.label) return null;
   const flipX = hover.x > 72;
   return (
     <div

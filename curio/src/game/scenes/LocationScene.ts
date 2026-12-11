@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import { ACTS, CASE, check, currentObjective, isLocked, useGame } from "../state/store";
 import { pickLead } from "../state/lead";
-import type { Location, Point } from "../case/types";
+import type { Exit, Hotspot, Location, NpcPlacement, Point } from "../case/types";
 import { setAmbience, sfx } from "../audio/sound";
 
 export const STAGE_W = 1376;
@@ -27,6 +27,25 @@ interface Actor {
 
 type Pending = (() => void) | null;
 
+/** Something the player can walk up to and use: a person, an object or a door. */
+interface Target {
+  id: string;
+  kind: "look" | "talk" | "go";
+  label: string;
+  /** Where the prompt floats (above a head, or at the top of an object or door). */
+  at: Point;
+  /** The spot on the floor the player has to be close to. */
+  near: Point;
+  /** How close counts, as a share of a person's height there. */
+  reach: number;
+  use: () => void;
+  /** For objects: "place:object", to show a tick once it's been looked at. */
+  spot?: string;
+}
+
+/** "The inn" becomes "Go to the inn"; "Back to the street" stays as it is. */
+const goLabel = (label: string) => (/^(Back|Upstairs|Downstairs|Into|Out)\b/.test(label) ? label : `Go to ${/^(The|A|An) /.test(label) ? lower(label) : label}`);
+
 export class LocationScene extends Phaser.Scene {
   private loc!: Location;
   private player!: Actor;
@@ -35,6 +54,10 @@ export class LocationScene extends Phaser.Scene {
   private target: Point | null = null;
   private pending: Pending = null;
   private keys!: Record<"left" | "right" | "up" | "down" | "a" | "d" | "w" | "s", Phaser.Input.Keyboard.Key>;
+  /** People, objects and doors in this place; the nearest one in reach shows a prompt. */
+  private npcTargets: Target[] = [];
+  private zoneTargets: Target[] = [];
+  private nearId = "";
   private glows: { img: Phaser.GameObjects.Image; base: number; flicker: number; seed: number }[] = [];
   private unsub: (() => void)[] = [];
   private stepToggle = false;
@@ -64,6 +87,9 @@ export class LocationScene extends Phaser.Scene {
     this.target = null;
     this.pending = null;
     this.leaving = false;
+    this.npcTargets = [];
+    this.zoneTargets = [];
+    this.nearId = "";
     this.leadObjs = [];
     this.leadIdle = 0;
     this.leadTried = false;
@@ -102,6 +128,7 @@ export class LocationScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsub.forEach((u) => u());
       this.unsub = [];
+      useGame.getState().setNear(null);
     });
   }
 
@@ -179,15 +206,16 @@ export class LocationScene extends Phaser.Scene {
       });
       a.sprite.on("pointerdown", (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
         e.stopPropagation();
-        if (isLocked(useGame.getState())) return;
-        sfx.select();
-        const side = this.player.pos.x < a.pos.x ? -1 : 1;
-        const stand = this.clampToWalk({ x: a.pos.x + side * this.heightAt(a.pos.y) * 0.42, y: a.pos.y + 6 });
-        this.walkTo(stand, () => {
-          this.face(this.player, a.pos.x);
-          this.face(a, this.player.pos.x);
-          useGame.getState().talk(n.id);
-        });
+        this.talkTo(a, n);
+      });
+      this.npcTargets.push({
+        id: `npc:${n.id}`,
+        kind: "talk",
+        label: `Talk to ${c.name}`,
+        at: { x: a.pos.x, y: a.pos.y - this.heightAt(a.pos.y) * 1.04 },
+        near: a.pos,
+        reach: 0.8,
+        use: () => this.talkTo(a, n),
       });
     }
 
@@ -214,6 +242,74 @@ export class LocationScene extends Phaser.Scene {
     });
   }
 
+  private talkTo(a: Actor, n: NpcPlacement) {
+    if (isLocked(useGame.getState())) return;
+    sfx.select();
+    const side = this.player.pos.x < a.pos.x ? -1 : 1;
+    const stand = this.clampToWalk({ x: a.pos.x + side * this.heightAt(a.pos.y) * 0.42, y: a.pos.y + 6 });
+    this.walkTo(stand, () => {
+      this.face(this.player, a.pos.x);
+      this.face(a, this.player.pos.x);
+      useGame.getState().talk(n.id);
+    });
+  }
+
+  private lookAt(h: Hotspot) {
+    if (isLocked(useGame.getState())) return;
+    sfx.select();
+    this.walkTo(this.clampToWalk(h.stand), () => {
+      this.face(this.player, h.rect.x + h.rect.w / 2);
+      useGame.getState().examine(this.loc.id, h.id);
+    });
+  }
+
+  private goThrough(ex: Exit) {
+    if (isLocked(useGame.getState()) || this.leaving) return;
+    sfx.select();
+    this.walkTo(this.clampToWalk(ex.stand), () => {
+      sfx.door();
+      this.leaving = true;
+      this.unhover();
+      this.cameras.main.fadeOut(320, 12, 10, 16);
+      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+        useGame.getState().travel(ex.to, ex.arrive);
+        this.scene.restart();
+      });
+    });
+  }
+
+  /** The nearest person, object or door within reach gets a prompt; E (or a tap on it) uses it. */
+  private updateNear() {
+    let best: Target | null = null;
+    let bestScore = 1;
+    if (!this.leaving) {
+      const p = this.player.pos;
+      const h = this.heightAt(p.y);
+      for (const t of [...this.npcTargets, ...this.zoneTargets]) {
+        const score = Phaser.Math.Distance.Between(p.x, p.y, t.near.x, t.near.y) / (h * t.reach);
+        if (score < bestScore) {
+          best = t;
+          bestScore = score;
+        }
+      }
+    }
+    const id = best?.id ?? "";
+    if (id === this.nearId) return;
+    this.nearId = id;
+    useGame.getState().setNear(
+      best
+        ? {
+            label: best.label,
+            kind: best.kind,
+            x: (Phaser.Math.Clamp(best.at.x, 90, STAGE_W - 90) / STAGE_W) * 100,
+            y: (Phaser.Math.Clamp(best.at.y, 150, STAGE_H - 60) / STAGE_H) * 100,
+            use: best.use,
+            spot: best.spot,
+          }
+        : null,
+    );
+  }
+
   /** A fingerprint of which hotspots and exits are showing, to rebuild only on change. */
   private visibleKey() {
     const st = useGame.getState();
@@ -224,6 +320,8 @@ export class LocationScene extends Phaser.Scene {
     if (this.visibleKey() === this.seen) return;
     this.zones.forEach((z) => z.destroy());
     this.zones = [];
+    this.zoneTargets = [];
+    this.nearId = "";
     this.buildHotspots();
   }
 
@@ -242,12 +340,17 @@ export class LocationScene extends Phaser.Scene {
       z.on("pointerout", () => this.unhover());
       z.on("pointerdown", (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
         e.stopPropagation();
-        if (isLocked(useGame.getState())) return;
-        sfx.select();
-        this.walkTo(this.clampToWalk(h.stand), () => {
-          this.face(this.player, h.rect.x + h.rect.w / 2);
-          useGame.getState().examine(this.loc.id, h.id);
-        });
+        this.lookAt(h);
+      });
+      this.zoneTargets.push({
+        id: `look:${h.id}`,
+        kind: "look",
+        label,
+        at: { x: h.rect.x + h.rect.w / 2, y: h.rect.y },
+        near: this.clampToWalk(h.stand),
+        reach: 0.55,
+        use: () => this.lookAt(h),
+        spot: `${this.loc.id}:${h.id}`,
       });
       if (special) this.ghostMarker(h.rect.x + h.rect.w / 2, h.rect.y + h.rect.h / 2, h.id === "reenact" ? 0x9fd0ff : 0xffcf8a);
     }
@@ -255,25 +358,23 @@ export class LocationScene extends Phaser.Scene {
       if (!check(ex.showWhen, st)) continue;
       const z = this.add.zone(ex.rect.x, ex.rect.y, ex.rect.w, ex.rect.h).setOrigin(0).setDepth(1);
       z.setInteractive({ useHandCursor: true });
-      const label = ex.label;
+      const label = goLabel(ex.label);
       this.zones.push(z);
       z.on("pointerover", (p: Phaser.Input.Pointer) => this.hover(label, p, "go"));
       z.on("pointermove", (p: Phaser.Input.Pointer) => this.hover(label, p, "go"));
       z.on("pointerout", () => this.unhover());
       z.on("pointerdown", (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
         e.stopPropagation();
-        if (isLocked(useGame.getState())) return;
-        sfx.select();
-        this.walkTo(this.clampToWalk(ex.stand), () => {
-          sfx.door();
-          this.leaving = true;
-          this.unhover();
-          this.cameras.main.fadeOut(320, 12, 10, 16);
-          this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-            useGame.getState().travel(ex.to, ex.arrive);
-            this.scene.restart();
-          });
-        });
+        this.goThrough(ex);
+      });
+      this.zoneTargets.push({
+        id: `go:${ex.id}`,
+        kind: "go",
+        label,
+        at: { x: ex.rect.x + ex.rect.w / 2, y: ex.rect.y },
+        near: this.clampToWalk(ex.stand),
+        reach: 0.6,
+        use: () => this.goThrough(ex),
       });
     }
   }
@@ -529,6 +630,11 @@ export class LocationScene extends Phaser.Scene {
       w: kb.addKey("W", false),
       s: kb.addKey("S", false),
     };
+    // E uses whatever the prompt is showing.
+    kb.addKey("E", false).on("down", () => {
+      if (isLocked(useGame.getState())) return;
+      useGame.getState().near?.use();
+    });
   }
 
   private walkTo(p: Point, then: Pending) {
@@ -618,6 +724,7 @@ export class LocationScene extends Phaser.Scene {
       }
     }
     this.animateWalk(p, moved, dt, scale, true);
+    if (!locked) this.updateNear();
 
     // Wren keeps a step behind and to the side.
     if (this.wren) {

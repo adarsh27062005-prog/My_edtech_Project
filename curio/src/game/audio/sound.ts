@@ -271,6 +271,11 @@ export const sfx = {
   page() {
     burst("highpass", 2500, 0.18, 0.04);
   },
+  /** A soft two-note chime: something new to follow up. */
+  lead() {
+    blip(587, 0.6, "sine", 0.035);
+    blip(880, 0.8, "sine", 0.03, 0.13);
+  },
   type() {
     burst("bandpass", 3200 + Math.random() * 600, 0.018, 0.012);
   },

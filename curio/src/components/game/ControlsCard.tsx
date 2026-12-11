@@ -1,0 +1,123 @@
+"use client";
+
+import { useEffect } from "react";
+import { markControlsSeen, useGame } from "@/game/state/store";
+import { Keycap, useHasKeyboard } from "@/components/chapter/Keycap";
+
+type Row = { what: string; keys: React.ReactNode; or?: string };
+
+const Or = ({ children }: { children: React.ReactNode }) => <span className="text-[0.95cqw] italic text-[#a99f8f]">{children}</span>;
+
+/**
+ * How to play, the way games show it before you start: every key on one card, with the
+ * mouse or touch alternative beside it. Opens once on its own; "Controls" or ? brings it back.
+ */
+export default function ControlsCard() {
+  const close = useGame((s) => s.closeModal);
+  const keyboard = useHasKeyboard();
+
+  const done = () => {
+    markControlsSeen();
+    close();
+  };
+
+  // Any key closes it (after a moment, so the key that ended the last line doesn't).
+  useEffect(() => {
+    const opened = performance.now();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || performance.now() - opened < 400) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      markControlsSeen();
+      close();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [close]);
+
+  const rows: Row[] = keyboard
+    ? [
+        {
+          what: "Walk",
+          keys: (
+            <>
+              <Keycap>W</Keycap>
+              <Keycap>A</Keycap>
+              <Keycap>S</Keycap>
+              <Keycap>D</Keycap>
+              <Or>or</Or>
+              <Keycap>↑</Keycap>
+              <Keycap>←</Keycap>
+              <Keycap>↓</Keycap>
+              <Keycap>→</Keycap>
+            </>
+          ),
+          or: "or click the ground",
+        },
+        { what: "Talk, look, or go through a door", keys: <Keycap>E</Keycap>, or: "when its name shows above it, or click it" },
+        {
+          what: "Next line",
+          keys: (
+            <>
+              <Keycap wide>Enter</Keycap>
+              <Keycap wide>Space</Keycap>
+            </>
+          ),
+          or: "or click",
+        },
+        { what: "Ask Wren for a hint", keys: <Keycap>H</Keycap>, or: "or click Wren" },
+        { what: "Casebook: every clue so far", keys: <Keycap>C</Keycap> },
+        { what: "Deduction board, once it opens", keys: <Keycap>B</Keycap> },
+        { what: "Close a window", keys: <Keycap wide>Esc</Keycap> },
+      ]
+    : [
+        { what: "Walk", keys: <Tap>Tap the ground</Tap> },
+        { what: "Talk, look, or go through a door", keys: <Tap>Tap it, or the name above it</Tap> },
+        { what: "Next line", keys: <Tap>Tap the words</Tap> },
+        { what: "Ask Wren for a hint", keys: <Tap>Tap Wren</Tap> },
+        { what: "Casebook: every clue so far", keys: <Tap>Casebook, at the top</Tap> },
+      ];
+
+  return (
+    <div className="fade absolute inset-0 z-40 flex items-center justify-center bg-[rgba(8,7,11,0.74)]" onClick={done}>
+      <div
+        className="rise w-[56cqw] rounded-[0.6cqw] bg-[rgba(20,17,24,0.96)] px-[3cqw] pb-[2.2cqw] pt-[2.4cqw] text-[#efe7da] shadow-[0_1.5cqw_4cqw_rgba(0,0,0,0.6)] ring-1 ring-lamp/30"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-label="How to play"
+      >
+        <h2 className="font-fell text-[2.6cqw] leading-none text-lamp-soft">How to play</h2>
+        <dl className="mt-[1.6cqw] grid grid-cols-[1fr_auto] items-center gap-x-[2cqw] gap-y-[0.95cqw] text-[1.2cqw]">
+          {rows.map((r) => (
+            <div key={r.what} className="contents">
+              <dt>{r.what}</dt>
+              <dd className="flex items-center justify-end gap-[0.35cqw]">
+                {r.keys}
+                {r.or && <Or>{r.or}</Or>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-[1.6cqw] border-t border-white/10 pt-[1.2cqw] text-[1.1cqw] leading-snug text-[#cfc6b6]">
+          Not sure where to go? Stand still for a moment and glowing footprints show the way to your next lead.
+        </p>
+        <div className="mt-[1.4cqw] flex items-center justify-between">
+          <span className="text-[0.95cqw] text-[#a99f8f]">
+            {keyboard ? "Open this again any time with ? or the Controls button." : "Open this again from the Controls button."}
+          </span>
+          <button
+            type="button"
+            onClick={done}
+            className="lamp-focus rounded-[0.35cqw] bg-lamp px-[1.6cqw] py-[0.6cqw] text-[1.2cqw] font-semibold text-[#21170c] hover:bg-lamp-soft"
+          >
+            {keyboard ? "Press any key to play" : "Start playing"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Tap({ children }: { children: React.ReactNode }) {
+  return <span className="text-[1.1cqw] text-lamp-soft">{children}</span>;
+}

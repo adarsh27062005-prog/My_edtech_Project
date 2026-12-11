@@ -10,6 +10,8 @@ import { renderPreview, setMood, stopMusic } from "@/game/audio/music";
 import TitleScreen from "./TitleScreen";
 import Hud from "./Hud";
 import HoverTag from "./HoverTag";
+import NearPrompt from "./NearPrompt";
+import Discoveries from "./Discoveries";
 import DialoguePanel from "./DialoguePanel";
 import EvidenceReveal from "./EvidenceReveal";
 import Casebook from "./Casebook";
@@ -22,6 +24,7 @@ import PlaceCard from "./PlaceCard";
 import ChoicePanel from "./ChoicePanel";
 import MatchPuzzle from "./MatchPuzzle";
 import TrailPrompt from "./TrailPrompt";
+import ControlsCard from "./ControlsCard";
 
 export default function Game() {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -68,6 +71,7 @@ export default function Game() {
       if (e.key === "c" || e.key === "C") s.openModal("casebook");
       if ((e.key === "b" || e.key === "B") && s.flags.includes("board-unlocked") && !s.flags.includes("board-solved")) s.openModal("board");
       if (e.key === "h" || e.key === "H") s.hint();
+      if (e.key === "?") s.openModal("controls");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -83,6 +87,8 @@ export default function Game() {
             <PlaceCard />
             <Hud />
             <HoverTag />
+            <NearPrompt />
+            <Discoveries />
             <DialoguePanel />
             <Toast />
             {modal === "casebook" && <Casebook />}
@@ -92,6 +98,7 @@ export default function Game() {
             {modal === "choice" && <ChoicePanel />}
             {modal === "match" && <MatchPuzzle />}
             {modal === "trail" && <TrailPrompt />}
+            {modal === "controls" && <ControlsCard />}
             {reveal && <EvidenceReveal key={reveal} id={reveal} />}
           </>
         )}

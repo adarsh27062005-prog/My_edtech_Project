@@ -9,7 +9,12 @@ import type { CaseFile, Cond, Effect, Line, Opening, Point, Topic } from "../cas
 import { pickLead, sayAction } from "./lead";
 
 type Screen = "title" | "play" | "act-done";
-type Modal = null | "casebook" | "board" | "reenact" | "confront" | "match" | "trail" | "choice";
+type Modal = null | "casebook" | "board" | "reenact" | "confront" | "match" | "trail" | "choice" | "controls";
+
+const CONTROLS_SEEN = "curio-controls-seen";
+/** Whether the player has seen how to play (it opens by itself once, when play first begins). */
+export const controlsSeen = () => typeof window === "undefined" || localStorage.getItem(CONTROLS_SEEN) === "1";
+export const markControlsSeen = () => localStorage.setItem(CONTROLS_SEEN, "1");
 
 /** The acts of the case, in order. */
 export const ACTS: Record<number, CaseFile> = { 1: case01, 2: case01act2, 3: case01act3 };
@@ -64,6 +69,8 @@ interface Live {
   /** The flashback choice on screen. */
   choice: string | null;
   hover: { label: string; kind: "look" | "talk" | "go" | "hint"; x: number; y: number } | null;
+  /** The person, object or door the player is standing close to, with what pressing E does. */
+  near: { label: string; kind: "look" | "talk" | "go"; x: number; y: number; use: () => void; spot?: string } | null;
   toast: { text: string; id: number } | null;
   /** Bumped to ask the scene to play the haunting replay. */
   replayTick: number;
@@ -96,6 +103,7 @@ interface Actions {
   finishTrail: () => void;
   hint: () => void;
   setHover: (h: Live["hover"]) => void;
+  setNear: (n: Live["near"]) => void;
   toastMsg: (text: string) => void;
   backToTitle: () => void;
 }
@@ -139,6 +147,31 @@ export function topicsFor(npc: string, s: Pick<Saved, "flags" | "evidence" | "he
   const conv = CASE.conversations[npc];
   if (!conv) return [];
   return conv.topics.filter((t) => check(t.when, s));
+}
+
+/** Whether looking at this thing now would show something new (a card, a puzzle, a step forward). */
+export function spotHasNews(locationId: string, hotspotId: string, s: Pick<Saved, "flags" | "evidence" | "heard">) {
+  const spot = CASE.locations[locationId]?.hotspots.find((h) => h.id === hotspotId);
+  if (!spot || !check(spot.showWhen, s)) return false;
+  const v = spot.variants.find((x) => check(x.when, s)) ?? spot.variants[spot.variants.length - 1];
+  return !!v.effects?.length;
+}
+
+/**
+ * Follow-ups open right now: questions not yet asked (text: who to ask), and things that would
+ * show something new (text: where). Keyed so a newly opened one can be announced.
+ */
+export function openings(s: Pick<Saved, "flags" | "evidence" | "heard">): { key: string; text: string }[] {
+  const out: { key: string; text: string }[] = [];
+  for (const npc of Object.keys(CASE.conversations)) {
+    const name = CASE.characters[npc]?.name ?? npc;
+    const who = /^(The|A|An) /.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name;
+    for (const t of topicsFor(npc, s)) if (!s.heard.includes(`${npc}:${t.id}`)) out.push({ key: `ask:${npc}:${t.id}`, text: who });
+  }
+  for (const loc of Object.values(CASE.locations))
+    for (const h of loc.hotspots)
+      if (spotHasNews(loc.id, h.id, s)) out.push({ key: `look:${loc.id}:${h.id}`, text: loc.called ?? loc.name.toLowerCase() });
+  return out;
 }
 
 export function canConfront(npc: string, s: Pick<Saved, "flags" | "evidence" | "heard">) {
@@ -201,6 +234,11 @@ export const useGame = create<GameState>()(
         const s = get();
         if (s.reveals.length || s.dialogue) return;
         if (!s.pending) {
+          // First time playing: how to play, once the opening lines are done.
+          if (s.screen === "play" && !s.modal && !controlsSeen()) {
+            set({ modal: "controls", hover: null });
+            return;
+          }
           // The last card for the board is in: a clear moment, not just a glowing button.
           if (s.boardCall && !s.modal && !s.flags.includes("board-solved")) {
             set({ boardCall: false });
@@ -223,6 +261,7 @@ export const useGame = create<GameState>()(
         pending: null,
         choice: null,
         hover: null,
+        near: null,
         toast: null,
         replayTick: 0,
         boardFresh: false,
@@ -333,7 +372,10 @@ export const useGame = create<GameState>()(
         },
 
         openModal: (m) => set({ modal: m, hover: null, ...(m === "board" ? { boardFresh: false } : {}) }),
-        closeModal: () => set({ modal: null }),
+        closeModal: () => {
+          set({ modal: null });
+          afterOverlays();
+        },
 
         wrong: () => set({ stats: { ...get().stats, wrong: get().stats.wrong + 1 } }),
 
@@ -405,6 +447,7 @@ export const useGame = create<GameState>()(
         },
 
         setHover: (hover) => set({ hover }),
+        setNear: (near) => set({ near }),
         toastMsg: (text) => {
           const id = ++toastId;
           set({ toast: { text, id } });
