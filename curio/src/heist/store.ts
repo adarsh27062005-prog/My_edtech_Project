@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { job01 } from "./jobs/job01";
 import type { Job } from "./types";
+import { useStoryLog } from "@/components/chapter/logStore";
 
 export const JOB: Job = job01;
 
@@ -28,17 +29,26 @@ interface Saved {
   scores: RoomScore[];
   /** Rooms finished, so the map can show the route so far. */
   cleared: number;
+  /** Notebook notes the player has already seen, so new ones can be marked. */
+  notesSeen: string[];
 }
 
 interface State extends Saved {
   /** Bumps when the guards sweep, so the UI can flash. */
   sweepTick: number;
+  /** The notebook is open (not saved). */
+  notebook: boolean;
+  setNotebook: (open: boolean) => void;
+  /** "Story so far" is open (not saved). */
+  log: boolean;
+  setLog: (open: boolean) => void;
   begin: () => void;
   enterRoom: () => void;
   next: () => void;
   wrong: () => boolean;
   hint: () => void;
   setBind: (b: Record<string, string>) => void;
+  markNotesSeen: (ids: string[]) => void;
   restart: () => void;
 }
 
@@ -50,6 +60,7 @@ const fresh = (): Saved => ({
   alarm: 0,
   scores: JOB.rooms.map(() => ({ wrong: 0, hints: 0, sweeps: 0 })),
   cleared: 0,
+  notesSeen: [],
 });
 
 const bump = (scores: RoomScore[], room: number, f: (s: RoomScore) => RoomScore) => scores.map((s, i) => (i === room ? f(s) : s));
@@ -59,6 +70,10 @@ export const useHeist = create<State>()(
     (set, get) => ({
       ...fresh(),
       sweepTick: 0,
+      notebook: false,
+      setNotebook: (notebook) => set({ notebook }),
+      log: false,
+      setLog: (log) => set({ log }),
       begin: () => {
         const s = get();
         set({ screen: s.cleared > 0 || s.beat > 0 ? "map" : "room" });
@@ -84,7 +99,16 @@ export const useHeist = create<State>()(
       },
       hint: () => set({ scores: bump(get().scores, get().room, (s) => ({ ...s, hints: s.hints + 1 })) }),
       setBind: (bind) => set({ bind }),
-      restart: () => set({ ...fresh(), screen: "room" }),
+      markNotesSeen: (ids) => {
+        const seen = new Set(get().notesSeen);
+        if (ids.every((i) => seen.has(i))) return;
+        ids.forEach((i) => seen.add(i));
+        set({ notesSeen: [...seen] });
+      },
+      restart: () => {
+        useStoryLog.getState().clear("heist");
+        set({ ...fresh(), screen: "room" });
+      },
     }),
     {
       name: `curio-heist-${JOB.id}`,
@@ -98,6 +122,7 @@ export const useHeist = create<State>()(
         alarm: s.alarm,
         scores: s.scores,
         cleared: s.cleared,
+        notesSeen: s.notesSeen ?? [],
       }),
     },
   ),

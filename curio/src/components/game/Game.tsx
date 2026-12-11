@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { TurnSideways } from "@/components/TurnSideways";
 import * as Phaser from "phaser";
 import { BootScene } from "@/game/scenes/BootScene";
@@ -26,11 +26,21 @@ import MatchPuzzle from "./MatchPuzzle";
 import TrailPrompt from "./TrailPrompt";
 import ControlsCard from "./ControlsCard";
 import StoryBook from "./StoryBook";
+import StoryLog from "@/components/chapter/StoryLog";
+import { logLine } from "@/components/chapter/logStore";
+import { CASE } from "@/game/state/store";
 
 export default function Game() {
   const hostRef = useRef<HTMLDivElement>(null);
   const screen = useGame((s) => s.screen);
   const modal = useGame((s) => s.modal);
+  const closeModal = useGame((s) => s.closeModal);
+  // Each new place gets a heading in the "Story so far" log.
+  const location = useGame((s) => s.location);
+  // A layout effect, so the heading lands in the log before the first line said there.
+  useLayoutEffect(() => {
+    if (screen === "play") logLine("footprints", { kind: "place", text: CASE.locations[location]?.name ?? location });
+  }, [screen, location]);
   const reveal = useGame((s) => s.reveals[0]);
   const gameRef = useRef<Phaser.Game | null>(null);
 
@@ -64,7 +74,7 @@ export default function Game() {
   // While the book is open the scene behind it stands still, so the page turns get the whole machine.
   useEffect(() => {
     const loop = gameRef.current?.loop;
-    if (!loop || modal !== "book") return;
+    if (!loop || (modal !== "book" && modal !== "log")) return;
     loop.sleep();
     return () => loop.wake();
   }, [modal]);
@@ -79,6 +89,8 @@ export default function Game() {
       const s = useGame.getState();
       if (s.screen !== "play" || e.repeat) return;
       if (e.key === "Escape" && (s.modal === "casebook" || s.modal === "board" || s.modal === "match" || s.modal === "book")) s.closeModal();
+      // L reads back the story, even in the middle of a conversation.
+      if ((e.key === "l" || e.key === "L") && !s.modal && !s.reveals.length) return s.openModal("log");
       if (s.dialogue || s.reveals.length || s.modal) return;
       if (e.key === "c" || e.key === "C") s.openModal("casebook");
       if ((e.key === "b" || e.key === "B") && s.flags.includes("board-unlocked") && !s.flags.includes("board-solved")) s.openModal("board");
@@ -113,6 +125,7 @@ export default function Game() {
             {modal === "trail" && <TrailPrompt />}
             {modal === "controls" && <ControlsCard />}
             {modal === "book" && <StoryBook />}
+            {modal === "log" && <StoryLog chapter="footprints" onClose={closeModal} />}
             {reveal && <EvidenceReveal key={reveal} id={reveal} />}
           </>
         )}

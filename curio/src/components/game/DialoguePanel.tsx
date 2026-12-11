@@ -5,6 +5,8 @@ import { canConfront, CASE, topicsFor, useGame } from "@/game/state/store";
 import { sfx } from "@/game/audio/sound";
 import { speak, stopVoice } from "@/game/audio/voice";
 import { Portrait, speakerName } from "./parts";
+import { EarlierLines } from "@/components/chapter/StoryLog";
+import { logLine } from "@/components/chapter/logStore";
 
 const CPS = 58; // characters per second
 
@@ -30,6 +32,12 @@ function LineView() {
     speak(line.who, line.text);
     return stopVoice;
   }, [line.who, line.text]);
+  // Every line goes into "Story so far", so it can be read again later.
+  useEffect(() => {
+    const who = speakerName(line.who) ?? "";
+    logLine("footprints", { kind: "line", who, color: line.who === "detective" ? "#c9d4e0" : CASE.characters[line.who]?.tint, text: line.text });
+  }, [line.who, line.text]);
+  const openLog = useGame((s) => s.openModal);
 
   useEffect(() => {
     if (reduce.current) {
@@ -99,6 +107,9 @@ function LineView() {
       </div>
       <span className={`absolute bottom-[3cqh] right-[2.6cqw] text-[1cqw] text-lamp transition-opacity ${done ? "opacity-90" : "opacity-0"}`}>
         Click to continue
+      </span>
+      <span className="absolute bottom-[6.2cqh] right-[2.2cqw] text-[#efe7da]">
+        <EarlierLines onOpen={() => openLog("log")} />
       </span>
     </div>
   );

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { markControlsSeen, useGame } from "@/game/state/store";
 import { Keycap, useHasKeyboard } from "@/components/chapter/Keycap";
 import { BookGlyph } from "./BookIcon";
+import { LogGlyph } from "@/components/chapter/StoryLog";
 
 type Row = { what: string; keys: React.ReactNode; or?: string };
 
@@ -69,6 +70,7 @@ export default function ControlsCard() {
         { what: "Ask Wren for a hint", keys: <Keycap>H</Keycap>, or: "or click Wren" },
         { what: "Casebook: every clue so far", keys: <Keycap>C</Keycap> },
         { what: "The book: the chapter's own words, up to where you are", keys: <BookKeys>J</BookKeys> },
+        { what: "Story so far: read back every line", keys: <LogKeys>L</LogKeys> },
         { what: "Deduction board, once it opens", keys: <Keycap>B</Keycap> },
         { what: "Close a window", keys: <Keycap wide>Esc</Keycap> },
       ]
@@ -79,6 +81,7 @@ export default function ControlsCard() {
         { what: "Ask Wren for a hint", keys: <Tap>Tap Wren</Tap> },
         { what: "Casebook: every clue so far", keys: <Tap>Casebook, at the top</Tap> },
         { what: "The book: the chapter's own words, up to where you are", keys: <BookKeys>Tap it, top right</BookKeys> },
+        { what: "Story so far: read back every line", keys: <LogKeys>Tap it, beside the book</LogKeys> },
       ];
 
   return (
@@ -131,6 +134,15 @@ function BookKeys({ children }: { children: React.ReactNode }) {
     <span className="flex items-center gap-[0.6cqw]">
       <BookGlyph className="h-[2.4cqw] w-auto drop-shadow-[0_0.15cqw_0.25cqw_rgba(0,0,0,0.5)]" />
       {children === "J" ? <Keycap>J</Keycap> : <Tap>{children}</Tap>}
+    </span>
+  );
+}
+
+function LogKeys({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="flex items-center gap-[0.6cqw]">
+      <LogGlyph className="h-[2.2cqw] w-[2.2cqw] drop-shadow-[0_0.15cqw_0.25cqw_rgba(0,0,0,0.5)]" />
+      {children === "L" ? <Keycap>L</Keycap> : <Tap>{children}</Tap>}
     </span>
   );
 }

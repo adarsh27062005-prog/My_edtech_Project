@@ -2,7 +2,7 @@
 
 import { TurnSideways } from "@/components/TurnSideways";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { setAmbience, sfx, unlockAudio } from "@/game/audio/sound";
 import { speak, stopVoice } from "@/game/audio/voice";
 import { playMusic, setMood, stopMusic } from "@/game/audio/music";
@@ -15,6 +15,10 @@ import type { Beat, IntelBeat, SayBeat } from "@/heist/types";
 import { AnswerBench, BlurBench, ChoiceBench, CrossBench, HallBench, PlotBench, RatioBench, VarsBench, WriteBench } from "./benches";
 import { SolveBench } from "./SolveBench";
 import { Btn, Face, PAINTED_BG } from "./ui";
+import { BookButton } from "@/components/game/BookIcon";
+import Notebook, { useNotes } from "./Notebook";
+import StoryLog, { EarlierLines, LogButton } from "@/components/chapter/StoryLog";
+import { logLine } from "@/components/chapter/logStore";
 
 const OUTDOOR = new Set(["heist-hideout", "heist-gate", "heist-getaway"]);
 
@@ -55,11 +59,37 @@ function TopBar() {
         <h1 className="font-rozha text-[1.9em] leading-none text-[var(--chalk)] drop-shadow">{room.name}</h1>
         <span className="text-[0.85em] text-[var(--chalk-dim)]">NCERT {room.teaches}</span>
       </div>
-      <div className="flex items-center gap-[2cqw]">
-        <AlarmMeter />
-        <AudioSwitches />
+      <div className="flex flex-col items-end gap-[0.9cqw]">
+        <div className="flex items-center gap-[2cqw]">
+          <AlarmMeter />
+          <AudioSwitches />
+        </div>
+        <div className="flex items-center gap-[0.6cqw]">
+          <LogButton onOpen={() => useHeist.getState().setLog(true)} />
+          <NotebookButton />
+        </div>
       </div>
     </header>
+  );
+}
+
+/** The notebook icon: the Brain's notes, which fill as the job teaches. */
+function NotebookButton({ tip = "below" }: { tip?: "below" | "above" }) {
+  const setNotebook = useHeist((s) => s.setNotebook);
+  const neverOpened = useHeist((s) => s.notesSeen.length === 0);
+  const { fresh } = useNotes();
+  return (
+    <span className="relative">
+      <BookButton glyph="notebook" name="Notebook" unit={["note", "notes"]} fresh={fresh.length} onOpen={() => setNotebook(true)} />
+      {/* Until it is first opened, say what the notebook is. */}
+      {neverOpened && fresh.length > 0 && (
+        <span
+          className={`rise pointer-events-none absolute right-0 w-[19cqw] rounded-[0.5cqw] bg-[var(--brass)] px-[1cqw] py-[0.6cqw] text-left text-[0.95cqw] leading-snug text-[var(--bp-deep)] shadow-[0_0.6cqw_1.6cqw_rgba(0,0,0,0.45)] ${tip === "below" ? "top-full mt-[0.9cqw]" : "bottom-full mb-[0.9cqw]"}`}
+        >
+          Your notebook. What Nani teaches gets written in here, sums and all. Open it any time: <b>J</b>
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -68,6 +98,7 @@ function Dialogue({ beat, onDone }: { beat: SayBeat; onDone: () => void }) {
   const line = beat.lines[i];
   const bind = useHeist((s) => s.bind);
   const text = fill(line.text, bind);
+  const c = line.who === "narration" ? null : JOB.characters[line.who];
   const advance = () => {
     sfx.select();
     if (i + 1 < beat.lines.length) setI(i + 1);
@@ -77,6 +108,10 @@ function Dialogue({ beat, onDone }: { beat: SayBeat; onDone: () => void }) {
     }
   };
   useEffect(() => speak(line.who, line.text), [line]);
+  // Every line goes into "Story so far", so it can be read again during the puzzles.
+  useEffect(() => {
+    logLine("heist", { kind: "line", who: c?.name ?? "", color: c?.color, text });
+  }, [c, text]);
   const advanceRef = useRef(advance);
   useEffect(() => {
     advanceRef.current = advance;
@@ -93,12 +128,14 @@ function Dialogue({ beat, onDone }: { beat: SayBeat; onDone: () => void }) {
     return () => window.removeEventListener("keydown", key);
   }, []);
 
-  const c = line.who === "narration" ? null : JOB.characters[line.who];
   return (
-    <button
-      type="button"
+    // A div, not a button, so the "Earlier lines" button can sit inside it. Enter and Space are
+    // handled once, by the window listener above.
+    <div
+      role="button"
+      tabIndex={-1}
       onClick={advance}
-      className="absolute inset-0 z-[5] flex cursor-pointer items-end justify-center pb-[3cqh] text-left"
+      className="absolute inset-0 z-[5] flex cursor-pointer items-end justify-center pb-[3cqh] text-left outline-none"
       aria-label="Continue"
     >
       <div className="flex w-[78cqw] items-start gap-[1.8cqw] rounded-[0.8cqw] border border-[var(--chalk-dim)]/25 bg-[var(--bp-deep)]/92 px-[2cqw] py-[1.6cqw] shadow-[0_1cqw_3cqw_rgba(0,0,0,0.6)]">
@@ -111,16 +148,20 @@ function Dialogue({ beat, onDone }: { beat: SayBeat; onDone: () => void }) {
           )}
           <p className={`text-[1.22em] leading-relaxed ${c ? "" : "italic text-[var(--chalk-dim)]"}`}>{text}</p>
         </div>
-        <span className="self-end text-[0.8em] text-[var(--chalk-dim)]">
-          {i + 1}/{beat.lines.length}
+        <span className="flex flex-col items-end gap-[0.4cqw] self-stretch justify-between text-[0.8em] text-[var(--chalk-dim)]">
+          <EarlierLines onOpen={() => useHeist.getState().setLog(true)} />
+          <span>
+            {i + 1}/{beat.lines.length}
+          </span>
         </span>
       </div>
-    </button>
+    </div>
   );
 }
 
 function Intel({ beat, onDone }: { beat: IntelBeat; onDone: () => void }) {
   useEffect(() => sfx.reveal(), []);
+  useEffect(() => logLine("heist", { kind: "note", title: beat.title, text: beat.text }), [beat]);
   const from = beat.from === "narration" ? null : JOB.characters[beat.from];
   return (
     <div className="absolute inset-0 z-[5] flex items-center justify-center">
@@ -193,6 +234,8 @@ function Room() {
   const r = JOB.rooms[room];
   const b = r.beats[beat];
   useEffect(() => setAmbience(OUTDOOR.has(r.place) ? "rain" : "hum"), [r.place]);
+  // A layout effect, so the room's heading lands in the log before its first line does.
+  useLayoutEffect(() => logLine("heist", { kind: "place", text: r.name }), [r.name]);
   return (
     <>
       <Backdrop place={r.place} dim={b.kind === "say" || b.kind === "intel" ? 0.35 : 0.65} />
@@ -326,6 +369,8 @@ function RouteMap() {
       <div className="flex items-center gap-[1.5cqw]">
         <Btn onClick={enterRoom}>Go in</Btn>
         <AudioSwitches framed />
+        <LogButton onOpen={() => useHeist.getState().setLog(true)} />
+        <NotebookButton tip="above" />
       </div>
     </div>
   );
@@ -377,6 +422,7 @@ function Debrief() {
         </dl>
         <div className="mt-auto flex items-center gap-[1.2cqw]">
           <Btn onClick={restart}>Play again</Btn>
+          <NotebookButton tip="above" />
           <Link
             href="/chapters"
             transitionTypes={["step-out"]}
@@ -412,9 +458,41 @@ export default function Heist() {
   const alarm = useHeist((s) => s.alarm);
   useEffect(() => setMood(screen === "room" && alarm >= 2 ? "tense" : "calm"), [screen, alarm]);
   useEffect(() => stopMusic, []);
+  // J opens the notebook (the notebook itself closes on J or Esc), except while typing an answer.
+  const notebook = useHeist((s) => s.notebook);
+  const setNotebook = useHeist((s) => s.setNotebook);
+  useEffect(() => {
+    if (screen === "title") return;
+    const key = (e: KeyboardEvent) => {
+      const j = e.key === "j" || e.key === "J";
+      const l = e.key === "l" || e.key === "L";
+      if (!j && !l) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      const s = useHeist.getState();
+      if (s.notebook || s.log) return;
+      e.preventDefault();
+      if (j) setNotebook(true);
+      else s.setLog(true);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [screen, setNotebook]);
+  const log = useHeist((s) => s.log);
+  useEffect(
+    () => () => {
+      setNotebook(false);
+      useHeist.getState().setLog(false);
+    },
+    [setNotebook],
+  );
   return (
     <>
-      <div className="stage heist">{screen === "title" ? <Title /> : screen === "map" ? <RouteMap /> : screen === "debrief" ? <Debrief /> : <Room />}</div>
+      <div className="stage heist">
+        {screen === "title" ? <Title /> : screen === "map" ? <RouteMap /> : screen === "debrief" ? <Debrief /> : <Room />}
+        {notebook && screen !== "title" && <Notebook onClose={() => setNotebook(false)} />}
+        {log && screen !== "title" && <StoryLog chapter="heist" onClose={() => useHeist.getState().setLog(false)} />}
+      </div>
       <TurnSideways />
     </>
   );

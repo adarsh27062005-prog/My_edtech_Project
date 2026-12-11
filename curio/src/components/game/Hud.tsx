@@ -5,6 +5,7 @@ import { CASE, currentObjective, isLocked, useGame } from "@/game/state/store";
 import { sfx } from "@/game/audio/sound";
 import { useBook } from "./useBook";
 import { BookButton } from "./BookIcon";
+import { LogButton } from "@/components/chapter/StoryLog";
 import { AudioSwitches, ToolButton as HudButton } from "@/components/chapter/controls";
 
 export default function Hud() {
@@ -68,7 +69,8 @@ export default function Hud() {
         <AudioSwitches />
         </div>
         {/* The chapter's book, under the sound switches. */}
-        <div className={`transition-opacity ${locked ? "invisible opacity-0" : "pointer-events-auto opacity-100"}`}>
+        <div className={`flex items-center gap-[0.6cqw] transition-opacity ${locked ? "invisible opacity-0" : "pointer-events-auto opacity-100"}`}>
+          <LogButton onOpen={() => state.openModal("log")} disabled={locked} />
           <BookButton fresh={book.fresh.length} onOpen={() => state.openModal("book")} disabled={locked} />
         </div>
       </div>

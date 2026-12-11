@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { useStoryLog } from "@/components/chapter/logStore";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { case01 } from "../case/case01";
 import { case01act2 } from "../case/case01-act2";
@@ -9,7 +10,7 @@ import type { CaseFile, Cond, Effect, Line, Opening, Point, Topic } from "../cas
 import { pickLead, sayAction } from "./lead";
 
 type Screen = "title" | "play" | "act-done";
-type Modal = null | "casebook" | "board" | "reenact" | "confront" | "match" | "trail" | "choice" | "controls" | "book";
+type Modal = null | "casebook" | "board" | "reenact" | "confront" | "match" | "trail" | "choice" | "controls" | "book" | "log";
 
 const CONTROLS_SEEN = "curio-controls-seen";
 /** Whether the player has seen how to play (it opens by itself once, when play first begins). */
@@ -275,6 +276,7 @@ export const useGame = create<GameState>()(
 
         begin: (fresh) => {
           if (fresh || get().startedAt === null) {
+            useStoryLog.getState().clear("footprints");
             switchAct(1);
             set({ ...freshSave(), startedAt: Date.now(), spawn: CASE.start.at, screen: "play", modal: null, reveals: [], boardFresh: false, boardCall: false, lastHint: null, pending: null });
             say(CASE.intro);

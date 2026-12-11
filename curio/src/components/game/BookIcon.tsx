@@ -34,11 +34,47 @@ export function BookGlyph({ className = "" }: { className?: string }) {
   );
 }
 
+/** A school exercise book in a brown-paper cover with a name label: the heist notebook. */
+export function NotebookGlyph({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 40 48" className={className} aria-hidden>
+      {/* Page block. */}
+      <path d="M7 4.5h29a1.5 1.5 0 0 1 1.5 1.5v37a1.5 1.5 0 0 1-1.5 1.5H7z" fill="#f6f2e6" />
+      <path d="M35.2 6.5v36M36.4 6.5v36" stroke="#cfc7b4" strokeWidth="0.5" />
+      {/* Brown paper cover, folded over at the spine. */}
+      <rect x="3" y="2" width="31" height="42" rx="1.4" fill="#a8774a" />
+      <rect x="3" y="2" width="31" height="42" rx="1.4" fill="none" stroke="#7d5431" strokeWidth="0.8" />
+      <path d="M7.5 2v42" stroke="#7d5431" strokeWidth="0.8" />
+      <path d="M12 9l6 30M22 5l5 34M29 12l2 18" stroke="#8f6239" strokeWidth="0.35" opacity="0.6" />
+      {/* Name label. */}
+      <rect x="11.5" y="13" width="18.5" height="12" rx="1" fill="#fbfaf4" stroke="#3a64a0" strokeWidth="0.6" />
+      <path d="M13.5 17.4h14.5M13.5 20.4h14.5M13.5 23.2h10" stroke="#9db8d9" strokeWidth="0.45" />
+      <path d="M14 16.8c1.6-1 2.6.6 4.2-.2s2.4.4 4-.1" stroke="#22407a" strokeWidth="0.75" fill="none" strokeLinecap="round" />
+      <path d="M14 19.9c2-.7 3.6.3 5.4-.3" stroke="#22407a" strokeWidth="0.75" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /**
  * The book button under the sound switches. It carries a badge while there are pages the
  * player hasn't read, and bobs once when new ones arrive.
  */
-export function BookButton({ fresh, onOpen, disabled }: { fresh: number; onOpen: () => void; disabled: boolean }) {
+export function BookButton({
+  fresh,
+  onOpen,
+  disabled = false,
+  name = "Book",
+  unit = ["paragraph", "paragraphs"],
+  glyph = "book",
+}: {
+  fresh: number;
+  onOpen: () => void;
+  disabled?: boolean;
+  name?: string;
+  unit?: [string, string];
+  glyph?: "book" | "notebook";
+}) {
+  const Glyph = glyph === "notebook" ? NotebookGlyph : BookGlyph;
   const last = useRef(fresh);
   const [bob, setBob] = useState(0);
   useEffect(() => {
@@ -52,14 +88,14 @@ export function BookButton({ fresh, onOpen, disabled }: { fresh: number; onOpen:
       data-book-icon
       onClick={onOpen}
       disabled={disabled}
-      aria-label={fresh ? `Book: ${fresh} new ${fresh === 1 ? "paragraph" : "paragraphs"} (J)` : "Book (J)"}
+      aria-label={fresh ? `${name}: ${fresh} new ${fresh === 1 ? unit[0] : unit[1]} (J)` : `${name} (J)`}
       className="lamp-focus group relative flex items-center gap-[0.6cqw] rounded-[0.4cqw] bg-[rgba(14,12,18,0.72)] py-[0.45cqw] pl-[0.55cqw] pr-[0.55cqw] shadow-[0_0.4cqw_1.4cqw_rgba(0,0,0,0.4)] backdrop-blur-[2px] transition-colors hover:bg-[rgba(40,34,44,0.9)]"
     >
       <span className="pointer-events-none absolute right-full top-1/2 mr-[0.6cqw] -translate-y-1/2 whitespace-nowrap rounded-[0.3cqw] bg-[rgba(14,12,18,0.85)] px-[0.7cqw] py-[0.35cqw] text-[0.95cqw] text-[#efe7da] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
-        Book <span className="ml-[0.3cqw] text-[#efe7da]/55">J</span>
+        {name} <span className="ml-[0.3cqw] text-[#efe7da]/55">J</span>
       </span>
       <span key={bob} className={`block ${bob ? "book-bob" : ""}`}>
-        <BookGlyph className="h-[3.3cqw] w-auto drop-shadow-[0_0.2cqw_0.3cqw_rgba(0,0,0,0.5)] transition-transform duration-200 group-hover:-translate-y-[0.15cqw] group-hover:-rotate-3" />
+        <Glyph className="h-[3.3cqw] w-auto drop-shadow-[0_0.2cqw_0.3cqw_rgba(0,0,0,0.5)] transition-transform duration-200 group-hover:-translate-y-[0.15cqw] group-hover:-rotate-3" />
       </span>
       {fresh > 0 && (
         <span className="pulse-lamp absolute -right-[0.55cqw] -top-[0.55cqw] flex h-[1.5cqw] min-w-[1.5cqw] items-center justify-center rounded-full bg-lamp px-[0.35cqw] text-[0.85cqw] font-semibold tabular-nums text-[#21170c] shadow-[0_0_0.6cqw_rgba(241,184,90,0.7)]">

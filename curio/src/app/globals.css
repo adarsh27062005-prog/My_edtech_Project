@@ -782,6 +782,8 @@ body {
   --tw: 26.4cqw; /* the text block on a page */
   --th: 63cqh;
   --gap: 4cqw; /* between pages in the hidden text strip; never seen */
+  --tx: 3.3cqw; /* where the text block sits on a page */
+  --ty: 8.5cqh;
   --paper-1: #f1e7cf;
   --paper-2: #e2d3b2;
   perspective: 240cqw;
@@ -815,6 +817,15 @@ body {
     linear-gradient(to left, rgba(120, 90, 50, 0.1) 0%, transparent 6%, transparent 82%, rgba(90, 62, 30, 0.16) 94%, rgba(60, 40, 18, 0.34) 100%),
     var(--grain, none);
   border-radius: 0.15cqw 0.5cqw 0.5cqw 0.15cqw;
+}
+.book-spine {
+  background: linear-gradient(to right, transparent, rgba(40, 24, 10, 0.28) 45%, rgba(30, 18, 8, 0.4) 50%, rgba(40, 24, 10, 0.28) 55%, transparent);
+}
+.book-ribbon {
+  background: linear-gradient(to right, #7c1f1a, #a3322a 50%, #7c1f1a);
+}
+.book-head {
+  color: rgba(43, 36, 32, 0.58);
 }
 /* The stacked page edges outside each page. */
 .book-edge-left,
@@ -934,4 +945,155 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .book-bob { animation: none; }
+}
+
+/* ---------- The heist notebook: a ruled school exercise book, written in blue ballpoint ---------- */
+.book.notebook {
+  --lh: 2.3cqw; /* one ruled line */
+  --th: calc(var(--lh) * 15);
+  --tx: 4.2cqw;
+  --ty: 5.2cqw;
+  --tw: 26cqw;
+  --rule: #a9c1de;
+  --margin-red: #d8695f;
+}
+.notebook .book-cover {
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.06), transparent 40%),
+    radial-gradient(120% 90% at 40% 30%, #b58457 0%, #9a6a3f 70%, #835833 100%);
+  box-shadow:
+    0 2.4cqw 5cqw rgba(0, 0, 0, 0.6),
+    inset 0 0 0 0.15cqw rgba(90, 58, 30, 0.6),
+    inset 0 0 2cqw rgba(60, 36, 16, 0.4);
+}
+.nb-cover {
+  background:
+    repeating-linear-gradient(103deg, transparent 0 0.9cqw, rgba(110, 72, 38, 0.12) 0.9cqw 1cqw),
+    radial-gradient(120% 90% at 40% 30%, #b58457 0%, #9a6a3f 70%, #835833 100%);
+  box-shadow: inset 0.5cqw 0 0.8cqw rgba(60, 36, 16, 0.45);
+}
+.nb-label {
+  background: #fbfaf3;
+  box-shadow:
+    0 0.25cqw 0.6cqw rgba(50, 30, 10, 0.35),
+    inset 0 0 0 0.12cqw #3a64a0,
+    inset 0 0 0 0.35cqw #fbfaf3,
+    inset 0 0 0 0.45cqw #3a64a0;
+}
+.nb-printed {
+  font-family: var(--font-hind), sans-serif;
+  letter-spacing: 0.08em;
+  color: #3a64a0;
+}
+.nb-ink {
+  font-family: var(--font-kalam), cursive;
+  color: #22407a;
+}
+.notebook .book-paper {
+  --paper-1: #f8f5ec;
+  color: #22407a;
+}
+.notebook .book-left,
+.notebook .book-right {
+  background-color: #f8f5ec;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+  background-size: 100% 100%, 100% 100%, 100% calc(var(--lh) * 15), auto;
+  background-position: 0 0, 0 0, 0 calc(var(--ty) + 0.35cqw), 0 0;
+}
+.notebook .book-left {
+  background-image:
+    linear-gradient(to right, rgba(120, 100, 70, 0.06) 0%, transparent 6%, transparent 84%, rgba(90, 72, 40, 0.14) 95%, rgba(60, 46, 22, 0.3) 100%),
+    linear-gradient(to right, transparent calc(var(--tx) - 1.15cqw), var(--margin-red) calc(var(--tx) - 1.15cqw) calc(var(--tx) - 1cqw), transparent calc(var(--tx) - 1cqw)),
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--lh) - 0.09cqw), var(--rule) calc(var(--lh) - 0.09cqw) var(--lh)),
+    var(--grain);
+}
+.notebook .book-right {
+  background-image:
+    linear-gradient(to left, rgba(120, 100, 70, 0.06) 0%, transparent 6%, transparent 84%, rgba(90, 72, 40, 0.14) 95%, rgba(60, 46, 22, 0.3) 100%),
+    linear-gradient(to right, transparent calc(var(--tx) - 1.15cqw), var(--margin-red) calc(var(--tx) - 1.15cqw) calc(var(--tx) - 1cqw), transparent calc(var(--tx) - 1cqw)),
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--lh) - 0.09cqw), var(--rule) calc(var(--lh) - 0.09cqw) var(--lh)),
+    var(--grain);
+}
+.notebook .book-edge-left,
+.notebook .book-edge-right {
+  background: repeating-linear-gradient(to right, #f4f0e4 0 0.12cqw, #d6cfbd 0.12cqw 0.2cqw);
+}
+.notebook .book-ribbon {
+  display: none;
+}
+.notebook .book-head {
+  font-family: var(--font-hind), sans-serif;
+  font-style: normal;
+  font-size: 0.8cqw;
+  letter-spacing: 0.04em;
+  color: rgba(58, 100, 160, 0.7);
+}
+.notebook .book-head-top {
+  top: 1.7cqw;
+}
+.notebook .book-folio {
+  bottom: 1.5cqw;
+}
+.nb-text {
+  hyphens: manual;
+  font-family: var(--font-kalam), cursive;
+  font-size: 1.3cqw;
+  line-height: var(--lh);
+  font-weight: 400;
+}
+.nb-text p,
+.nb-text h3 {
+  margin: 0;
+}
+.nb-title {
+  font-size: 2cqw;
+  font-weight: 700;
+  color: #1b2440;
+}
+.nb-h {
+  font-size: 1.6cqw;
+  font-weight: 700;
+  color: #1b2440;
+  text-decoration: underline;
+  text-decoration-thickness: 0.1cqw;
+  text-underline-offset: 0.35cqw;
+}
+.nb-ref {
+  font-size: 0.95cqw;
+  font-weight: 400;
+  color: #6b6860;
+  text-decoration: none;
+}
+.nb-sub {
+  font-weight: 700;
+  color: #1b2440;
+}
+.nb-eq {
+  padding-left: 2cqw;
+  font-weight: 700;
+}
+.nb-steps {
+  padding-left: 1cqw;
+}
+.nb-box {
+  margin: 0 0.3cqw;
+  padding: 0 0.6cqw;
+  color: #b23a2e;
+  box-shadow: 0 0 0 0.12cqw #c0473a;
+  border-radius: 0.2cqw;
+}
+.nb-red {
+  color: #b23a2e;
+}
+.nb-pencil {
+  color: #6b6860;
+}
+.nb-axis {
+  font: 400 9px var(--font-kalam), cursive;
+  fill: #5d5a55;
+}
+/* New since the last look: run over with a yellow highlighter. */
+.nb-new {
+  background: rgba(255, 228, 92, 0.34);
+  border-radius: 0.3cqw;
 }
