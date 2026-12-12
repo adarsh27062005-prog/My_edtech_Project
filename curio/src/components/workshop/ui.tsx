@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { focusSoon } from "@/components/chapter/MenuKeys";
 import { sfx } from "@/game/audio/sound";
+import { speak } from "@/game/audio/voice";
 import { checkField, parseNumber } from "@/workshop/check";
 import { JOB, useWorkshop } from "@/workshop/store";
 import type { Help, Question, Speaker } from "@/workshop/types";
@@ -46,18 +47,36 @@ export function Btn({
   );
 }
 
-/** A lettered medallion, until the paintings are made. */
+/** Each full-length painting: its size, and where the face is in it (as a share of each side). */
+const FACES: Record<Exclude<Speaker, "narration">, { w: number; h: number; x: number; y: number }> = {
+  bua: { w: 397, h: 900, x: 0.54, y: 0.085 },
+  pinky: { w: 308, h: 900, x: 0.5, y: 0.095 },
+  babu: { w: 356, h: 900, x: 0.5, y: 0.08 },
+  chachi: { w: 499, h: 900, x: 0.52, y: 0.085 },
+  halwai: { w: 517, h: 900, x: 0.48, y: 0.09 },
+};
+
+/** A round portrait, cut from the character's painting. */
 export function Face({ who, size = 6 }: { who: Speaker; size?: number }) {
   if (who === "narration") return null;
   const c = JOB.characters[who];
+  const f = FACES[who];
+  const tall = size * 5.2;
+  const wide = (tall * f.w) / f.h;
   return (
     <div
-      className="font-rozha flex shrink-0 items-center justify-center rounded-full border-[0.25cqw] bg-[var(--night)]"
-      style={{ width: `${size}cqw`, height: `${size}cqw`, borderColor: c.color, color: c.color, fontSize: `${size * 0.46}cqw` }}
+      role="img"
       aria-label={c.name}
-    >
-      {c.name[0]}
-    </div>
+      className="shrink-0 rounded-full border-[0.2cqw] bg-[var(--night)] bg-no-repeat"
+      style={{
+        width: `${size}cqw`,
+        height: `${size}cqw`,
+        borderColor: c.color,
+        backgroundImage: `url(/game/ch/${who}.webp)`,
+        backgroundSize: `${wide}cqw ${tall}cqw`,
+        backgroundPosition: `${size / 2 - 0.2 - wide * f.x}cqw ${size / 2 - tall * f.y}cqw`,
+      }}
+    />
   );
 }
 
@@ -71,7 +90,11 @@ export interface Say {
 export function useSay() {
   const [say, setSay] = useState<Say | null>(null);
   const [solved, setSolved] = useState(false);
-  const tell = (tone: Say["tone"], text: string) => setSay((old) => ({ tone, text, n: (old?.n ?? 0) + 1 }));
+  const tell = (tone: Say["tone"], text: string) => {
+    setSay((old) => ({ tone, text, n: (old?.n ?? 0) + 1 }));
+    // Spoken if it has been recorded; silent, and cutting off the line before it, if not.
+    speak("bua", text.replace(/^(Not what you expected!|You called it\.) /, ""));
+  };
   const miss = useWorkshop((s) => s.miss);
   return {
     say,
@@ -127,6 +150,7 @@ function HintBox({ hints, show }: Help) {
   const ask = () => {
     sfx.select();
     hint();
+    if (hints[shown]) speak("bua", hints[shown]);
     setShown(shown + 1);
     if (shown + 1 === 3) setOpen(true);
   };
@@ -173,7 +197,7 @@ function HintBox({ hints, show }: Help) {
 }
 
 /** The table every puzzle sits on: the job at the top, Bua's reply and the help at the foot. */
-export function Table({ prompt, remember, children, judge, help, onDone }: { prompt: string; remember?: string; children: ReactNode; judge: Judge; help: Help; onDone: () => void }) {
+export function Table({ prompt, remember, children, judge, help, onDone }: { prompt: string; remember?: string; children: ReactNode; judge: Judge; help?: Help; onDone: () => void }) {
   const { say, solved } = judge;
   const color = say?.tone === "good" ? "var(--leaf)" : say?.tone === "bad" ? "#ff9d8f" : "#ffd18a";
   return (
@@ -203,8 +227,12 @@ export function Table({ prompt, remember, children, judge, help, onDone }: { pro
             <Btn primary onClick={onDone} className="shrink-0">
               Continue
             </Btn>
-          ) : (
+          ) : help ? (
             <HintBox hints={help.hints} show={help.show} />
+          ) : (
+            <Btn tone="ghost" onClick={onDone} className="shrink-0">
+              Back to the fair
+            </Btn>
           )}
         </div>
       </section>

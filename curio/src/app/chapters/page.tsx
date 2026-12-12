@@ -25,7 +25,7 @@ export default function ChaptersPage() {
             <p className="mt-3 max-w-2xl text-[1.08rem] leading-relaxed text-[#b9b2a6]">
               Pick one and play. Each follows its textbook page by page, and the page numbers are there so you can check.
             </p>
-            <ul className="mt-12 grid gap-10 md:grid-cols-2 md:gap-8">
+            <ul className="mt-12 grid gap-10 md:grid-cols-2 md:gap-8 xl:grid-cols-3">
               {CHAPTERS.map((c) => (
                 <li key={c.id} className="flex flex-col">
                   <article className="flex flex-1 flex-col overflow-hidden rounded-md bg-[#16223a] ring-1 ring-white/[0.06]">
@@ -37,7 +37,7 @@ export default function ChaptersPage() {
                       <p className="text-sm text-[#a99f90]">
                         {c.subject}, {c.book}
                       </p>
-                      <h2 className={`mt-2 text-[2rem] leading-tight text-[#f6efe1] ${c.id === "heist" ? "font-rozha" : "font-fell"}`}>{c.title}</h2>
+                      <h2 className={`mt-2 text-[2rem] leading-tight text-[#f6efe1] ${c.id === "footprints" ? "font-fell" : "font-rozha"}`}>{c.title}</h2>
                       <p className="mt-1 text-[#e3a048]">{c.kind}</p>
                       <p className="mt-4 leading-[1.7] text-[#d3cbbd]">{c.play}</p>
                       <div className="mt-auto flex flex-wrap items-center justify-between gap-4 pt-7">
@@ -56,13 +56,6 @@ export default function ChaptersPage() {
                 </li>
               ))}
             </ul>
-            {/* The third chapter, while it's being built. It gets a card of its own when it is finished. */}
-            <p className="mt-12 text-[#b9b2a6]">
-              In the workshop: <span className="text-[#f6efe1]">Light Up the Mela</span>, Science, Chapter 11: Electricity. Two stalls are ready.{" "}
-              <Link href="/mela" transitionTypes={["step-in"]} className="text-[#e3a048] underline decoration-dotted underline-offset-4 hover:text-[#f3c98a]">
-                Try them
-              </Link>
-            </p>
           </div>
         </main>
       </div>

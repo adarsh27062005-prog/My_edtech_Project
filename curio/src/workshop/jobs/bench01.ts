@@ -1,17 +1,15 @@
 /** Light Up the Mela. NCERT Class 10 Science, Chapter 11: Electricity. Facts: docs/bench-01-electricity.md. */
 import type { Board, Part } from "../circuit";
 import type { Job } from "../types";
+import { bangles } from "./bangles";
+import { food } from "./food";
+import { gate } from "./gate";
+import { jalebi } from "./jalebi";
+import { mainbox, wheel } from "./mainbox";
+import { ammeter, battery, cell, key, smallLamp, strip, voltmeter, wire } from "./parts";
 
-const wire = (fixed = true): Part => ({ kind: "wire", name: fixed ? "wire" : "brass strip", fixed });
-const cell = (flip = false, fixed = false): Part => ({ kind: "cell", name: "cell", volts: 1.5, flip, fixed });
-const key = (): Part => ({ kind: "key", name: "key", fixed: true });
 const torchLamp = (): Part => ({ kind: "bulb", name: "lamp", tag: "lamp", ohms: 10, amps: 0.3, fixed: true });
 const dimmer = (): Part => ({ kind: "resistor", name: "dimmer wire", tag: "dimmer", ohms: 5, fixed: true });
-const ammeter = (fixed = false): Part => ({ kind: "ammeter", name: "ammeter", fixed });
-const voltmeter = (fixed = false): Part => ({ kind: "voltmeter", name: "voltmeter", fixed });
-const strip = (): Part => wire(false);
-/** A lamp for one cell, used in the lessons. */
-const smallLamp = (): Part => ({ kind: "bulb", name: "lamp", tag: "lamp", ohms: 5, amps: 0.3, fixed: true });
 
 /** The torch, opened up: one cell is in backwards and a strip has snapped off. */
 const torch: Board = {
@@ -35,6 +33,19 @@ const lantern: Board = {
   "v:1:0": wire(),
   "v:1:1": wire(),
 };
+
+/** A resistor with one meter in its path and one across it, right or wrong. */
+const meterDiagram = (inPath: "ammeter" | "voltmeter", across: "ammeter" | "voltmeter"): Board => ({
+  "h:1:0": { kind: across, name: across },
+  "v:1:0": wire(),
+  "v:2:0": wire(),
+  "h:0:1": { kind: inPath, name: inPath },
+  "h:1:1": dimmer(),
+  "v:0:1": wire(),
+  "v:2:1": wire(),
+  "h:0:2": key(true),
+  "h:1:2": battery(6),
+});
 
 /** Bua's test bench: n cells along the bottom, the dimmer wire with both meters on it. */
 export const ohmBoard = (cells: number): Board => ({
@@ -60,6 +71,8 @@ export const bench01: Job = {
     bua: { name: "Bijli Bua", color: "#f2b04a" },
     pinky: { name: "Pinky", color: "#f58bb0" },
     babu: { name: "Generator Babu", color: "#8fc7d8" },
+    chachi: { name: "Bangle Chachi", color: "#b9d68c" },
+    halwai: { name: "Halwai Motilal", color: "#f0a27c" },
   },
   stalls: [
     {
@@ -298,16 +311,19 @@ export const bench01: Job = {
           title: "Lesson: counting charge",
           steps: [
             { say: "We count charge in coulombs, C. Current says how many coulombs go past each second. It's measured in amperes, A.", write: "1 A means 1 C every second" },
+            { say: "How much is a coulomb? One electron carries almost nothing: 1.6 × 10⁻¹⁹ C. It takes about six million million million of them to make one coulomb.", write: "1 C is about 6 × 10¹⁸ electrons" },
             { say: "Say a big lamp takes 2 A. In one second, 2 coulombs go through it.", write: "in 1 s: 2 C" },
             { say: "In 3 seconds, three times as many.", write: "in 3 s: 2 × 3 = 6 C" },
             { say: "So you multiply the current by the time. We write Q for charge, I for current, t for time.", write: "Q = I × t" },
             { say: "One trap. An ampere counts each second, so minutes must become seconds first.", write: "2 minutes = 2 × 60 = 120 s" },
+            { say: "And small currents have small names. A thousandth of an ampere is a milliampere. A millionth is a microampere.", write: "1 mA = 10⁻³ A, and 1 µA = 10⁻⁶ A" },
           ],
           rule: "Charge = current × time. Q = I × t, with the time in seconds. (Your textbook writes it I = Q/t.)",
         },
         {
           kind: "number",
           id: "charge",
+          done: "180 coulombs. That's about a thousand million million million electrons, for one small lamp.",
           remember: "Q = I × t, with the time in seconds.",
           board: lantern,
           size: { cols: 2, rows: 3 },
@@ -357,6 +373,7 @@ export const bench01: Job = {
         {
           kind: "number",
           id: "work",
+          done: "540 joules. That's what two small cells give up, so that Pinky can see for ten minutes.",
           remember: "W = V × Q. 3 V means 3 joules for each coulomb.",
           board: lantern,
           size: { cols: 2, rows: 3 },
@@ -479,6 +496,7 @@ export const bench01: Job = {
           title: "Lesson: measuring resistance",
           steps: [
             { say: "Every wire holds charge back a little. That's its resistance, R. We count it in ohms, and the sign for ohms is Ω." },
+            { say: "Why does it hold back? The electrons have to squeeze past the atoms of the metal, and the atoms pull at them. Copper lets them by easily: a good conductor. Rubber hardly lets any through: an insulator. A part made to have some resistance is called a resistor." },
             { say: "To find it, push with some volts, see how many amperes get through, and divide. Volts on top.", write: "R = V ÷ I" },
             { say: "Take some other wire. 2 volts push 0.5 ampere through it. How many halves are there in 2? Four. So it's a 4 ohm wire.", write: "R = 2 ÷ 0.5 = 4 Ω" },
             { say: "Turn the same rule round and it tells you the current.", write: "I = V ÷ R" },
@@ -573,7 +591,7 @@ export const bench01: Job = {
             "v:0:0": ammeter(true),
             "v:2:0": wire(),
             "h:0:1": { ...key(), closed: true },
-            "h:1:1": { kind: "cell", name: "3 V battery", volts: 3, fixed: true },
+            "h:1:1": battery(3),
           },
           steps: [
             { say: "This is a rheostat: a resistance you can change. It's at 20 Ω now, and the lamp is very dim.", point: ["h:0:0"] },
@@ -595,7 +613,7 @@ export const bench01: Job = {
           size: { cols: 4, rows: 3 },
           board: {
             "h:0:2": key(),
-            "h:1:2": { kind: "cell", name: "6 V battery", volts: 6, fixed: true },
+            "h:1:2": battery(6),
             "h:2:2": wire(),
             "v:0:1": wire(),
             "v:3:1": wire(),
@@ -653,29 +671,78 @@ export const bench01: Job = {
         {
           kind: "say",
           lines: [
+            { who: "pinky", text: "Ammeter, voltmeter, rheostat... how do you draw all those? You only showed us four symbols." },
+            { who: "bua", text: "Sharp girl. Here are the rest. After this, you can read any circuit in your book." },
+          ],
+        },
+        {
+          kind: "lesson",
+          id: "l-symbols-2",
+          title: "Lesson: the rest of the symbols",
+          steps: [
+            { say: "Several cells in a row make a battery. So you draw the cell's two lines again and again.", symbol: battery(6) },
+            { say: "A resistor is a zigzag. It looks like hard work, and it is.", symbol: dimmer() },
+            { say: "A rheostat is the same zigzag with an arrow across it. The arrow means you can change it.", symbol: { kind: "rheostat", name: "rheostat", ohms: 8, max: 20 } },
+            { say: "An ammeter is a circle with an A in it.", symbol: ammeter() },
+            { say: "And a voltmeter is a circle with a V.", symbol: voltmeter() },
+            { say: "Where wires are joined together, put a dot.", symbol: "joint" },
+            { say: "Where one wire only passes over another, and they don't touch, draw a little bridge.", symbol: "cross" },
+          ],
+          rule: "Zigzag: resistor. Zigzag and arrow: rheostat. A in a circle: ammeter. V in a circle: voltmeter. Dot: joined. Bridge: not joined.",
+        },
+        {
+          kind: "choice",
+          id: "meter-diagram",
+          prompt: "Which diagram would measure the resistor correctly: its current, and the voltage across it?",
+          remember: "ammeter in the path, in series. Voltmeter across the two ends, in parallel.",
+          options: [
+            {
+              diagram: meterDiagram("voltmeter", "ammeter"),
+              reply: "Here they've changed places. The voltmeter stands in the path and lets almost nothing through, and the ammeter lies across the resistor like a plain wire.",
+            },
+            {
+              diagram: meterDiagram("ammeter", "ammeter"),
+              reply: "Both circles say A. The one lying across the resistor is almost a plain wire, so it makes a shortcut. Something else belongs there.",
+            },
+            {
+              diagram: meterDiagram("ammeter", "voltmeter"),
+              right: true,
+              reply: "Yes. The A stands in the one path that goes through the resistor. The V sits on a side road, joined to its two ends.",
+            },
+          ],
+          hints: ["Find the zigzag. Which circle is in the same line, and which is across it?", "The A must be in line with the zigzag. The V must be on the branch above it."],
+          show: ["The zigzag is the resistor.", "The ammeter counts its current, so the A has to stand in the same path.", "The voltmeter compares its two ends, so the V has to be on a branch across it.", "Only one diagram has both."],
+        },
+        {
+          kind: "say",
+          lines: [
             { who: "narration", text: "The lamp comes up slowly, gold on the painted curtain. The puppets turn round. Forty children forget they were ever in the dark." },
             { who: "babu", text: "Beginner's luck. Wait until you reach the fairy lights." },
             { who: "pinky", text: "Two stalls! And the rest?" },
-            { who: "bua", text: "Most of them hang on one line. Find the right five faults and the others will follow. Come. What do we say first?" },
+            { who: "bua", text: "Most of the others hang on five bad faults. Mend those five, and the rest will follow. Come. What do we say first?" },
           ],
         },
       ],
     },
+    bangles,
+    gate,
+    food,
+    jalebi,
+    mainbox,
+    wheel,
   ],
   learned: [
     { text: "Current flows only round a closed path. Break it anywhere and everything stops.", ref: "11.1" },
-    { text: "Current is charge per second, I = Q/t. 0.3 A for 10 minutes is 180 C.", ref: "11.1" },
-    { text: "A cell gives energy to each coulomb, V = W/Q. 3 V is 3 joules each.", ref: "11.2" },
-    { text: "An ammeter goes in series, a voltmeter goes in parallel.", ref: "11.1, 11.2" },
-    { text: "You can read a circuit diagram, and the long line of a cell is its + end.", ref: "11.3" },
-    { text: "For a metallic wire at a steady temperature, V = IR, and the V–I graph is a straight line through zero.", ref: "11.4" },
-    { text: "A rheostat changes the current without changing the cells.", ref: "11.4" },
-  ],
-  soon: [
-    { id: "bangles", name: "The bangle stall" },
-    { id: "gate", name: "The fairy-light gate" },
-    { id: "food", name: "The food lane" },
-    { id: "jalebi", name: "The jalebi stove" },
-    { id: "mainbox", name: "The main box" },
+    { text: "Current is charge per second: I = Q/t. 0.3 A for 10 minutes is 180 C.", ref: "11.1" },
+    { text: "A cell gives energy to each coulomb: V = W/Q. 3 V is 3 joules each.", ref: "11.2" },
+    { text: "An ammeter goes in series, a voltmeter goes in parallel, and you can read both in a circuit diagram.", ref: "11.1 to 11.3" },
+    { text: "Ohm's law: for a metallic wire at a steady temperature, V = IR. The V–I graph is a straight line through zero.", ref: "11.4" },
+    { text: "A longer wire has more resistance and a thicker one has less: R = ρl/A. ρ depends on the material.", ref: "11.5" },
+    { text: "Copper and aluminium for lines, alloys for heaters, tungsten for filaments.", ref: "11.5" },
+    { text: "Series: the same current everywhere, the volts are shared, Rs = R₁ + R₂ + R₃. One break stops everything.", ref: "11.6.1" },
+    { text: "Parallel: full volts on every branch, the currents add up, 1/Rp = 1/R₁ + 1/R₂ + 1/R₃.", ref: "11.6.2" },
+    { text: "Joule's law: H = I²Rt. Double the current makes four times the heat.", ref: "11.7" },
+    { text: "A fuse stands in series and melts when the current passes its rating. 7 A needs a 10 A fuse.", ref: "11.7.1" },
+    { text: "Power: P = VI = I²R = V²/R. Units are kilowatts × hours, and 1 kW h = 3.6 × 10⁶ J.", ref: "11.8" },
   ],
 };

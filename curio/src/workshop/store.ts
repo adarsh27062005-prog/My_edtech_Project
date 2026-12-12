@@ -11,7 +11,7 @@ export const JOB: Job = bench01;
 /** Spare parts in Bua's tin. Burning something costs one. */
 export const TIN = 10;
 
-type Screen = "title" | "map" | "stall" | "end";
+type Screen = "title" | "map" | "stall" | "bench" | "end";
 
 interface Saved {
   screen: Screen;
@@ -26,9 +26,17 @@ interface Saved {
   /** Predictions made before the key went in, and how many came true. */
   calls: number;
   called: number;
+  /** Notebook notes already looked at. */
+  notesSeen: string[];
 }
 
 interface State extends Saved {
+  /** The notebook is open (not saved). */
+  notebook: boolean;
+  setNotebook: (open: boolean) => void;
+  markNotesSeen: (ids: string[]) => void;
+  /** Bua's own bench, for trying things out, and back to the fair. */
+  tinker: (open: boolean) => void;
   /** "Story so far" is open (not saved). */
   log: boolean;
   setLog: (open: boolean) => void;
@@ -42,7 +50,7 @@ interface State extends Saved {
   restart: () => void;
 }
 
-const fresh = (): Saved => ({ screen: "title", stall: 0, beat: 0, lit: 0, burnt: 0, wrong: 0, hints: 0, calls: 0, called: 0 });
+const fresh = (): Saved => ({ screen: "title", stall: 0, beat: 0, lit: 0, burnt: 0, wrong: 0, hints: 0, calls: 0, called: 0, notesSeen: [] });
 
 export const useWorkshop = create<State>()(
   persist(
@@ -50,6 +58,15 @@ export const useWorkshop = create<State>()(
       ...fresh(),
       log: false,
       setLog: (log) => set({ log }),
+      notebook: false,
+      setNotebook: (notebook) => set({ notebook }),
+      markNotesSeen: (ids) => {
+        const seen = new Set(get().notesSeen);
+        if (ids.every((id) => seen.has(id))) return;
+        ids.forEach((id) => seen.add(id));
+        set({ notesSeen: [...seen] });
+      },
+      tinker: (open) => set({ screen: open ? "bench" : get().lit >= JOB.stalls.length ? "end" : "map" }),
       begin: () => {
         const s = get();
         set({ screen: s.lit >= JOB.stalls.length ? "end" : s.lit > 0 || s.beat > 0 ? "map" : "stall" });
@@ -73,9 +90,13 @@ export const useWorkshop = create<State>()(
     }),
     {
       name: `curio-workshop-${JOB.id}`,
-      version: 2,
-      // The list of beats changed when the lessons were added, so older saves start afresh.
-      migrate: () => fresh() as unknown as State,
+      version: 3,
+      // New beats were added inside the first two stalls. A finished stall stays lit; start the next one from its beginning.
+      migrate: (old, from) => {
+        const s = old as Partial<Saved>;
+        const lit = from === 2 ? (s.lit ?? 0) : 0;
+        return (lit ? { ...fresh(), ...s, stall: lit, beat: 0, lit } : fresh()) as unknown as State;
+      },
       storage: createJSONStorage(() => localStorage),
       partialize: (s): Saved => ({
         screen: "title",
@@ -87,6 +108,7 @@ export const useWorkshop = create<State>()(
         hints: s.hints,
         calls: s.calls,
         called: s.called,
+        notesSeen: s.notesSeen,
       }),
     },
   ),

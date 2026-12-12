@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { byKey, focusSoon } from "@/components/chapter/MenuKeys";
 import { sfx } from "@/game/audio/sound";
-import { burn, glow, solve, type Board, type Gap, type Part } from "@/workshop/circuit";
+import { burn, glow, solve, type Board, type Gap, type Part, type Solved } from "@/workshop/circuit";
 import { burnText, findTag, judge as judgeBoard, plain, show, tick } from "@/workshop/check";
 import { ohmBoard } from "@/workshop/jobs/bench01";
-import { TIN, useWorkshop } from "@/workshop/store";
+import { JOB, TIN, useWorkshop } from "@/workshop/store";
 import type { BuildBeat, ChoiceBeat, Goal, NumberBeat, OhmBeat } from "@/workshop/types";
 import BoardView, { Diagram, PartIcon } from "./BoardView";
 import { Ask, Btn, Table, useSay } from "./ui";
@@ -19,12 +19,16 @@ const CALLS: Record<Goal["kind"], Record<Call, string>> = {
   lit: { works: "The lamp glows", nothing: "It stays dark", burns: "Something burns" },
   amps: { works: "The lamp glows", nothing: "It stays dark", burns: "Something burns" },
   meters: { works: "Both meters read", nothing: "One or both do nothing", burns: "Something burns" },
+  loads: { works: "Everything glows", nothing: "Something stays dark", burns: "Something burns" },
+  free: { works: "It works", nothing: "Nothing happens", burns: "Something burns" },
 };
 
 type Pick = { tray: number } | { gap: Gap } | null;
 
 /** Build or mend a circuit. Say what will happen, then the key goes in and the bench shows the truth. */
 export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => void }) {
+  // Bua's own bench: nothing to get right, and burning things is free.
+  const free = beat.goal.kind === "free";
   const judge = useSay();
   const [board, setBoard] = useState<Board>(beat.board);
   const [pick, setPick] = useState<Pick>(null);
@@ -50,7 +54,7 @@ export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => vo
     setBurst((b) => ({ gap: at.gap, n: (b?.n ?? 0) + 1 }));
     setPick(null);
     setLook([]);
-    spend();
+    if (!free) spend();
     sfx.slam();
     judge.tell("bad", `${lead}${text}`);
   };
@@ -112,14 +116,19 @@ export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => vo
     const now = solve(next);
     const hot = burn(next, now);
     const v = judgeBoard(next, now, beat.goal);
-    const at = findTag(next, beat.goal.of)!;
-    const truth: Call = hot ? "burns" : v.ok || (beat.goal.kind !== "meters" && glow(next[at], now.amps[at]) > 0) ? "works" : "nothing";
+    const at = findTag(next, beat.goal.of);
+    const glows =
+      beat.goal.kind === "loads"
+        ? Object.keys(beat.goal.want).every((t) => Math.abs(now.amps[findTag(next, t) ?? ""] ?? 0) > 1e-3)
+        : beat.goal.kind !== "meters" && !!at && glow(next[at], now.amps[at]) > 0;
+    const truth: Call = hot ? "burns" : v.ok || glows ? "works" : "nothing";
     const hit = !c || truth === c;
     const called = !!c && hit;
     if (c) record(hit);
     if (hot) return blow(next, hot, called ? "You called it. " : "");
     setBoard(next);
     setPick(null);
+    if (free) return judge.tell("note", freeReport(next, now));
     if (v.ok) return judge.done(`${hit ? "" : "Not what you expected! "}${beat.done}`);
     sfx.wrong();
     setLook(v.look ?? []);
@@ -127,7 +136,7 @@ export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => vo
   };
 
   return (
-    <Table prompt={beat.prompt} remember={beat.remember} judge={judge} help={beat} onDone={onDone}>
+    <Table prompt={beat.prompt} remember={beat.remember} judge={judge} help={free ? undefined : beat} onDone={onDone}>
       <div className="flex h-full items-center justify-between gap-[2cqw]">
         <div className="flex h-full min-w-0 flex-1 items-center justify-center gap-[1.6cqw]">
           {beat.plan && (
@@ -176,9 +185,9 @@ export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => vo
               <div>
                 <p className="mb-[0.5cqw] flex items-baseline justify-between text-[0.95em] text-[var(--cream-dim)]">
                   Bua&rsquo;s tin
-                  <span className="text-[0.9em]">{burnt < TIN ? `${TIN - burnt} spares left` : "no spares left, only what’s in her pocket"}</span>
+                  <span className="text-[0.9em]">{free ? "plenty of everything" : burnt < TIN ? `${TIN - burnt} spares left` : "no spares left, only what’s in her pocket"}</span>
                 </p>
-                <div className="grid grid-cols-3 gap-[0.7cqw]">
+                <div className={`grid gap-[0.6cqw] ${beat.tray.length > 6 ? "grid-cols-4" : "grid-cols-3"}`}>
                   {beat.tray.map((t, i) => (
                     <button
                       key={i}
@@ -190,7 +199,10 @@ export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => vo
                       className={`mela-focus flex flex-col items-center rounded-[0.5cqw] border px-[0.4cqw] py-[0.5cqw] text-[0.85em] leading-tight transition disabled:opacity-35 ${hand === i ? "border-[var(--marigold)] bg-[var(--marigold)]/25" : "border-[var(--cream-dim)]/30 bg-black/20 hover:bg-white/10"}`}
                     >
                       <PartIcon p={t.part} />
-                      <span>{t.part.name}</span>
+                      <span>
+                        {t.part.name}
+                        {t.part.showOhms && <span className="math whitespace-nowrap">, {t.part.ohms} Ω</span>}
+                      </span>
                       <span className="text-[var(--cream-dim)]">{left(i)} left</span>
                     </button>
                   ))}
@@ -256,6 +268,16 @@ export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => vo
       </div>
     </Table>
   );
+}
+
+/** On the free bench, Bua only says what the circuit is doing. */
+function freeReport(b: Board, s: Solved): string {
+  const push = Object.keys(b).filter((g) => b[g].kind === "cell");
+  const I = Math.max(0, ...push.map((g) => Math.abs(s.amps[g])));
+  if (!push.length) return "There's no cell on the board yet, so nothing pushes the charge.";
+  if (I < 1e-3) return "Nothing flows. Trace the path with your finger: is it closed all the way round?";
+  const lit = Object.keys(b).filter((g) => b[g].kind === "bulb" && glow(b[g], s.amps[g]) > 0).length;
+  return `${plain(I)} A leaves the cells${lit ? `, and ${lit === 1 ? "one lamp glows" : `${lit} lamps glow`}` : ""}. Change something and try again.`;
 }
 
 /** What you have picked up, and what can be done with it. Always the same height, so nothing jumps. */
@@ -450,13 +472,28 @@ function Graph({ points, line }: { points: [number, number][]; line: boolean }) 
   );
 }
 
+/** Bua at the stall, beside a question that has no circuit to show. */
+function Asking() {
+  const stall = JOB.stalls[useWorkshop((s) => s.stall)];
+  return (
+    <div className="relative h-[33cqw] w-[23cqw] shrink-0 overflow-hidden rounded-[0.8cqw] border border-[var(--marigold)]/35" aria-hidden>
+      <div className="fair-dark absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(/game/bg/mela-${stall.id}.webp)` }} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/game/ch/bua.webp" alt="" className="absolute left-[2cqw] top-[2.4cqw] h-[54cqw] max-w-none" />
+    </div>
+  );
+}
+
 export function NumberBench({ beat, onDone }: { beat: NumberBeat; onDone: () => void }) {
   const judge = useSay();
+  // Once the answer is right, the key goes in and the bench agrees.
+  const board = beat.board && (judge.solved ? setKeys(beat.board, true) : beat.board);
   return (
     <Table prompt={beat.prompt} remember={beat.remember} judge={judge} help={beat} onDone={onDone}>
       <div className="flex h-full items-center justify-center gap-[6cqw] text-[1.15em]">
-        {beat.board && beat.size && <BoardView size={beat.size} board={beat.board} solved={solve(beat.board)} className="h-[32cqw]" />}
-        <Ask q={beat} judge={judge} showPrompt={false} onRight={() => judge.done("That's it.")} />
+        {board && beat.size && <BoardView size={beat.size} board={board} solved={solve(board)} className="h-[32cqw]" />}
+        {!board && <Asking />}
+        <Ask q={beat} judge={judge} showPrompt={false} onRight={() => judge.done(beat.done)} />
       </div>
     </Table>
   );
@@ -474,25 +511,28 @@ export function ChoiceBench({ beat, onDone }: { beat: ChoiceBeat; onDone: () => 
   const pictures = beat.options.some((o) => o.diagram);
   return (
     <Table prompt={beat.prompt} remember={beat.remember} judge={judge} help={beat} onDone={onDone}>
-      <div className={`flex h-full justify-center gap-[1.6cqw] ${pictures ? "items-center" : "mx-auto w-[52cqw] flex-col"}`}>
-        {beat.options.map((o, i) => {
-          const was = tried.includes(i);
-          return (
-            <button
-              key={i}
-              type="button"
-              data-num={i + 1}
-              disabled={was || judge.solved}
-              onClick={() => pick(i)}
-              className={`mela-focus rounded-[0.6cqw] border text-left transition ${pictures ? "w-[27cqw] bg-[#f6ecd6] p-[1.2cqw] text-[#2b2236]" : "bg-black/20 px-[1.6cqw] py-[1.1cqw] text-[1.1em] hover:bg-white/10"} ${
-                was ? (o.right ? "border-[var(--leaf)] shadow-[0_0_0_0.25cqw_var(--leaf)]" : "opacity-40") : "border-[var(--cream-dim)]/40"
-              }`}
-            >
-              {o.diagram && <Diagram board={o.diagram} />}
-              {o.text ?? <span className="sr-only">Diagram {i + 1}</span>}
-            </button>
-          );
-        })}
+      <div className="flex h-full items-center justify-center gap-[4cqw]">
+        {!pictures && <Asking />}
+        <div className={`flex gap-[1.6cqw] ${pictures ? "items-center" : "w-[46cqw] flex-col"}`}>
+          {beat.options.map((o, i) => {
+            const was = tried.includes(i);
+            return (
+              <button
+                key={i}
+                type="button"
+                data-num={i + 1}
+                disabled={was || judge.solved}
+                onClick={() => pick(i)}
+                className={`mela-focus rounded-[0.6cqw] border text-left transition ${pictures ? "w-[27cqw] bg-[#f6ecd6] p-[1.2cqw] text-[#2b2236]" : "bg-black/20 px-[1.6cqw] py-[1.1cqw] text-[1.1em] hover:bg-white/10"} ${
+                  was ? (o.right ? "border-[var(--leaf)] shadow-[0_0_0_0.25cqw_var(--leaf)]" : "opacity-40") : "border-[var(--cream-dim)]/40"
+                }`}
+              >
+                {o.diagram && <Diagram board={o.diagram} />}
+                {o.text ?? <span className="sr-only">Diagram {i + 1}</span>}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </Table>
   );

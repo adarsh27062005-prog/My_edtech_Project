@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { MenuKeys } from "@/components/chapter/MenuKeys";
 import { FOOTPRINTS_QUESTIONS } from "@/review/footprints";
 import { heistQuestions } from "@/review/heist";
+import { melaQuestions } from "@/review/mela";
 import { boxes, prioritise, recordReview, status, type Chapter } from "@/review/schedule";
 import type { Question } from "@/review/types";
 
@@ -43,6 +44,20 @@ const LOOK = {
     blurb: "Before the next job, Nani wants to know you still have it. Six quick ones, with fresh numbers.",
     play: { href: "/heist", text: "Back to the job" },
   },
+  mela: {
+    wrap: "bg-[#1a1228] text-[#f8ecd4]",
+    backdrop: "/game/bg/mela-fair.webp",
+    card: "bg-[#24173a]/94 ring-1 ring-[#f2a73b]/30 text-[#f8ecd4]",
+    head: "font-rozha",
+    accent: "text-[#f2a73b]",
+    muted: "text-[#c9b8ab]",
+    option: "bg-white/5 ring-1 ring-[#f8ecd4]/25 hover:bg-white/12",
+    btn: "bg-[#f2a73b] text-[#2b1605] hover:bg-[#ffc868]",
+    eq: "bg-black/25",
+    title: "Bua's bench test",
+    blurb: "Bua doesn't let anyone near a board until she knows they still remember. Six quick ones, with fresh numbers.",
+    play: { href: "/mela", text: "Back to the mela" },
+  },
 } as const;
 
 function shuffle<T>(xs: T[]) {
@@ -61,7 +76,7 @@ function build(ch: Chapter): Question[] {
       ? prioritise(FOOTPRINTS_QUESTIONS.map((q) => q.id), b)
           .slice(0, 6)
           .map((id) => FOOTPRINTS_QUESTIONS.find((q) => q.id === id)!)
-      : heistQuestions((ids) => prioritise(ids, b));
+      : (ch === "heist" ? heistQuestions : melaQuestions)((ids) => prioritise(ids, b));
   return qs.map((q) => (q.kind === "choice" ? { ...q, options: shuffle(q.options) } : q));
 }
 
@@ -110,7 +125,7 @@ export default function ColdCase({ chapter }: { chapter: Chapter }) {
               </div>
               <p className={`mt-6 text-sm ${look.muted}`}>{q.asker} asks</p>
               <h1 className={`mt-1 text-2xl leading-snug sm:text-[1.7rem] ${look.head}`}>{q.ask}</h1>
-              {q.show && (
+              {q.show && q.show.length > 0 && (
                 <div className={`math mt-4 flex flex-col gap-1 rounded px-4 py-3 text-xl ${look.eq}`}>
                   {q.show.map((s) => (
                     <span key={s}>{s}</span>
@@ -245,8 +260,9 @@ function Solve({
   disabled: boolean;
   onAnswer: (right: boolean, why: string) => void;
 }) {
-  const [vals, setVals] = useState(["", ""]);
-  const parse = (s: string) => Number(s.trim().replace(/[−–]/g, "-"));
+  const [vals, setVals] = useState(q.letters.map(() => ""));
+  const parse = (s: string) => Number(s.trim().replace(/[−–]/g, "-").replace(/,/g, ""));
+  const same = (a: number, b: number) => Math.abs(a - b) <= Math.abs(b) * 0.005 + 1e-9;
   const ready = vals.every((v) => v.trim() !== "" && Number.isFinite(parse(v)));
   return (
     <form
@@ -254,7 +270,7 @@ function Solve({
       onSubmit={(e) => {
         e.preventDefault();
         if (!ready || disabled) return;
-        const right = parse(vals[0]) === q.answer[0] && parse(vals[1]) === q.answer[1];
+        const right = q.answer.every((a, i) => same(parse(vals[i]), a));
         onAnswer(right, q.why);
       }}
     >
@@ -262,7 +278,7 @@ function Solve({
         <label key={l} className="flex items-center gap-2 text-xl">
           <i className="math">{l}</i> =
           <input
-            inputMode="numeric"
+            inputMode="decimal"
             autoFocus={k === 0}
             disabled={disabled}
             value={vals[k]}
@@ -270,6 +286,7 @@ function Solve({
             className={`math w-24 rounded px-3 py-2 text-xl ${look.option}`}
             aria-label={`${l} equals`}
           />
+          {q.units && <span className="math text-lg">{q.units[k]}</span>}
         </label>
       ))}
       <button type="submit" disabled={!ready || disabled} className={`rounded px-5 py-2.5 font-semibold disabled:opacity-40 ${look.btn}`}>

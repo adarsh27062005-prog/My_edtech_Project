@@ -18,8 +18,10 @@ export type Question =
       asker: string;
       ask: string;
       show: string[];
-      letters: [string, string];
-      answer: [number, number];
+      letters: string[];
+      answer: number[];
+      /** Written after each box. */
+      units?: string[];
       /** Shown after answering: the working, and the check. */
       why: string;
       ref: string;

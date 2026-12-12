@@ -1,0 +1,320 @@
+/** Stall 5. NCERT 11.6.2: resistors in parallel, and the two kinds mixed. Facts E13, E14, E12. */
+import type { Board } from "../circuit";
+import type { Stall } from "../types";
+import { ammeter, battery, coil, key, lamp, strip, wire } from "./parts";
+
+const fork: Board = {
+  "v:0:1": battery(6),
+  "v:0:0": ammeter(true, 4),
+  "h:0:0": key(),
+  "h:1:0": wire(),
+  "h:2:0": wire(),
+  "v:2:0": ammeter(true, 4),
+  "v:2:1": lamp(6, 1, "chai lamp"),
+  "v:3:0": ammeter(true, 4),
+  "v:3:1": lamp(3, 2, "chaat lamp"),
+  "h:0:2": wire(),
+  "h:1:2": wire(),
+  "h:2:2": wire(),
+};
+
+const mixed: Board = {
+  "v:0:0": battery(12),
+  "h:0:0": key(),
+  "h:1:0": coil(6),
+  "h:2:0": wire(),
+  "v:2:0": coil(12),
+  "v:3:0": coil(12),
+  "h:0:1": ammeter(true, 3),
+  "h:1:1": wire(),
+  "h:2:1": wire(),
+};
+
+export const food: Stall = {
+  id: "food",
+  name: "The food lane",
+  blurb: "Chai, chaat and lassi, three stalls on one wire. When one shuts, they all go dark.",
+  teaches: "11.6.2",
+  beats: [
+    {
+      kind: "say",
+      lines: [
+        { who: "narration", text: "Three food stalls stand side by side. A queue of forty people stares at three dark counters." },
+        { who: "halwai", text: "Bijli! Every night it's the same! The chaat man goes home at nine, he pulls his switch, and the whole lane dies. My customers can't find their mouths!" },
+        { who: "bua", text: "Who wired this?" },
+        { who: "babu", text: "Me! One line, all in a row. Very neat. Saves wire." },
+        { who: "bua", text: "Neat, like falling dominoes. Apprentice, you've seen one road with everything on it. Now give every stall a road of its own." },
+      ],
+    },
+    {
+      kind: "lesson",
+      id: "l-parallel",
+      title: "Lesson: side by side",
+      size: { cols: 4, rows: 3 },
+      board: fork,
+      steps: [
+        { say: "Look at the shape. The road splits in two, and each lamp sits on a branch of its own. This is called parallel.", point: ["v:2:1", "v:3:1"] },
+        { say: "One ammeter on each branch, and one on the main road, next to the battery. Watch the three numbers.", tap: { gap: "h:0:0", label: "Tap the key to put it in.", key: true } },
+        { say: "1 ampere in one branch, 2 in the other, and 3 on the main road. The current splits up, and then it joins again.", write: "I = I₁ + I₂: 1 + 2 = 3 A" },
+        { say: "Now the volts. Each lamp is joined straight to the two ends of the battery. So each one gets the full 6 volts. Nobody shares.", write: "6 ÷ 6 = 1 A, and 6 ÷ 3 = 2 A" },
+        { say: "And here is what the food lane needs. Suppose the chaat stall shuts.", tap: { gap: "h:0:0", label: "Tap the key to take it out.", key: true } },
+        { say: "Its lamp goes home.", tap: { gap: "v:3:1", label: "Tap the chaat lamp to take it off.", off: true } },
+        { say: "In series, everything would be dead now.", tap: { gap: "h:0:0", label: "Tap the key to put it in.", key: true } },
+        { say: "The chai lamp doesn't even blink. Still 6 volts, still 1 ampere. Only the main road carries less." },
+      ],
+      rule: "In parallel: every branch gets the full volts, and the branch currents add up. One can stop, and the rest carry on.",
+    },
+    {
+      kind: "build",
+      id: "lane",
+      predict: true,
+      prompt: "Rewire the lane. Put the chai, chaat and lassi lamps in parallel on 12 V, each on a road of its own.",
+      remember: "in parallel, every branch gets the full volts. The currents add up.",
+      size: { cols: 4, rows: 2 },
+      board: { "v:0:0": battery(12), "h:0:0": ammeter(true, 8), "h:0:1": key() },
+      tray: [
+        { part: lamp(4, 3, "chai lamp", "chai", false), n: 1 },
+        { part: lamp(6, 2, "chaat lamp", "chaat", false), n: 1 },
+        { part: lamp(12, 1, "lassi lamp", "lassi", false), n: 1 },
+        { part: strip(), n: 4 },
+      ],
+      goal: { kind: "loads", of: "chai", want: { chai: 3, chaat: 2, lassi: 1 } },
+      first: {
+        prompt: "First on paper. Each lamp will get the full 12 V. How much current does each one take?",
+        fields: [
+          {
+            label: "Chai, 4 Ω",
+            value: 3,
+            unit: "A",
+            mistakes: [
+              { value: 48, say: "You multiplied. The current is volts divided by ohms: 12 ÷ 4." },
+              { value: 1, say: "Don't share out the volts. In parallel, each lamp gets the full 12." },
+            ],
+          },
+          { label: "Chaat, 6 Ω", value: 2, unit: "A", mistakes: [{ value: 72, say: "You multiplied. The current is volts divided by ohms: 12 ÷ 6." }] },
+          { label: "Lassi, 12 Ω", value: 1, unit: "A", mistakes: [{ value: 144, say: "You multiplied. The current is volts divided by ohms: 12 ÷ 12." }] },
+          {
+            label: "Main road",
+            value: 6,
+            unit: "A",
+            mistakes: [
+              { value: 2, say: "That's the average. All three currents come down the main road together, so add them." },
+              { value: 0.545, say: "That's 12 ÷ 22, as if they stood in one line. Add up the three branch currents instead." },
+            ],
+          },
+        ],
+        wrong: "For each lamp, divide 12 volts by its ohms. Then add the three currents for the main road.",
+        working: ["Chai: 12 ÷ 4 = 3 A", "Chaat: 12 ÷ 6 = 2 A", "Lassi: 12 ÷ 12 = 1 A", "Main road: 3 + 2 + 1 = 6 A"],
+      },
+      hints: [
+        "Think of a ladder lying on its side. The two long rails join the battery. Each lamp is a rung.",
+        "Use the four strips to carry the top row and the bottom row on to the right. Then hang one lamp in each of the three gaps going down.",
+      ],
+      show: [
+        "Each lamp must touch both ends of the battery: the top row and the bottom row.",
+        "Put two strips in the top row, after the ammeter. Put two more in the bottom row, after the key.",
+        "Hang the three lamps in the three gaps that go down between the rows.",
+        "The ammeter should then read `3 + 2 + 1 = 6 A`.",
+      ],
+      done: "Three stalls, three roads, 6 amperes on the main. The chaat man can go home whenever he likes.",
+      answer: {
+        place: [
+          ["h:1:0", 3],
+          ["h:2:0", 3],
+          ["h:1:1", 3],
+          ["h:2:1", 3],
+          ["v:1:0", 0],
+          ["v:2:0", 1],
+          ["v:3:0", 2],
+        ],
+      },
+    },
+    {
+      kind: "say",
+      lines: [
+        { who: "pinky", text: "Wait. We put in more lamps, and the battery gave more current? More lamps should mean more resistance!" },
+        { who: "bua", text: "In one line, yes. But here every new lamp is also a new road. Open more counters, and the queue moves faster. Let's put a number on it." },
+      ],
+    },
+    {
+      kind: "lesson",
+      id: "l-rp",
+      title: "Lesson: one number for the whole lane",
+      steps: [
+        { say: "Take two lamps in parallel on 6 volts: one of 3 ohms, one of 6. They take 2 amperes and 1 ampere. That's 3 in all.", write: "in all: 6 V, 3 A" },
+        { say: "So together they behave like one single lamp of 2 ohms. Look at that. Less than the smaller one!", write: "6 ÷ 3 = 2 Ω" },
+        { say: "Can we find it without a battery? The main current is the branch currents added up, and each one is V divided by its R.", write: "V/Rp = V/R₁ + V/R₂" },
+        { say: "V is the same everywhere in parallel. So cross it out.", write: "1/Rp = 1/R₁ + 1/R₂" },
+        { say: "Try it on our two lamps.", write: "1/3 + 1/6 = 3/6 = 1/2" },
+        { say: "Careful, here's the trap! That half is 1 over Rp. Turn it upside down to finish.", write: "1/Rp = 1/2, so Rp = 2 Ω" },
+      ],
+      rule: "1/Rp = 1/R₁ + 1/R₂ + 1/R₃. Then turn it over. The answer is always less than the smallest one.",
+    },
+    {
+      kind: "number",
+      id: "rp",
+      done: "2 ohms: less than the smallest lamp on the lane. 12 volts on 2 ohms is 6 amperes, and the ammeter agrees.",
+      prompt: "The food lane has 4 Ω, 6 Ω and 12 Ω in parallel. Which single resistance would do the same job?",
+      remember: "1/Rp = 1/R₁ + 1/R₂ + 1/R₃, then turn it over.",
+      size: { cols: 4, rows: 2 },
+      board: {
+        "v:0:0": battery(12),
+        "h:0:1": key(),
+        "h:0:0": ammeter(true, 10),
+        "v:1:0": lamp(4, 3),
+        "v:2:0": lamp(6, 2),
+        "v:3:0": lamp(12, 1),
+        "h:1:0": wire(),
+        "h:2:0": wire(),
+        "h:1:1": wire(),
+        "h:2:1": wire(),
+      },
+      fields: [
+        {
+          label: "Rp",
+          value: 2,
+          unit: "Ω",
+          mistakes: [
+            { value: 22, say: "You added them. That's for one line, in series. In parallel the total has to be less than 4 Ω, the smallest." },
+            { value: 0.5, say: "So close! That's 1/Rp. Turn it upside down." },
+            { value: 7.33, say: "That's the average. In parallel the total has to be less than 4 Ω, the smallest." },
+          ],
+        },
+      ],
+      wrong: "Add 1/4, 1/6 and 1/12. Make them all twelfths first. Then turn the answer over.",
+      working: ["1/4 + 1/6 + 1/12 = 3/12 + 2/12 + 1/12 = 6/12", "1/Rp = 1/2, so Rp = 2 Ω", "The bench agrees: 12 ÷ 6 = 2 Ω"],
+      hints: ["Write each one as twelfths. 1/4 is 3/12. What is 1/6?", "3/12 + 2/12 + 1/12 is 6/12, which is a half. That's 1/Rp, so turn it over."],
+      show: ["Make them all twelfths: `1/4 = 3/12` and `1/6 = 2/12`.", "Add: `3/12 + 2/12 + 1/12 = 6/12`, which is a half.", "That's 1/Rp. Turn it over, and Rp is 2 Ω.", "The bench agrees: `12 ÷ 6 = 2 Ω`."],
+    },
+    {
+      kind: "say",
+      lines: [
+        { who: "halwai", text: "Very good, very good. But my lassi machine! It's fussy. 2 amperes, no more and no less. And I have only these three old coils." },
+        { who: "bua", text: "Three coils of 4 ohms. One line gives 12. All side by side gives a little more than 1. He needs something in between." },
+        { who: "pinky", text: "Can we do both? Some side by side, and some in line?" },
+        { who: "bua", text: "Pinky, one day I will give you my pliers." },
+      ],
+    },
+    {
+      kind: "lesson",
+      id: "l-mixed",
+      title: "Lesson: both kinds at once",
+      size: { cols: 4, rows: 2 },
+      board: mixed,
+      steps: [
+        { say: "This looks messy, so we clean it up one piece at a time. Find the part that's in parallel first: these two 12 ohm coils.", point: ["v:2:0", "v:3:0"], write: "1/12 + 1/12 = 2/12 = 1/6" },
+        { say: "Turn it over. The pair acts like one coil of 6 ohms.", write: "the pair: 6 Ω" },
+        { say: "Now it's simple. All the charge goes through this coil, and then through the pair. That's series, so add.", point: ["h:1:0"], write: "6 + 6 = 12 Ω in all" },
+        { say: "12 volts on 12 ohms should give 1 ampere. Check me.", tap: { gap: "h:0:0", label: "Tap the key to put it in.", key: true } },
+        { say: "1 ampere. Squeeze each parallel group into one number, then add up the line.", write: "12 ÷ 12 = 1 A" },
+      ],
+      rule: "Mixed circuit: turn each parallel group into one resistance first. Then add what's in series.",
+    },
+    {
+      kind: "build",
+      id: "coils",
+      prompt: "Join all three 4 Ω coils so that the 12 V battery gives exactly 2 A.",
+      remember: "parallel groups first, then add what's in series.",
+      size: { cols: 4, rows: 2 },
+      board: { "v:0:0": battery(12), "h:0:0": { ...ammeter(true, 4), tag: "main" }, "h:0:1": key() },
+      tray: [
+        { part: { ...coil(4), fixed: false }, n: 3 },
+        { part: strip(), n: 4 },
+      ],
+      goal: { kind: "amps", of: "main", value: 2 },
+      first: {
+        prompt: "What total resistance are you looking for?",
+        fields: [
+          {
+            label: "Total",
+            value: 6,
+            unit: "Ω",
+            mistakes: [
+              { value: 24, say: "You multiplied. Resistance is volts divided by amperes." },
+              { value: 12, say: "12 Ω is all three in one line. That would give only 1 A." },
+            ],
+          },
+        ],
+        wrong: "R = V ÷ I. You have 12 volts and you want 2 amperes.",
+        working: ["R = V/I = 12 ÷ 2 = 6 Ω"],
+      },
+      hints: ["You want 6 Ω, and one coil is already 4. What could you make from the other two?", "Two 4 Ω coils in parallel make 2 Ω. Put that pair in line with the third coil: 4 + 2 = 6."],
+      show: [
+        "You need `12 ÷ 2 = 6 Ω` in all.",
+        "Two 4 Ω coils side by side act like 2 Ω, because `1/4 + 1/4 = 1/2`.",
+        "Add the third coil in line with them: `4 + 2 = 6 Ω`.",
+        "On the board: one coil in the top row after the ammeter, then one coil in each of the last two gaps going down.",
+        "Join those two at the top with a strip, and run two strips along the bottom row to the key.",
+      ],
+      done: "Exactly 2 amperes. Two side by side, one in line. There's only one way to get 6 from three 4s, and you found it.",
+      answer: {
+        place: [
+          ["h:1:0", 0],
+          ["v:2:0", 0],
+          ["v:3:0", 0],
+          ["h:2:0", 1],
+          ["h:1:1", 1],
+          ["h:2:1", 1],
+        ],
+      },
+    },
+    {
+      kind: "number",
+      id: "extremes",
+      done: "19 at the most, 1.5 at the least. Every other way of joining them falls in between.",
+      prompt: "Bua has three more coils: 3 Ω, 4 Ω and 12 Ω. Using all three, what is the highest resistance you can make, and the lowest?",
+      remember: "in series they add up. In parallel the total is less than the smallest.",
+      fields: [
+        {
+          label: "Highest",
+          value: 19,
+          unit: "Ω",
+          mistakes: [
+            { value: 12, say: "That's only the biggest coil. Put all three in one line and it gets bigger still." },
+            { value: 144, say: "You multiplied. In series, resistances add." },
+            { value: 1.5, say: "That's the lowest one. Which way of joining gives the most?" },
+          ],
+        },
+        {
+          label: "Lowest",
+          value: 1.5,
+          unit: "Ω",
+          mistakes: [
+            { value: 3, say: "That's only the smallest coil. Put all three side by side and it drops below 3." },
+            { value: 0.667, say: "That's 1/Rp, 8/12. Turn it upside down." },
+            { value: 19, say: "That's the highest one. Which way of joining gives the least?" },
+          ],
+        },
+      ],
+      wrong: "The highest is all three in series. The lowest is all three in parallel.",
+      working: ["Highest, in series: 3 + 4 + 12 = 19 Ω", "1/3 + 1/4 + 1/12 = 4/12 + 3/12 + 1/12 = 8/12", "Lowest, in parallel: 12 ÷ 8 = 1.5 Ω"],
+      hints: ["Which way of joining makes resistance grow, and which makes it shrink?", "Series for the highest: just add. Parallel for the lowest: add 1/3, 1/4 and 1/12 as twelfths, then turn it over."],
+      show: ["All in one line gives the most: `3 + 4 + 12 = 19 Ω`.", "All side by side gives the least. In twelfths: `4/12 + 3/12 + 1/12 = 8/12`.", "Turn 8/12 over: `12 ÷ 8 = 1.5 Ω`."],
+    },
+    {
+      kind: "choice",
+      id: "why-parallel",
+      prompt: "Babu still says his single line was better. Which answer proves him wrong?",
+      remember: "in parallel, every branch gets the full volts, and one can stop without the others.",
+      options: [
+        { text: "Parallel uses less current from the battery", reply: "The other way round. Parallel takes more from the battery: 6 A here. Every extra branch adds its own current." },
+        {
+          text: "In parallel each stall gets the full 12 V and the current it needs, and one can switch off without the rest",
+          right: true,
+          reply: "That's the whole case. It's also why the lamps and fans in a house are joined in parallel.",
+        },
+        { text: "Parallel makes the total resistance bigger, so it's safer", reply: "The total gets smaller, not bigger: 2 Ω for the whole lane, less than any one lamp. Think about what each stall gets." },
+      ],
+      hints: ["What did every branch have in common, and what happened when the chaat lamp went home?", "Full volts for each, and each one on its own switch."],
+      show: ["In parallel, each stall is joined straight to the battery, so it gets all 12 V.", "Each takes the current it needs: 3 A, 2 A or 1 A.", "Switch one off, and the other roads are still whole."],
+    },
+    {
+      kind: "say",
+      lines: [
+        { who: "narration", text: "Steam, cardamom, and the clatter of forty plates. At nine o'clock the chaat man pulls his switch and goes home. The chai lamp shines on." },
+        { who: "halwai", text: "It stayed! Bijli, it stayed! Now please, one more thing. My stove. It's cold. And a halwai with no jalebi is only a sad man with a spoon." },
+        { who: "bua", text: "The stove is on the big line: 220 volts. From here on, the main switch is off, and it stays off until I say. We measure and we plan. Nobody touches a wire." },
+      ],
+    },
+  ],
+};

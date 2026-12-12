@@ -1211,9 +1211,50 @@ body {
     opacity: 0.25;
   }
 }
-/* The camera moves across the fairground to the stall you're working at. */
-.fair-cam {
-  transition: transform 1400ms cubic-bezier(0.4, 0, 0.2, 1);
+/* A place with no electricity: the painting with its lights taken out. */
+.fair-dark {
+  filter: brightness(0.44) saturate(0.5) hue-rotate(14deg);
+}
+/* Walking up to a stall, or back from it. */
+.fair-in {
+  animation: fair-in 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes fair-in {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+/* Lights running round the giant wheel. */
+.wheel-chase {
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 0.6cqw #ffcf73);
+}
+.wheel-chase ellipse {
+  animation: wheel-chase 1.6s linear infinite;
+}
+.wheel-chase ellipse:nth-child(2) {
+  animation-direction: reverse;
+}
+@keyframes wheel-chase {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+/* Whoever is talking steps into the light; whoever is listening steps back. */
+.cast {
+  animation: cast-in 420ms ease-out both;
+  transition: filter 260ms;
+  filter: brightness(0.5) saturate(0.8);
+}
+.cast-on {
+  filter: none;
+}
+@keyframes cast-in {
+  from {
+    opacity: 0;
+    translate: 0 3cqh;
+  }
 }
 .fair-lit {
   animation: light-up 1500ms 500ms both;
@@ -1238,13 +1279,16 @@ body {
   .ring-post,
   .point-arrow,
   .fair-lit,
+  .fair-in,
+  .wheel-chase ellipse,
+  .cast,
   .glow {
     animation: none;
   }
   .spark {
     opacity: 0;
   }
-  .fair-cam,
+  .cast,
   .needle,
   .key-plug {
     transition: none;

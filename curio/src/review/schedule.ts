@@ -7,7 +7,7 @@
  * and the lowest boxes are asked first next time.
  */
 
-export type Chapter = "footprints" | "heist";
+export type Chapter = "footprints" | "heist" | "mela";
 
 interface Record_ {
   finished: number;

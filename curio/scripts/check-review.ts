@@ -5,6 +5,7 @@
  */
 import { FOOTPRINTS_QUESTIONS } from "../src/review/footprints";
 import { heistQuestions } from "../src/review/heist";
+import { MELA_IDS, melaQuestions } from "../src/review/mela";
 import type { Question } from "../src/review/types";
 
 const problems: string[] = [];
@@ -67,9 +68,42 @@ for (let n = 0; n < 2000; n++) {
   }
 }
 
+// Science: redo each sum from the numbers in the question.
+if (new Set(MELA_IDS).size !== MELA_IDS.length) fail("mela: duplicate ids");
+const melaCounts: Record<string, number> = {};
+const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+for (let n = 0; n < 2000; n++) {
+  const qs = melaQuestions((xs) => [...xs.slice(n % xs.length), ...xs.slice(0, n % xs.length)], rnd);
+  if (qs.length !== 6) fail(`mela #${n}: ${qs.length} questions`);
+  for (const q of qs) {
+    melaCounts[q.id] = (melaCounts[q.id] ?? 0) + 1;
+    checkShape(q, `mela #${n}`);
+    const num = [...q.ask.replace(/,(?=\d{3})/g, "").matchAll(/\d+(\.\d+)?/g)].map((m) => Number(m[0]));
+    if (q.kind === "solve") {
+      const [a, b] = q.answer;
+      const right = {
+        "mela-ohm": () => near(a, num[1] / num[0]) && near(b, num[2] / num[0]),
+        "mela-pair": () => near(a, num[0] + num[1]) && near(1 / b, 1 / num[0] + 1 / num[1]),
+        "mela-bill": () => near(a, (num[0] * num[1]) / 1000) && near(b, a * num[2]),
+        "mela-cut": () => near(a, num[0] / num[1]) && near(b, num[0] / num[1] ** 2),
+        "mela-most": () => near(a, num[0] / num[1]) && near(b, (num[2] * num[1]) / num[0]) && Math.abs(b - Math.round(b)) < 1e-6,
+        "mela-heat": () => near(a, num[0] ** 2 * num[1]) && near(b, a * num[2]),
+      }[q.id];
+      if (!right?.()) fail(`mela #${n} ${q.id}: ${q.ask} -> ${q.answer}`);
+    } else if (q.id === "mela-wire") {
+      if (!near(parseFloat(q.options.find((o) => o.right)!.text), (num[0] * num[1]) / num[2])) fail(`mela #${n} wire: ${q.ask}`);
+    } else if (q.id === "mela-fuse") {
+      const amps = [...q.ask.matchAll(/\((\d+) W\)/g)].reduce((s, m) => s + Number(m[1]), 0) / 220;
+      const want = [2, 3, 5, 10].find((x) => x > amps);
+      if (parseInt(q.options.find((o) => o.right)!.text) !== want) fail(`mela #${n} fuse: ${q.ask} needs ${want}`);
+    }
+  }
+}
+for (const id of MELA_IDS) if (!melaCounts[id]) fail(`mela: ${id} never asked`);
+
 if (problems.length) {
   console.log(problems.slice(0, 30).join("\n"));
   console.log(`\n${problems.length} problem(s).`);
   process.exit(1);
 }
-console.log(`Question banks OK: ${FOOTPRINTS_QUESTIONS.length} English questions; generated maths:`, counts);
+console.log(`Question banks OK: ${FOOTPRINTS_QUESTIONS.length} English questions; generated maths:`, counts, "science:", melaCounts);

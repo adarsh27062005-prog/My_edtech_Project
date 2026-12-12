@@ -8,16 +8,72 @@ import { AudioSwitches } from "@/components/chapter/controls";
 import { logLine } from "@/components/chapter/logStore";
 import { MenuKeys } from "@/components/chapter/MenuKeys";
 import StoryLog, { EarlierLines, LogButton } from "@/components/chapter/StoryLog";
+import { BookButton } from "@/components/game/BookIcon";
+import { playMusic, setMood, stopMusic } from "@/game/audio/music";
 import { setAmbience, sfx, unlockAudio } from "@/game/audio/sound";
 import { speak, stopVoice } from "@/game/audio/voice";
-import { JOB, TIN, useWorkshop } from "@/workshop/store";
-import type { Beat, SayBeat } from "@/workshop/types";
+import { markFinished } from "@/review/schedule";
+import { tinkerBench } from "@/workshop/jobs/tinker";
+import { JOB, useWorkshop } from "@/workshop/store";
+import type { Beat, SayBeat, Speaker } from "@/workshop/types";
 import { BuildBench, ChoiceBench, NumberBench, OhmBench } from "./benches";
+import { MatchBench, ProbeBench, WireBench } from "./benches2";
 import Fair from "./Fair";
 import Lesson from "./Lesson";
-import { Btn, Face } from "./ui";
+import Notebook, { useNotes } from "./Notebook";
+import { Btn } from "./ui";
 
 const openLog = () => useWorkshop.getState().setLog(true);
+
+/** The apprentice's notebook: every lesson gets written in it, with its working. */
+function NotebookButton({ tip = true }: { tip?: boolean }) {
+  const setNotebook = useWorkshop((s) => s.setNotebook);
+  const neverOpened = useWorkshop((s) => s.notesSeen.length === 0);
+  const { fresh } = useNotes();
+  return (
+    <span className="relative">
+      <BookButton glyph="notebook" name="Notebook" unit={["note", "notes"]} fresh={fresh.length} onOpen={() => setNotebook(true)} />
+      {tip && neverOpened && fresh.length > 0 && (
+        <span
+          className="rise pointer-events-none absolute right-0 top-full z-20 mt-[0.9cqw] w-[19cqw] rounded-[0.5cqw] bg-[var(--marigold)] px-[1cqw] py-[0.6cqw] text-left text-[0.95cqw] leading-snug text-[#2b1605] shadow-[0_0.6cqw_1.6cqw_rgba(0,0,0,0.45)]"
+        >
+          Your notebook. What Bua teaches gets written in here, sums and all. Open it any time: <b>J</b>
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Who is standing here: Bua on the left, and on the right whoever she is talking to. */
+const STANDS: Record<Exclude<Speaker, "narration">, { tall: number; top: number }> = {
+  bua: { tall: 106, top: 19 },
+  pinky: { tall: 80, top: 37 },
+  babu: { tall: 112, top: 14 },
+  chachi: { tall: 100, top: 21 },
+  halwai: { tall: 108, top: 16 },
+};
+function Cast({ lines, i }: { lines: SayBeat["lines"]; i: number }) {
+  const soFar = lines.slice(0, i + 1).map((l) => l.who);
+  const other = soFar.filter((w) => w !== "bua" && w !== "narration").at(-1);
+  const here = [soFar.includes("bua") ? ("bua" as const) : undefined, other as Exclude<Speaker, "bua" | "narration"> | undefined];
+  return (
+    <>
+      {here.map(
+        (who, side) =>
+          who && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={who}
+              src={`/game/ch/${who}.webp`}
+              alt=""
+              className={`cast pointer-events-none absolute max-w-none ${side ? "right-[7cqw]" : "left-[7cqw]"} ${lines[i].who === who ? "cast-on" : ""}`}
+              style={{ height: `${STANDS[who].tall}cqh`, top: `${STANDS[who].top}cqh` }}
+            />
+          ),
+      )}
+    </>
+  );
+}
 
 function Dialogue({ beat, onDone }: { beat: SayBeat; onDone: () => void }) {
   const [i, setI] = useState(0);
@@ -49,8 +105,8 @@ function Dialogue({ beat, onDone }: { beat: SayBeat; onDone: () => void }) {
   }, []);
   return (
     <div role="button" tabIndex={-1} onClick={advance} aria-label="Continue" className="absolute inset-0 z-[5] flex cursor-pointer items-end justify-center pb-[3cqh] text-left outline-none">
-      <div className="mela-panel flex w-[78cqw] items-start gap-[1.8cqw] rounded-[0.9cqw] px-[2cqw] py-[1.6cqw]">
-        {c && <Face who={line.who} size={7} />}
+      <Cast lines={beat.lines} i={i} />
+      <div className="mela-panel relative flex w-[78cqw] items-start gap-[1.8cqw] rounded-[0.9cqw] px-[2cqw] py-[1.6cqw]">
         <div className="min-h-[7cqw] flex-1">
           {c && (
             <p className="font-rozha mb-[0.3cqw] text-[1.25em]" style={{ color: c.color }}>
@@ -84,6 +140,12 @@ function BeatView({ beat, onDone }: { beat: Beat; onDone: () => void }) {
       return <NumberBench beat={beat} onDone={onDone} />;
     case "choice":
       return <ChoiceBench beat={beat} onDone={onDone} />;
+    case "wire":
+      return <WireBench beat={beat} onDone={onDone} />;
+    case "match":
+      return <MatchBench beat={beat} onDone={onDone} />;
+    case "probe":
+      return <ProbeBench beat={beat} onDone={onDone} />;
   }
 }
 
@@ -95,6 +157,10 @@ function StallScreen() {
   useLayoutEffect(() => logLine("mela", { kind: "place", text: s.name }), [s.name]);
   // The stall lights up for its closing scene.
   const closing = beat === s.beats.length - 1;
+  // Lively when a stall lights up, thin and quiet at the bench.
+  useEffect(() => setMood(closing ? "tense" : "calm"), [closing]);
+  // Nobody goes on talking about a puzzle that's finished.
+  useEffect(() => stopVoice, [stall, beat]);
   return (
     <>
       <Fair lit={Math.max(lit, closing ? stall + 1 : 0)} at={stall} dim={b.kind === "say" ? 0 : 0.55} />
@@ -106,6 +172,7 @@ function StallScreen() {
         <div className="flex items-center gap-[1.6cqw]">
           <AudioSwitches />
           <LogButton onOpen={openLog} />
+          <NotebookButton tip={b.kind === "say"} />
         </div>
       </header>
       <BeatView key={`${stall}-${beat}`} beat={b} onDone={next} />
@@ -114,65 +181,117 @@ function StallScreen() {
 }
 
 function FairMap() {
-  const { stall, lit, enter } = useWorkshop();
+  const { stall, lit, enter, tinker } = useWorkshop();
+  useEffect(() => setMood("calm"), []);
   const s = JOB.stalls[stall];
   return (
     <div data-menu className="absolute inset-0">
       <Fair lit={lit} names />
-      <div className="absolute left-[3.4cqw] top-[6cqh] max-w-[40cqw]">
+      <div className="absolute left-[3.4cqw] top-[4.5cqh] max-w-[46cqw]">
         <p className="text-[var(--cream-dim)]">
           {lit === 0 ? "Nothing lit yet" : lit === 1 ? "One light is back" : `${lit} stalls lit`}
         </p>
-        <h2 className="font-rozha mt-[0.3cqw] text-[3em] leading-tight">Next: {s.name}</h2>
+        <h2 className="font-rozha mt-[0.1cqw] whitespace-nowrap text-[2.6em] leading-tight">Next: {s.name}</h2>
         <p className="mt-[0.4cqw] text-[1.15em] leading-snug text-[#dccdbb]">{s.blurb}</p>
-        <div className="mt-[1.6cqw] flex items-center gap-[1.4cqw]">
+        <div className="mt-[1.1cqw] flex items-center gap-[1.4cqw]">
           <Btn primary onClick={enter}>
             Get to work
           </Btn>
-          <AudioSwitches framed />
-          <LogButton onOpen={openLog} />
+          {lit >= 2 && (
+            <Btn tone="ghost" className="bg-[var(--night)]/60" onClick={() => tinker(true)}>
+              Bua&rsquo;s own bench
+            </Btn>
+          )}
         </div>
+      </div>
+      <div className="absolute right-[2.4cqw] top-[3cqh] flex items-center gap-[1.2cqw]">
+        <AudioSwitches framed />
+        <LogButton onOpen={openLog} />
+        <NotebookButton />
       </div>
     </div>
   );
 }
 
-/** Where the build has reached: two stalls lit. The full ending comes with the giant wheel. */
+/** A board with no job on it: build anything, burn anything. */
+function Tinker() {
+  const { lit, tinker } = useWorkshop();
+  return (
+    <>
+      <Fair lit={lit} dim={0.6} />
+      <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-[2.4cqw] pt-[1.4cqh]">
+        <h1 className="font-rozha text-[1.9em] leading-none">Bua&rsquo;s own bench</h1>
+        <div className="flex items-center gap-[1.6cqw]">
+          <AudioSwitches />
+          <NotebookButton tip={false} />
+        </div>
+      </header>
+      <BuildBench beat={tinkerBench} onDone={() => tinker(false)} />
+    </>
+  );
+}
+
+/** What Bua makes of your night's work. */
+function verdict(wrong: number, hints: number, burnt: number) {
+  const slips = wrong + hints + burnt;
+  if (slips <= 6) return { title: "Master electrician", line: "Bua says she has nothing left to teach you about this chapter. She does not say that often." };
+  if (slips <= 20) return { title: "Bua's right hand", line: "You slipped, you looked again, and you mended it. That's the whole trade." };
+  return { title: "Apprentice, and a stubborn one", line: "Every stall is lit, and you lit it. Play again in a few days and see how much faster it goes." };
+}
+
 function End() {
-  const { lit, burnt, calls, called, wrong, hints, restart } = useWorkshop();
-  useEffect(() => sfx.solved(), []);
+  const { lit, burnt, calls, called, wrong, hints, restart, tinker } = useWorkshop();
+  const v = verdict(wrong, hints, burnt);
+  useEffect(() => {
+    sfx.solved();
+    setMood("tense");
+    markFinished("mela");
+  }, []);
   return (
     <div data-menu className="absolute inset-0">
-      <Fair lit={lit} dim={0.74} />
+      <Fair lit={lit} dim={0.55} ended />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[var(--night)]/90 via-[var(--night)]/60 to-transparent" />
       <div className="absolute inset-0 flex items-center justify-center gap-[3cqw] px-[4cqw]">
-        <div className="w-[36cqw]">
-          <h1 className="font-rozha text-[3.2em] leading-none text-[var(--marigold)]">Two stalls lit</h1>
-          <p className="mt-[1cqw] text-[1.15em] leading-snug">
-            The torch works and the puppets are dancing. Five more faults stand between you and the giant wheel. Those stalls are still being built.
-          </p>
-          <dl className="mt-[1.8cqw] grid grid-cols-[auto_auto] justify-start gap-x-[2cqw] gap-y-[0.4cqw] text-[1.05em]">
+        <div className="w-[35cqw]">
+          <p className="text-[1.05em] text-[var(--cream-dim)]">The whole mela is lit. Tonight you were</p>
+          <h1 className="font-rozha mt-[0.3cqw] text-[3em] leading-[1.05] text-[var(--marigold)]">{v.title}</h1>
+          <p className="mt-[0.9cqw] text-[1.12em] leading-snug">{v.line}</p>
+          <dl className="mt-[1.5cqw] grid grid-cols-[auto_auto] justify-start gap-x-[2cqw] gap-y-[0.35cqw] text-[1.05em]">
             <dt className="text-[var(--cream-dim)]">Predictions that came true</dt>
             <dd className="math">
               {called} of {calls}
             </dd>
-            <dt className="text-[var(--cream-dim)]">Spares left in the tin</dt>
-            <dd className="math">{Math.max(0, TIN - burnt)}</dd>
+            <dt className="text-[var(--cream-dim)]">Parts burnt</dt>
+            <dd className="math">{burnt}</dd>
             <dt className="text-[var(--cream-dim)]">Wrong answers</dt>
             <dd className="math">{wrong}</dd>
             <dt className="text-[var(--cream-dim)]">Hints asked</dt>
             <dd className="math">{hints}</dd>
           </dl>
-          <div className="mt-[2.4cqw] flex items-center gap-[1.4cqw]">
+          <p className="mt-[1.5cqw] rounded-[0.5cqw] border border-[var(--rani)]/70 bg-[var(--rani)]/15 px-[1cqw] py-[0.7cqw] leading-snug">
+            <b>At home:</b> cells and small batteries are safe to learn with. The wires in the wall carry 220 V. Those are only for a trained electrician.
+          </p>
+          <div className="mt-[1.8cqw] flex flex-wrap items-center gap-x-[1.4cqw] gap-y-[0.8cqw]">
             <Btn onClick={restart}>Play again</Btn>
+            <Btn tone="ghost" onClick={() => tinker(true)}>
+              Bua&rsquo;s own bench
+            </Btn>
+            <NotebookButton tip={false} />
             <LogButton onOpen={openLog} />
             <Link data-first href="/chapters" transitionTypes={["step-out"]} className="mela-focus text-[#dccdbb] underline decoration-dotted underline-offset-4 hover:text-[var(--cream)]">
               All chapters
             </Link>
           </div>
         </div>
-        <div className="mela-panel w-[48cqw] rounded-[0.9cqw] px-[2.2cqw] py-[1.8cqw]">
-          <h2 className="font-rozha text-[1.6em]">What you can now do</h2>
-          <ul className="mt-[0.8cqw] flex flex-col gap-[0.75cqw]">
+        <div className="mela-panel max-h-[90cqh] w-[53cqw] overflow-y-auto rounded-[0.9cqw] px-[2cqw] py-[1.5cqw]">
+          <h2 className="font-rozha text-[1.5em]">What you can now do</h2>
+          <p className="mt-[0.2cqw] leading-snug text-[var(--cream-dim)]">
+            Bua will ask you again tomorrow, then on day 3 and day 7: three minutes each, on the chapters page.{" "}
+            <Link href="/mela/revise" className="mela-focus text-[#dccdbb] underline decoration-dotted underline-offset-4 hover:text-[var(--cream)]">
+              Revision sheet
+            </Link>
+          </p>
+          <ul className="mt-[0.7cqw] flex flex-col gap-[0.4cqw] text-[0.9em]">
             {JOB.learned.map((l) => (
               <li key={l.text} className="leading-snug">
                 {l.text} <span className="whitespace-nowrap text-[0.85em] text-[var(--cream-dim)]">NCERT {l.ref}</span>
@@ -200,6 +319,7 @@ function Title() {
       onBegin={(fresh) => {
         unlockAudio();
         setAmbience("wind");
+        playMusic("mela");
         if (fresh && started) restart();
         else begin();
       }}
@@ -210,22 +330,34 @@ function Title() {
 export default function Workshop() {
   const screen = useWorkshop((s) => s.screen);
   const log = useWorkshop((s) => s.log);
-  // L opens "Story so far", except while typing an answer.
+  const notebook = useWorkshop((s) => s.notebook);
+  useEffect(() => stopMusic, []);
+  // L opens "Story so far" and J the notebook, except while typing an answer.
   useEffect(() => {
     if (screen === "title") return;
     const key = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== "l" || e.target instanceof HTMLInputElement || useWorkshop.getState().log) return;
+      const k = e.key.toLowerCase();
+      const s = useWorkshop.getState();
+      if ((k !== "l" && k !== "j") || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || s.log || s.notebook) return;
       e.preventDefault();
-      openLog();
+      if (k === "l") openLog();
+      else s.setNotebook(true);
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [screen]);
-  useEffect(() => () => useWorkshop.getState().setLog(false), []);
+  useEffect(
+    () => () => {
+      useWorkshop.getState().setLog(false);
+      useWorkshop.getState().setNotebook(false);
+    },
+    [],
+  );
   return (
     <>
       <div className="stage mela">
-        {screen === "title" ? <Title /> : screen === "map" ? <FairMap /> : screen === "end" ? <End /> : <StallScreen />}
+        {screen === "title" ? <Title /> : screen === "map" ? <FairMap /> : screen === "end" ? <End /> : screen === "bench" ? <Tinker /> : <StallScreen />}
+        {notebook && screen !== "title" && <Notebook onClose={() => useWorkshop.getState().setNotebook(false)} />}
         {log && screen !== "title" && <StoryLog chapter="mela" onClose={() => useWorkshop.getState().setLog(false)} />}
       </div>
       <MenuKeys />

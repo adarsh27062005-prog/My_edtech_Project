@@ -5,7 +5,7 @@
  */
 import type { Board, Gap, Part, Size } from "./circuit";
 
-export type Speaker = "bua" | "pinky" | "babu" | "narration";
+export type Speaker = "bua" | "pinky" | "babu" | "chachi" | "halwai" | "narration";
 
 export interface Line {
   who: Speaker;
@@ -52,7 +52,11 @@ export type Goal =
   /** An ammeter reads the current through the tagged part, and a voltmeter the voltage across it. */
   | { kind: "meters"; of: string }
   /** The tagged part carries this current. */
-  | { kind: "amps"; of: string; value: number };
+  | { kind: "amps"; of: string; value: number }
+  /** Each tagged part carries its own current, and the parts in `main` carry all of it. */
+  | { kind: "loads"; of: string; series?: boolean; want: Record<string, number>; main?: ("fuse" | "ammeter")[] }
+  /** No goal: Bua's own bench, to try anything on. */
+  | { kind: "free"; of: string };
 
 /**
  * One step of a lesson. Bua says one thing and, if there is something to do, the one place to tap
@@ -63,13 +67,13 @@ export interface LessonStep {
   /** Parts to point at. */
   point?: Gap[];
   /** "Put the key in." The one thing to do, and what it does to the board. */
-  tap?: { gap: Gap; label: string; key?: boolean; put?: Part; off?: boolean; turn?: boolean };
+  tap?: { gap: Gap; label: string; key?: boolean; put?: Part; swap?: Part; off?: boolean; turn?: boolean };
   /** Slide a rheostat down to this setting. */
   slide?: { gap: Gap; by: number; to: number; label: string };
   /** A line of working, added to the slate. */
   write?: string;
   /** A part to show beside its circuit symbol. */
-  symbol?: Part;
+  symbol?: Part | "joint" | "cross";
 }
 
 export interface LessonBeat {
@@ -124,10 +128,12 @@ export interface OhmBeat extends Help {
 export interface NumberBeat extends Help, Question {
   kind: "number";
   id: string;
-  /** The circuit in question, running, shown beside it. */
+  /** The circuit in question, shown beside it. If its key is out, the key goes in once the answer is right. */
   board?: Board;
   size?: Size;
   remember?: string;
+  /** Said when the answer is right: what the number means. */
+  done: string;
 }
 
 export interface Option {
@@ -146,12 +152,56 @@ export interface ChoiceBeat extends Help {
   options: Option[];
 }
 
+/** Choose a wire: each dial multiplies its resistance. The bench shows what it does. */
+export interface WireBeat extends Help {
+  kind: "wire";
+  id: string;
+  prompt: string;
+  remember?: string;
+  volts: number;
+  /** A lamp at the end of the line. Without one this is a plan on paper for a 220 V coil. */
+  lamp?: Part;
+  base: number;
+  dials: { id: "long" | "thick" | "metal"; label: string; start: number; options: { text: string; times: number; metal?: "nichrome" | "iron" | "copper" }[] }[];
+  goal: number;
+  /** Said for a setting that deserves more than "too much" or "too little". */
+  replies?: { pick: number[]; say: string }[];
+  done: string;
+  answer: number[];
+}
+
+/** Put each thing where it belongs. */
+export interface MatchBeat extends Help {
+  kind: "match";
+  id: string;
+  prompt: string;
+  items: string[];
+  slots: { text: string; item: number; why: string }[];
+  /** Said when the item at this index goes in a wrong place. */
+  wrong: string[];
+  done: string;
+}
+
+/** A dead line of lamps: find the broken one with the voltmeter. */
+export interface ProbeBeat extends Help {
+  kind: "probe";
+  id: string;
+  prompt: string;
+  remember?: string;
+  lamps: number;
+  volts: number;
+  ohms: number;
+  /** Which lamp is broken, counting from 0. */
+  dead: number;
+  done: string;
+}
+
 export interface SayBeat {
   kind: "say";
   lines: Line[];
 }
 
-export type Beat = SayBeat | LessonBeat | BuildBeat | OhmBeat | NumberBeat | ChoiceBeat;
+export type Beat = SayBeat | LessonBeat | BuildBeat | OhmBeat | NumberBeat | ChoiceBeat | WireBeat | MatchBeat | ProbeBeat;
 
 export interface Stall {
   id: string;
@@ -172,6 +222,4 @@ export interface Job {
   stalls: Stall[];
   /** What the player can now do, with the NCERT section. */
   learned: { text: string; ref: string }[];
-  /** Stalls on the map that can't be opened yet. */
-  soon: { id: string; name: string }[];
 }

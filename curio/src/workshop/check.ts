@@ -1,6 +1,6 @@
 /** Judges for the Workshop: does the circuit do its job, and if not, what is wrong with it? */
 import { burn, ends, glow, looseEnds, solve, type Board, type Burn, type Gap, type Part, type Solved } from "./circuit";
-import type { Field, Goal } from "./types";
+import type { Field, Goal, ProbeBeat, WireBeat } from "./types";
 
 export interface Verdict {
   ok: boolean;
@@ -77,6 +77,8 @@ export function whyDark(b: Board, at: Gap): Verdict {
 
 export function judge(b: Board, s: Solved, goal: Goal): Verdict {
   const no = (say: string, look?: string[]): Verdict => ({ ok: false, say, look });
+  if (goal.kind === "free") return { ok: false, say: "" };
+  if (goal.kind === "loads") return judgeLoads(b, s, goal);
   const at = findTag(b, goal.of);
   if (!at) return no("The lamp isn't on the board yet.");
   const I = Math.abs(s.amps[at]);
@@ -119,6 +121,52 @@ export function judge(b: Board, s: Solved, goal: Goal): Verdict {
   }
   return { ok: true, say: "" };
 }
+
+/** Several parts, each with its own right current: lamps in series, or stalls side by side. */
+function judgeLoads(b: Board, s: Solved, goal: Extract<Goal, { kind: "loads" }>): Verdict {
+  const no = (say: string, look?: string[]): Verdict => ({ ok: false, say, look });
+  const tags = Object.keys(goal.want);
+  const on = tags.filter((t) => findTag(b, t));
+  if (on.length < tags.length) return no(on.length ? "Not everything is on the board yet. There's still something for you in the tin." : "There's nothing on the board to light yet.");
+  const series = goal.series;
+  for (const t of tags) {
+    const g = findTag(b, t)!;
+    const I = Math.abs(s.amps[g]);
+    if (I < 1e-3) return no(`Nothing flows through the ${b[g].name}. ${whyDark(b, g).say}`, whyDark(b, g).look ?? ends(g));
+    if (near(I, goal.want[t])) continue;
+    const V = Math.abs(s.volts[g]);
+    if (series) return no(`The ${b[g].name} gets ${plain(I)} A. In one single path, every part gets the same ${plain(goal.want[t])} A. Is there a second road somewhere?`, ends(g));
+    return no(`The ${b[g].name} gets only ${plain(V)} V. It's sharing the battery's push with something else. Give it a road of its own, straight from one rail to the other.`, ends(g));
+  }
+  const all = series ? Object.values(goal.want)[0] : Object.values(goal.want).reduce((x, y) => x + y, 0);
+  for (const kind of goal.main ?? []) {
+    const here = Object.keys(b).filter((g) => b[g].kind === kind);
+    const name = kind === "fuse" ? "fuse" : "ammeter";
+    if (!here.length) return no(`Everything glows, but there's no ${name} on the board.${kind === "fuse" ? " Nothing is guarding this line." : ""}`);
+    if (!here.some((g) => near(Math.abs(s.amps[g]), all))) return no(`The ${name} is on a side road. It should stand in the main path, where all ${plain(all)} A pass.`, ends(here[0]));
+  }
+  return { ok: true, say: "" };
+}
+
+/** Resistance of the wire the dials describe. */
+export const wireOhms = (w: WireBeat, pick: number[]) => Number((w.base * w.dials.reduce((r, d, i) => r * d.options[pick[i]].times, 1)).toPrecision(6));
+
+/** The dead line, with the voltmeter across one lamp (or none) and some lamps already changed. */
+export function probeBoard(p: ProbeBeat, at: number | null, fixed: boolean): Board {
+  const b: Board = { "v:0:1": wirePart, [`v:${p.lamps}:1`]: wirePart };
+  for (let c = 0; c < p.lamps; c++) {
+    const dead = c === p.dead && !fixed;
+    b[`h:${c}:1`] = { kind: "bulb", name: `lamp ${c + 1}`, label: String(c + 1), ohms: p.ohms, amps: p.volts / p.ohms / p.lamps, fixed: true, dead, secret: dead };
+    b[`h:${c}:2`] = c === 0 ? { kind: "key", name: "key", fixed: true, closed: true } : c === 1 ? { kind: "cell", name: `${p.volts} V battery`, volts: p.volts, fixed: true } : wirePart;
+  }
+  if (at !== null) {
+    b[`h:${at}:0`] = { kind: "voltmeter", name: "voltmeter", fixed: true, max: 15 };
+    b[`v:${at}:0`] = wirePart;
+    b[`v:${at + 1}:0`] = wirePart;
+  }
+  return b;
+}
+const wirePart: Part = { kind: "wire", name: "wire", fixed: true };
 
 export function burnText(b: Board, s: Solved, at: Burn): string {
   const p = b[at.gap];

@@ -9,14 +9,17 @@
  *
  *   footprints: a slow music-box waltz in D minor. Snow, gaslight, a mystery.
  *   heist:      a 1970s Bombay caper in A minor. Vibraphone, plucked bass, brushes, a tabla.
+ *   mela:       a winter fair at night, in the Khamaj scale on D. Plucked string, reed organ, a
+ *               dholak in eight beats. "calm" is thin, for thinking; "tense" here means festive.
  */
 
 import { audioGraph } from "./sound";
 
-export type Theme = "footprints" | "heist";
+export type Theme = "footprints" | "heist" | "mela";
 export type Mood = "calm" | "tense";
 
 const LEVEL = 0.38; // music bus level under the master
+const TRIM: Record<Theme, number> = { footprints: 1, heist: 1, mela: 1.6 }; // the mela's strings are thinner, so lift them to match
 const DUCKED = 0.42; // fraction kept while a voice plays
 
 let on = typeof window === "undefined" || localStorage.getItem("curio-music") !== "0";
@@ -66,7 +69,7 @@ export function playMusic(theme: Theme, m: Mood = "calm") {
   const { ctx, master, noise } = g;
   const bus = ctx.createGain();
   bus.gain.value = 0;
-  bus.gain.setTargetAtTime(LEVEL * (ducked ? DUCKED : 1), ctx.currentTime, 1.2);
+  bus.gain.setTargetAtTime(LEVEL * TRIM[theme] * (ducked ? DUCKED : 1), ctx.currentTime, 1.2);
   bus.connect(master);
   const wet = ctx.createGain();
   wet.gain.value = 1;
@@ -94,7 +97,7 @@ export function duck(v: boolean) {
   ducked = v;
   const g = audioGraph();
   if (!g || !playing) return;
-  playing.bus.gain.setTargetAtTime(LEVEL * (v ? DUCKED : 1), g.ctx.currentTime, v ? 0.15 : 0.8);
+  playing.bus.gain.setTargetAtTime(LEVEL * TRIM[playing.theme] * (v ? DUCKED : 1), g.ctx.currentTime, v ? 0.15 : 0.8);
 }
 
 function stop() {
@@ -116,7 +119,7 @@ function tick(p: Playing) {
   if (!g || playing !== p) return;
   // Schedule a bar a little before it starts, so timing never depends on the timer.
   while (p.nextBar < g.ctx.currentTime + 0.35) {
-    const len = (p.theme === "footprints" ? footprintsBar : heistBar)(g.ctx, p, p.bar, p.nextBar);
+    const len = BARS[p.theme](g.ctx, p, p.bar, p.nextBar);
     p.bar++;
     p.nextBar += len;
   }
@@ -255,6 +258,36 @@ function tabla(ctx: BaseAudioContext, p: Playing, t: number, vol: number, high =
   send(g, p, 0.25);
   o.start(t);
   o.stop(t + 0.4);
+}
+
+/** Ektara: one plucked string, with the buzz of a wide bridge. */
+function string(ctx: BaseAudioContext, p: Playing, n: number, t: number, vol: number, len = 1.1) {
+  const lp = ctx.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.Q.value = 3;
+  lp.frequency.setValueAtTime(3600, t);
+  lp.frequency.exponentialRampToValueAtTime(700, t + 0.4);
+  const g = env(ctx, t, vol, 0.004, len);
+  osc(ctx, "sawtooth", hz(n), t, t + len + 0.1).connect(lp);
+  osc(ctx, "triangle", hz(n), t, t + len + 0.1, 6).connect(lp);
+  lp.connect(g);
+  send(g, p, 0.4);
+}
+
+/** Harmonium: two reeds a hair apart, breathing in and out. */
+function reed(ctx: BaseAudioContext, p: Playing, n: number, t: number, dur: number, vol: number) {
+  const lp = ctx.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 1700;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.07);
+  g.gain.setValueAtTime(vol, t + Math.max(0.08, dur - 0.08));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.12);
+  for (const d of [-5, 5]) osc(ctx, "square", hz(n), t, t + dur + 0.2, d).connect(lp);
+  osc(ctx, "sawtooth", hz(n + 12), t, t + dur + 0.2).connect(lp);
+  lp.connect(g);
+  send(g, p, 0.35);
 }
 
 function makeReverb(ctx: BaseAudioContext) {
@@ -397,6 +430,70 @@ function heistBar(ctx: BaseAudioContext, p: Playing, bar: number, t: number) {
   return len;
 }
 
+/* ------------------------------------------------------------------ mela: a winter fair at night */
+
+// D Khamaj, 4/4: the seventh is natural going up and flat coming down. I - I - IV - V, I - bVII - IV - I.
+const ML = [
+  { root: 38, chord: [62, 66, 69] },
+  { root: 38, chord: [62, 66, 69] },
+  { root: 43, chord: [62, 67, 71] },
+  { root: 45, chord: [61, 64, 69] },
+  { root: 38, chord: [62, 66, 69] },
+  { root: 36, chord: [60, 64, 67] },
+  { root: 43, chord: [62, 67, 71] },
+  { root: 38, chord: [62, 66, 69] },
+];
+// The tune: [eighth, midi, length in eighths], one list for each bar. Our own.
+const MELA_TUNE: [number, number, number][][] = [
+  [[0, 69, 2], [2, 71, 1], [3, 69, 1], [4, 66, 2], [6, 64, 1], [7, 66, 1]],
+  [[0, 69, 3], [3, 74, 1], [4, 73, 1], [5, 71, 1], [6, 69, 2]],
+  [[0, 71, 2], [2, 74, 1], [3, 71, 1], [4, 69, 1], [5, 67, 1], [6, 71, 2]],
+  [[0, 69, 1], [1, 67, 1], [2, 66, 1], [3, 64, 1], [4, 69, 4]],
+  [[0, 74, 2], [2, 76, 1], [3, 74, 1], [4, 72, 1], [5, 71, 1], [6, 69, 2]],
+  [[0, 72, 2], [2, 71, 1], [3, 69, 1], [4, 67, 3], [7, 69, 1]],
+  [[0, 71, 1], [1, 69, 1], [2, 67, 2], [4, 66, 1], [5, 67, 1], [6, 64, 2]],
+  [[0, 66, 1], [1, 64, 1], [2, 62, 6]],
+];
+// Keherwa, the eight-beat folk rhythm: low drum on "dha", "ge" and "dhi", high on "na" and "ti".
+const KEHERWA: [number, boolean, number][] = [[0, false, 0.13], [1, false, 0.06], [2, true, 0.07], [3, true, 0.04], [4, true, 0.07], [5, true, 0.035], [6, false, 0.09], [7, true, 0.06]];
+
+function melaBar(ctx: BaseAudioContext, p: Playing, bar: number, t: number) {
+  const festive = mood === "tense";
+  const beat = festive ? 0.56 : 0.72; // about 107 or 83 bpm
+  const len = beat * 4;
+  const at = (i: number) => t + i * (beat / 2);
+  const c = ML[bar % 8];
+  const phrase = Math.floor(bar / 8) % 4;
+  const r = rng(bar * 7907 + 3);
+
+  pad(ctx, p, [c.root + 12, c.root + 19, c.chord[1]], t, len, festive ? 0.011 : 0.014, 700);
+  pluck(ctx, p, c.root, t, 0.1);
+  pluck(ctx, p, c.root + 7, t + beat * 2, 0.07);
+
+  if (!festive) {
+    // Thin and slow: the string picks at the chord, the drum only taps.
+    for (const i of [0, 3, 4, 6]) if (i === 0 || r() < 0.7) string(ctx, p, c.chord[Math.floor(r() * 3)] + (r() < 0.25 ? 12 : 0), at(i), i === 0 ? 0.03 : 0.02);
+    tabla(ctx, p, t, 0.06);
+    tabla(ctx, p, at(4), 0.03, true);
+    if (bar % 2) tabla(ctx, p, at(6), 0.04);
+    // Now and then a few notes of the tune drift over from the other side of the fair.
+    if (phrase === 2) for (const [pos, n, l] of MELA_TUNE[bar % 8]) reed(ctx, p, n, at(pos), l * (beat / 2) * 0.9, 0.005);
+    return len;
+  }
+
+  for (const [i, high, v] of KEHERWA) tabla(ctx, p, at(i), v, high);
+  if (bar % 4 === 3) for (const i of [7, 7.5]) tabla(ctx, p, at(i), 0.07, true);
+  for (let i = 0; i < 8; i += 2) brush(ctx, p, p.noise, at(i + 1), 0.022, 0.05, 8500);
+  for (const [pos, n, l] of MELA_TUNE[bar % 8]) {
+    if (phrase !== 3) reed(ctx, p, n, at(pos), l * (beat / 2) * 0.9, 0.012);
+    if (phrase % 2 === 1) string(ctx, p, n + 12, at(pos), 0.03, 0.8);
+  }
+  if (phrase === 0 || phrase === 2) for (const i of [2, 3, 6]) c.chord.forEach((n) => string(ctx, p, n, at(i), 0.012, 0.5));
+  return len;
+}
+
+const BARS: Record<Theme, (ctx: BaseAudioContext, p: Playing, bar: number, t: number) => number> = { footprints: footprintsBar, heist: heistBar, mela: melaBar };
+
 /**
  * Render a theme offline, for checking levels (dev only; the page exposes it as window.__music).
  * Returns the buffer and its peak and loudness.
@@ -413,7 +510,7 @@ export async function renderPreview(theme: Theme, m: Mood, seconds = 30) {
     d[i] = last * 3.5 + w * 0.04;
   }
   const bus = ctx.createGain();
-  bus.gain.value = LEVEL * 0.9;
+  bus.gain.value = LEVEL * TRIM[theme] * 0.9;
   bus.connect(ctx.destination);
   const wet = ctx.createGain();
   wet.connect(makeReverb(ctx)).connect(bus);
@@ -422,7 +519,7 @@ export async function renderPreview(theme: Theme, m: Mood, seconds = 30) {
   mood = m;
   fpLast = 77;
   while (p.nextBar < seconds - 3) {
-    p.nextBar += (theme === "footprints" ? footprintsBar : heistBar)(ctx, p, p.bar, p.nextBar);
+    p.nextBar += BARS[theme](ctx, p, p.bar, p.nextBar);
     p.bar++;
   }
   mood = was;

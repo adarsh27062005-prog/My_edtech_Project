@@ -1,6 +1,8 @@
 # Workshop 1: Light Up the Mela
 
-**Status:** design approved 12 December 2026. The bench and stalls 1 and 2 are built (`/mela`), with plain shapes, no voices and no music yet. The founder's first play (12 December) got stuck on the first puzzle: it tested ideas the game had not taught. Since then every idea has a guided lesson before any puzzle uses it.
+**Status:** built in full on 13 December 2026 (`/mela`): all seven stalls and the giant wheel, paintings, music, acted voices, notebook, review questions and revision sheet. Next, the founder plays it and we compare it with chapters 1 and 2.
+
+**What changed on the way:** the founder's first play (12 December) got stuck on the first puzzle, because it tested ideas the game had not taught. Since then every idea has a guided lesson before any puzzle uses it.
 
 **Rule for every stall:** assume the player has not read the chapter. Bua shows it, the player does it with her (a `lesson` beat: one thing glows, nothing can go wrong), and only then comes the puzzle. One new idea per lesson, a worked example with other numbers before every sum, and the rule stays written above the puzzle. The short circuit is shown before the player can make one. Predictions start at the lantern, not before.
 **Framework:** Workshop (build something, change it, watch it work or fail). **Subject:** CBSE Class 10 Science.
@@ -94,7 +96,7 @@ Built in from the first day, not fixed later:
 
 ## 7. Build order
 
-Where it lives: physics in `curio/src/workshop/circuit.ts`, judging and Bua's explanations in `check.ts`, the story and puzzles in `jobs/bench01.ts`, screens in `curio/src/components/workshop/`. Run `npx jiti scripts/check-workshop.ts` in `curio/` after any change: it tests the physics on circuits with known answers, then every puzzle and the usual mistakes.
+Where it lives: physics in `curio/src/workshop/circuit.ts`, judging and Bua's explanations in `check.ts`, the story and puzzles in `jobs/` (one file for each stall; `bench01.ts` joins them), the notebook in `notes.ts`, screens in `curio/src/components/workshop/`. Run `npx jiti scripts/check-workshop.ts` in `curio/` after any change: it tests the physics on circuits with known answers, then every puzzle and the usual mistakes.
 
 1. **The bench**, with plain shapes: circuit solver, parts, meters, glow, melting, keyboard and touch. Solver tested against known circuits.
 2. **Stalls 1 and 2** fully playable. Founder plays them: is tinkering fun? Change the bench here, while it is cheap.
@@ -102,7 +104,31 @@ Where it lives: physics in `curio/src/workshop/circuit.ts`, judging and Bua's ex
 4. **Paintings** (education Figma credits), **voices** and music.
 5. Notebook, revision sheet, review questions, chapter card, full check of both sizes.
 
-## 8. What the player knows at the end (debrief list)
+## 8. Where each NCERT exercise type is practised
+
+We never copy an exercise. Each row is the kind of question, asked with our own numbers.
+
+| NCERT asks | Where the player does it |
+|---|---|
+| Charge and current, work and charge (11.1, 11.2) | Torch: `charge`, `work` |
+| Where the meters go; read a circuit diagram (11.1 to 11.3) | Torch, Puppets: `torch-diagram`, `meters`, `meter-diagram` |
+| R from a V–I table and its graph (11.4) | Puppets: `ohm` |
+| Change the length, area or diameter; R = ρl/A (11.5) | Bangles: `half-double`, `diameter`, `copper-line` |
+| Which material, and why (11.5, 11.7.1) | Bangles: `metals`; Jalebi: `gas` |
+| Series: total, current, each voltage (11.6.1) | Gate: `gate-line`, `shares`, `probe` |
+| Parallel: each current and the total (11.6.2) | Food: `lane`, `rp` |
+| Three equal resistors to make a given total; highest and lowest (11.6.2) | Food: `coils`, `extremes` |
+| Why homes are wired in parallel (11.6.2) | Gate: `why-not-series`; Food: `why-parallel` |
+| Why the cord stays cool; heat in a given time (11.7) | Jalebi: `cord`, `heat` |
+| Current and resistance from the rating plate (11.8) | Jalebi: `plate` |
+| Which fuse (11.7.1) | Main box: `total`, `which-fuse` |
+| Energy in units and the bill (11.8) | Main box: `bill` |
+| A wire cut into equal parts, then joined in parallel | Review: `mela-cut`; revision sheet |
+| A bulb on half its voltage | Review: `mela-half-volts`; revision sheet |
+| How many lamps a line can carry | Review: `mela-most`; revision sheet |
+| Heat in series compared with parallel | Review: `mela-two-coils`; revision sheet |
+
+## 9. What the player knows at the end (debrief list)
 
 1. Current needs a closed path, and I = Q/t. (11.1)
 2. A cell gives each coulomb energy: V = W/Q. (11.2)

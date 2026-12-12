@@ -20,8 +20,14 @@ export interface Part {
   volts?: number;
   /** Bulb: the current it is made for. Fuse: its rating. */
   amps?: number;
-  /** Rheostat: largest setting. */
+  /** Rheostat: largest setting. Meter: the reading at the end of its scale. */
   max?: number;
+  /** Written beside the part instead of its ohms: "2 m, thin". */
+  label?: string;
+  /** Resistor: drawn as a bare wire of this length and thickness, or as a coil that glows when hot. */
+  look?: { long?: number; thick?: number; metal?: "nichrome" | "iron" | "copper"; coil?: boolean };
+  /** Burnt out, but you can't see it from outside. */
+  secret?: boolean;
   /** Cell: turned round. Otherwise its + end is on the right (or at the bottom). */
   flip?: boolean;
   /** Key: plug is in. */

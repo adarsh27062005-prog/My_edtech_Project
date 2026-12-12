@@ -5,7 +5,7 @@ import { focusSoon } from "@/components/chapter/MenuKeys";
 import { logLine } from "@/components/chapter/logStore";
 import { sfx } from "@/game/audio/sound";
 import { speak } from "@/game/audio/voice";
-import { burn, solve, type Board, type Gap, type Part } from "@/workshop/circuit";
+import { burn, solve, type Board, type Gap } from "@/workshop/circuit";
 import type { LessonBeat, LessonStep } from "@/workshop/types";
 import BoardView, { PartIcon, SymbolIcon } from "./BoardView";
 import { Btn, Face } from "./ui";
@@ -17,13 +17,15 @@ function after(b: Board, s: LessonStep): { board: Board; hot: Gap | null } {
   let next = { ...b };
   if (s.slide) next[s.slide.gap] = { ...next[s.slide.gap], ohms: s.slide.to };
   if (s.tap) {
-    const { gap, key, put, off, turn } = s.tap;
+    const { gap, key, put, swap, off, turn } = s.tap;
     if (key) next[gap] = { ...next[gap], closed: !next[gap].closed };
-    if (put) next[gap] = put;
+    if (put ?? swap) next[gap] = (put ?? swap)!;
     if (turn) next[gap] = { ...next[gap], flip: !next[gap].flip };
     if (off) delete next[gap];
   }
   const hot = burn(next, solve(next));
+  // What burnt stays burnt, and the key comes out.
+  if (hot && hot.why !== "short") next[hot.gap] = { ...next[hot.gap], dead: true };
   if (hot) next = openKeys(next);
   return { board: next, hot: hot?.gap ?? null };
 }
@@ -43,7 +45,8 @@ export default function Lesson({ beat, onDone }: { beat: LessonBeat; onDone: () 
   if (step.slide && slid !== null) board = { ...board, [step.slide.gap]: { ...board[step.slide.gap], ohms: slid } };
 
   const slate = beat.steps.slice(0, i + 1).flatMap((s) => (s.write ? [s.write] : []));
-  const symbols = beat.steps.slice(0, i + 1).flatMap((s): Part[] => (s.symbol ? [s.symbol] : []));
+  const symbols = beat.steps.slice(0, i + 1).flatMap((s) => (s.symbol ? [s.symbol] : []));
+  const many = beat.steps.filter((s) => s.symbol).length > 4;
   const sliding = !!step.slide && slid !== step.slide.to;
 
   useEffect(() => speak("bua", step.say), [step.say]);
@@ -61,7 +64,7 @@ export default function Lesson({ beat, onDone }: { beat: LessonBeat; onDone: () 
     const made = after(board, step);
     if (made.hot) sfx.slam();
     else if (step.tap.key && !board[g].closed) sfx.lever();
-    else if (step.tap.put) sfx.pin();
+    else if (step.tap.put || step.tap.swap) sfx.pin();
     else sfx.dial();
     go(i + 1);
   };
@@ -82,14 +85,14 @@ export default function Lesson({ beat, onDone }: { beat: LessonBeat; onDone: () 
               className={beat.size.rows === 2 ? (beat.size.cols === 3 ? "w-[44cqw]" : "w-[52cqw]") : "h-[38cqw]"}
             />
           ) : symbols.length > 0 ? (
-            <div className="flex w-[46cqw] flex-col gap-[0.8cqw]">
-              {symbols.map((p) => (
-                <div key={p.kind} className="rise flex items-center gap-[1.6cqw] rounded-[0.6cqw] bg-[#f6ecd6] px-[1.4cqw] py-[0.5cqw] text-[#2b2236]">
+            <div className={`flex w-[46cqw] flex-col ${many ? "gap-[0.5cqw]" : "gap-[0.8cqw]"}`}>
+              {symbols.map((p, k) => (
+                <div key={k} className={`rise flex items-center gap-[1.6cqw] rounded-[0.6cqw] bg-[#f6ecd6] px-[1.4cqw] text-[#2b2236] ${many ? "py-[0.3cqw]" : "py-[0.5cqw]"}`}>
                   <span className="rounded-[0.4cqw] bg-[#6a3d20] px-[0.8cqw]">
-                    <PartIcon p={p} className="h-[6cqw] w-[8.2cqw]" />
+                    <PartIcon p={p} className={many ? "h-[4.4cqw] w-[8.2cqw]" : "h-[6cqw] w-[8.2cqw]"} />
                   </span>
-                  <span className="w-[8cqw] text-[1.15em] font-medium">{p.name}</span>
-                  <SymbolIcon p={p} className="h-[6cqw] w-[12cqw]" />
+                  <span className="w-[11cqw] text-[1.15em] font-medium">{p === "joint" ? "wires joined" : p === "cross" ? "wires crossing" : p.kind === "resistor" ? "resistor" : (p.volts ?? 0) > 2 ? "battery" : p.name}</span>
+                  <SymbolIcon p={p} className={many ? "h-[4.4cqw] w-[12cqw]" : "h-[6cqw] w-[12cqw]"} />
                 </div>
               ))}
             </div>

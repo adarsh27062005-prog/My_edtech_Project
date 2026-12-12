@@ -1,5 +1,5 @@
 /**
- * Lists every spoken line (the detective case, both acts, and the heist jobs) for the voice generator.
+ * Lists every spoken line (the detective case, every act, the heist jobs and the workshop) for the voice generator.
  * Run: npx jiti scripts/vo-lines.ts  ->  voice-source/lines.json
  */
 import { writeFileSync } from "node:fs";
@@ -8,6 +8,7 @@ import { case01act2 } from "../src/game/case/case01-act2";
 import { case01act3 } from "../src/game/case/case01-act3";
 import type { CaseFile } from "../src/game/case/types";
 import { job01 } from "../src/heist/jobs/job01";
+import { bench01 } from "../src/workshop/jobs/bench01";
 import { allPlainHints } from "../src/game/state/lead";
 import { BOARD_READY } from "../src/game/state/store";
 
@@ -72,6 +73,25 @@ for (const act of [case01, case01act2, case01act3] as CaseFile[]) {
 // The heist: every dialogue line in every room.
 chapter = "heist";
 for (const job of [job01]) walk(job.rooms);
+
+// The workshop: the scenes, every lesson, and what Bua says about each answer.
+chapter = "mela";
+for (const stall of bench01.stalls) {
+  for (const b of stall.beats) {
+    if (b.kind === "say") {
+      walk(b.lines);
+      continue;
+    }
+    if (b.kind === "lesson") {
+      b.steps.forEach((s) => add("bua", s.say));
+      add("bua", b.rule);
+      continue;
+    }
+    b.hints.forEach((h) => add("bua", h));
+    if ("done" in b) add("bua", b.done);
+    if (b.kind === "choice") b.options.forEach((o) => add("bua", o.reply));
+  }
+}
 
 const lines = [...out.values()];
 writeFileSync("voice-source/lines.json", JSON.stringify(lines, null, 1));

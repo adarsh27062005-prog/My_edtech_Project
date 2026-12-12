@@ -24,4 +24,16 @@ export const CHAPTERS = [
     pages: "NCERT sections 3.1–3.3",
     start: "Start the job",
   },
+  {
+    id: "mela" as const,
+    href: "/mela",
+    art: "/game/bg/mela-fair.webp",
+    subject: "Science",
+    book: "Chapter 11: Electricity",
+    title: "Light Up the Mela",
+    kind: "A workshop in eight repairs",
+    play: "Learn each idea at Bijli Bua's bench, then wire it yourself: real circuits that glow, burn out or melt a fuse, until the giant wheel turns.",
+    pages: "NCERT sections 11.1–11.8",
+    start: "Open the toolbox",
+  },
 ];

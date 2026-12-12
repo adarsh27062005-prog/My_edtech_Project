@@ -16,7 +16,11 @@ const isDown = (gap: Gap) => gap[0] === "v";
 
 /** Needles swing from -55 to 55 degrees, and bang against the stop past the end of the scale. */
 const FULL = { ammeter: 1.5, voltmeter: 7.5 };
-const needle = (kind: "ammeter" | "voltmeter", value: number) => -55 + 110 * Math.min(1.06, Math.abs(value) / FULL[kind]);
+const needle = (p: Part, value: number) => -55 + 110 * Math.min(1.06, Math.abs(value) / (p.max ?? FULL[p.kind as keyof typeof FULL]));
+
+const METAL = { nichrome: "#a9b0b5", iron: "#7d7f86", copper: "#d0803f" };
+/** Red heat in a coil: nothing below 6 W, full glow at 20 W. */
+const heat = (p: Part, amps: number) => (p.look?.coil ? Math.max(0, Math.min(1, (amps * amps * (p.ohms ?? 0) - 6) / 14)) : 0);
 
 const COPPER = "#c9793f";
 const BRASS = "#d9a441";
@@ -36,6 +40,14 @@ function PartArt({ p, turn, amps, volts }: { p: Part; turn: number; amps: number
   const upright = turn ? `rotate(${-turn} ${mid} 0)` : undefined;
   switch (p.kind) {
     case "wire":
+      if (p.look)
+        return (
+          <g strokeLinecap="round" fill="none">
+            <line x1="6" y1="0" x2={S - 6} y2="0" stroke="#5f3417" strokeWidth="24" />
+            <line x1="6" y1="0" x2={S - 6} y2="0" stroke={METAL[p.look.metal ?? "copper"]} strokeWidth="20" />
+            <line x1="10" y1="-5" x2={S - 10} y2="-5" stroke="#fff" strokeOpacity="0.35" strokeWidth="3" />
+          </g>
+        );
       return (
         <g strokeLinecap="round" fill="none">
           <line x1="6" y1="0" x2={S - 6} y2="0" stroke="#5f3417" strokeWidth={p.fixed ? 10 : 15} />
@@ -76,15 +88,17 @@ function PartArt({ p, turn, amps, volts }: { p: Part; turn: number; amps: number
     }
     case "bulb": {
       const g = glow(p, amps);
+      // Burnt out inside, with nothing to see from outside.
+      const gone = p.dead && !p.secret;
       return (
         <g>
           <Leads a={38} b={S - 38} />
-          <circle cx={mid} cy="0" r="31" fill={p.dead ? "#2a2527" : "#efe9dd"} fillOpacity={p.dead ? 0.95 : 0.2} stroke="#d8cfbf" strokeWidth="2.5" />
+          <circle cx={mid} cy="0" r="31" fill={gone ? "#2a2527" : "#efe9dd"} fillOpacity={gone ? 0.95 : 0.2} stroke="#d8cfbf" strokeWidth="2.5" />
           <circle cx={mid} cy="0" r="31" fill="#ffc34d" opacity={Math.min(1, g * 0.85)} />
           <path
-            d={p.dead ? `M${mid - 22} 0 q6 -12 10 -3 M${mid + 22} 0 q-6 -12 -9 1` : `M${mid - 31} 0 h9 q4 -15 9 0 q4 15 8 0 q4 -15 9 0 q4 15 9 0 h9`}
+            d={gone ? `M${mid - 22} 0 q6 -12 10 -3 M${mid + 22} 0 q-6 -12 -9 1` : `M${mid - 31} 0 h9 q4 -15 9 0 q4 15 8 0 q4 -15 9 0 q4 15 9 0 h9`}
             fill="none"
-            stroke={g > 0.05 ? "#fffbe6" : p.dead ? "#6d6468" : "#8b7d68"}
+            stroke={g > 0.05 ? "#fffbe6" : gone ? "#6d6468" : "#8b7d68"}
             strokeWidth={g > 0.05 ? 4 : 3}
             strokeLinecap="round"
           />
@@ -92,7 +106,38 @@ function PartArt({ p, turn, amps, volts }: { p: Part; turn: number; amps: number
         </g>
       );
     }
-    case "resistor":
+    case "resistor": {
+      const { look } = p;
+      if (look?.coil) {
+        const hot = heat(p, amps);
+        const loops = `M24 0 ${Array.from({ length: 8 }, () => "c-3 -24 15 -24 13 0 c-1 14 -9 14 -7 0").join(" ")} h${S - 24 - 24 - 48}`;
+        return (
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <Leads a={26} b={S - 26} />
+            {hot > 0 && <path d={loops} stroke="#ff6a1f" strokeOpacity={0.35 * hot} strokeWidth="18" className="glow" />}
+            <path d={loops} stroke="#2a1c16" strokeWidth="7" />
+            <path d={loops} stroke="#9aa1a6" strokeWidth="4.5" />
+            {hot > 0 && <path d={loops} stroke="#ff7a2c" strokeOpacity={hot} strokeWidth="4.5" className="glow" />}
+          </g>
+        );
+      }
+      if (look) {
+        // A bare wire: twice as long hangs in twice the bends, twice the area is drawn thicker.
+        const bends = Math.max(1, Math.round((look.long ?? 1) * 2));
+        const step = (S - 44) / bends;
+        const high = 9 + 9 * Math.min(3, look.long ?? 1);
+        const d = `M22 0 ${Array.from({ length: bends }, (_, i) => `q${step / 2} ${i % 2 ? high : -high} ${step} 0`).join(" ")}`;
+        const w = 4 * Math.sqrt(look.thick ?? 1) * 1.25;
+        return (
+          <g fill="none" strokeLinecap="round">
+            <Leads a={20} b={S - 20} />
+            <path d={d} stroke="#2a1c16" strokeWidth={w + 3} />
+            <path d={d} stroke={METAL[look.metal ?? "nichrome"]} strokeWidth={w} />
+            <circle cx="20" cy="0" r="7" fill={BRASS} stroke="#6b4510" strokeWidth="1.5" />
+            <circle cx={S - 20} cy="0" r="7" fill={BRASS} stroke="#6b4510" strokeWidth="1.5" />
+          </g>
+        );
+      }
       return (
         <g>
           <Leads a={26} b={S - 26} />
@@ -102,6 +147,7 @@ function PartArt({ p, turn, amps, volts }: { p: Part; turn: number; amps: number
           ))}
         </g>
       );
+    }
     case "rheostat": {
       const x = 30 + (S - 60) * ((p.ohms ?? 0) / (p.max ?? 20));
       return (
@@ -133,13 +179,16 @@ function PartArt({ p, turn, amps, volts }: { p: Part; turn: number; amps: number
         <g>
           <Leads a={26} b={S - 26} />
           <rect x="24" y="-12" width={S - 48} height="24" rx="10" fill="#cfe4ea" fillOpacity="0.35" stroke="#cfe4ea" strokeWidth="2" />
-          <path d={p.dead ? `M30 0 h22 m16 0 h${S - 98}` : `M30 0 h${S - 60}`} stroke="#d9d2c2" strokeWidth="3" />
+          <path d={p.dead ? `M30 0 h20 q4 1 5 6 M${S - 30} 0 h-20 q-4 1 -5 6` : `M30 0 h${S - 60}`} fill="none" stroke="#f3e7c4" strokeWidth="3" strokeLinecap="round" />
+          {p.dead && <ellipse cx={mid} cy="0" rx="20" ry="9" fill="#1c1410" opacity="0.55" />}
+          <rect x="22" y="-13" width="14" height="26" rx="3" fill={BRASS} stroke="#6b4510" strokeWidth="1.5" />
+          <rect x={S - 36} y="-13" width="14" height="26" rx="3" fill={BRASS} stroke="#6b4510" strokeWidth="1.5" />
         </g>
       );
     case "ammeter":
     case "voltmeter": {
       const value = p.kind === "ammeter" ? amps : volts;
-      const a = needle(p.kind, value);
+      const a = needle(p, value);
       return (
         <g>
           <Leads a={28} b={S - 28} />
@@ -164,10 +213,19 @@ function PartArt({ p, turn, amps, volts }: { p: Part; turn: number; amps: number
 }
 
 /** "5 Ω", written beside a part. */
-const tagOf = (p: Part) => (p.kind === "resistor" || p.kind === "rheostat" || p.showOhms ? `${p.ohms} Ω` : p.kind === "fuse" ? `${p.amps} A` : "");
+export const tagOf = (p: Part) => p.label ?? (p.kind === "resistor" || p.kind === "rheostat" || p.showOhms ? `${p.ohms} Ω` : p.kind === "fuse" ? `${p.amps} A` : "");
 
 /** Small picture of a part, for the tin. */
-export function PartIcon({ p, className = "h-[3.6cqw] w-[4.9cqw]" }: { p: Part; className?: string }) {
+export function PartIcon({ p, className = "h-[3.6cqw] w-[4.9cqw]" }: { p: Part | "joint" | "cross"; className?: string }) {
+  if (typeof p === "string")
+    return (
+      <svg viewBox={`0 -48 ${S} 96`} className={className} fill="none" strokeLinecap="round" aria-hidden>
+        <path d={`M8 0 H${S - 8}`} stroke={COPPER} strokeWidth="8" />
+        {p === "cross" && <path d={`M${S / 2} -40 V40`} stroke="#573019" strokeWidth="16" />}
+        <path d={`M${S / 2} -40 V40`} stroke={p === "cross" ? "#b3476d" : COPPER} strokeWidth="8" />
+        {p === "joint" && <circle cx={S / 2} cy="0" r="11" fill={BRASS} stroke="#6b4510" strokeWidth="2" />}
+      </svg>
+    );
   return (
     <svg viewBox={`0 -48 ${S} 96`} className={className} aria-hidden>
       <PartArt p={p} turn={0} amps={0} volts={0} />
@@ -200,7 +258,7 @@ function describe(gap: Gap, p: Part | undefined) {
   const where = d === "h" ? `Row ${Number(r) + 1}, gap ${Number(c) + 1} across` : `Column ${Number(c) + 1}, gap ${Number(r) + 1} down`;
   if (!p) return `${where}: empty`;
   const plus = p.flip ? (d === "h" ? "left" : "top") : d === "h" ? "right" : "bottom";
-  const more = p.kind === "cell" ? `, + end at the ${plus}` : p.kind === "key" ? (p.closed ? ", in" : ", out") : p.dead ? ", burnt out" : p.kind === "rheostat" ? `, ${p.ohms} ohms` : "";
+  const more = p.kind === "cell" ? `, + end at the ${plus}` : p.kind === "key" ? (p.closed ? ", in" : ", out") : p.dead && !p.secret ? (p.kind === "fuse" ? ", melted" : ", burnt out") : p.kind === "rheostat" ? `, ${p.ohms} ohms` : "";
   return `${where}: ${p.name}${more}`;
 }
 
@@ -304,7 +362,7 @@ export default function BoardView({
           const [x, y] = centre(g);
           const text = tagOf(p);
           return text ? (
-            <text key={g} x={isDown(g) ? x + 44 : x} y={isDown(g) ? y + 6 : y + (p.kind === "bulb" ? 50 : 36)} textAnchor="middle" fontSize="18" fontWeight="600" fill="#ffe9bd" stroke="#3a1d0c" strokeWidth="4" paintOrder="stroke">
+            <text key={g} x={isDown(g) ? x + 43 : x} y={isDown(g) ? y + 6 : y + (p.kind === "bulb" ? 50 : 36)} textAnchor="middle" fontSize="18" fontWeight="600" fill="#ffe9bd" stroke="#3a1d0c" strokeWidth="4" paintOrder="stroke">
               {text}
             </text>
           ) : null;
@@ -363,7 +421,7 @@ export default function BoardView({
 }
 
 /** The same board as a circuit diagram, in the symbols of NCERT Table 11.1. */
-export function Diagram({ board }: { board: Board }) {
+export function Diagram({ board, names = false }: { board: Board; names?: boolean }) {
   const L = 100;
   const spots = Object.keys(board).flatMap(ends).map((p) => p.split(",").map(Number));
   const W = Math.max(...spots.map((s) => s[0])) * L + 60;
@@ -376,7 +434,12 @@ export function Diagram({ board }: { board: Board }) {
         const [x, y] = ends(g)[0].split(",").map((v) => Number(v) * L + 30);
         return (
           <g key={g} transform={`translate(${x} ${y})${isDown(g) ? " rotate(90)" : ""}`}>
-            <Symbol p={p} L={L} />
+            <Symbol p={p} L={L} turn={isDown(g) ? 90 : 0} />
+            {names && p.kind === "resistor" && (
+              <text x={L / 2} y="30" textAnchor="middle" fontSize="19" fill="currentColor" stroke="none">
+                {p.name}
+              </text>
+            )}
           </g>
         );
       })}
@@ -389,15 +452,24 @@ export function Diagram({ board }: { board: Board }) {
 }
 
 /** One part's symbol, on its own. */
-export function SymbolIcon({ p, className = "" }: { p: Part; className?: string }) {
+export function SymbolIcon({ p, className = "" }: { p: Part | "joint" | "cross"; className?: string }) {
   return (
     <svg viewBox="0 -26 100 52" className={className} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden>
-      <Symbol p={p} L={100} />
+      {p === "joint" ? (
+        <>
+          <path d="M0 0 H100 M50 -24 V24" />
+          <circle cx="50" cy="0" r="5.5" fill="currentColor" />
+        </>
+      ) : p === "cross" ? (
+        <path d="M0 0 H38 A12 12 0 0 1 62 0 H100 M50 -24 V24" />
+      ) : (
+        <Symbol p={p} L={100} />
+      )}
     </svg>
   );
 }
 
-function Symbol({ p, L }: { p: Part; L: number }) {
+function Symbol({ p, L, turn = 0 }: { p: Part; L: number; turn?: number }) {
   const m = L / 2;
   const gap = (d: number) => (
     <>
@@ -408,6 +480,20 @@ function Symbol({ p, L }: { p: Part; L: number }) {
   switch (p.kind) {
     case "cell": {
       const s = p.flip ? -1 : 1;
+      // A battery: the cell's two lines, again and again.
+      if ((p.volts ?? 1.5) > 2)
+        return (
+          <>
+            {gap(20)}
+            <path d={`M${m - 6} 0 h12`} strokeDasharray="2 5" />
+            {[-13, 13].map((d) => (
+              <g key={d}>
+                <line x1={m + d + 7 * s} y1="-20" x2={m + d + 7 * s} y2="20" />
+                <line x1={m + d - 7 * s} y1="-9" x2={m + d - 7 * s} y2="9" strokeWidth="6" />
+              </g>
+            ))}
+          </>
+        );
       return (
         <>
           {gap(6)}
@@ -438,6 +524,25 @@ function Symbol({ p, L }: { p: Part; L: number }) {
         <>
           {gap(28)}
           <path d={`M${m - 28} 0 l5 -10 l9 20 l9 -20 l9 20 l9 -20 l9 20 l6 -10`} />
+          {p.kind === "rheostat" && <path d={`M${m - 20} 21 L${m + 20} -21 m-11 2 l11 -2 l-1 11`} />}
+        </>
+      );
+    case "ammeter":
+    case "voltmeter":
+      return (
+        <>
+          {gap(17)}
+          <circle cx={m} cy="0" r="17" />
+          <text x={m} y="7" textAnchor="middle" fontSize="20" fontWeight="600" fill="currentColor" stroke="none" transform={turn ? `rotate(${-turn} ${m} 0)` : undefined}>
+            {p.kind === "ammeter" ? "A" : "V"}
+          </text>
+        </>
+      );
+    case "fuse":
+      return (
+        <>
+          <line x1="0" y1="0" x2={L} y2="0" />
+          <rect x={m - 22} y="-10" width="44" height="20" />
         </>
       );
     default:

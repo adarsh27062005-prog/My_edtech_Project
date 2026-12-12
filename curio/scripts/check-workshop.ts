@@ -3,8 +3,9 @@
  * the right answer, and the wrong ones a student is likely to try. Run: npx jiti scripts/check-workshop.ts
  */
 import { allGaps, burn, solve, type Board, type Gap, type Part } from "../src/workshop/circuit";
-import { burnText, checkField, findTag, judge, parseNumber } from "../src/workshop/check";
+import { burnText, checkField, findTag, judge, parseNumber, probeBoard, wireOhms } from "../src/workshop/check";
 import { bench01, ohmBoard } from "../src/workshop/jobs/bench01";
+import { notes01 } from "../src/workshop/notes";
 import type { BuildBeat, Question } from "../src/workshop/types";
 
 let fails = 0;
@@ -87,26 +88,40 @@ const play = (b: BuildBeat, a: BuildBeat["answer"]) => {
   return hot ? { ok: false, say: burnText(board, s, hot) } : judge(board, s, b.goal);
 };
 const question = (id: string, q: Question) => {
+  for (const w of q.working) sumsIn(id, w);
   for (const f of q.fields) {
     ok(`${id} ${f.label}`, checkField(f, f.value, q.wrong).ok);
     for (const m of f.mistakes ?? []) ok(`${id} mistake ${m.value}`, checkField(f, m.value, q.wrong).say === m.say, checkField(f, m.value, q.wrong));
     ok(`${id} working shows ${f.value}`, q.working.some((w) => w.includes(String(f.value))));
+    for (const m of f.mistakes ?? []) ok(`${id} ${f.label}: mistake ${m.value} isn't the answer`, m.value !== f.value);
   }
 };
 
 /** Every sum written out, "6 ÷ 5 = 1.2 A", must be right. */
 function sumsIn(id: string, text: string) {
-  const t = text.replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/").replace(/ in all| on the rheostat/, "").replace(/(\d)\s*(V|A|C|J|s|Ω)(?![a-z])/g, "$1");
-  const sides = t.split("=").map((x) => x.trim()).filter((x) => /^[\d.\s+\-*/]+$/.test(x));
+  // "12 ÷ 12 = 1 A, 12 ÷ 6 = 2 A" is two sums. "1540 W = 1.54 kW" is a change of unit, not a sum.
+  const list = text.split(/,? and |, /);
+  if (list.length > 1) return list.forEach((x) => sumsIn(id, x));
+  if (/\d W = [\d.]+ kW$/.test(text)) return;
+  const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+  const t = text
+    .replace(/10([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (_, e: string) => `10e${[...e].map((c) => (c === "⁻" ? "-" : SUP.indexOf(c))).join("")}/10`)
+    .replace(/−/g, "-")
+    .replace(/×/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/^[^=:]*: /, "")
+    .replace(/ in all| on the rheostat| rupees| metres|, which is .*$/g, "")
+    .replace(/(\d)\s*(kW h|kW|Ω m|m²|V|A|C|J|s|W|Ω)(?![a-z])/g, "$1");
+  const sides = t.split("=").map((x) => x.trim()).filter((x) => /^[\d.\s+\-*/()e]+$/.test(x) && /\d/.test(x));
   if (sides.length < 2) return;
   sums++;
   const vals = sides.map((x) => Number(new Function(`return ${x}`)()));
-  ok(`${id}: ${text}`, vals.every((v) => Math.abs(v - vals[0]) < 1e-6), vals);
+  ok(`${id}: ${text}`, vals.every((v) => Math.abs(v - vals[0]) <= 1e-6 * Math.max(Math.abs(v), Math.abs(vals[0]), 1e-9)), vals);
 }
 
 const ids = new Set<string>();
 const builds: Record<string, BuildBeat> = {};
-/** What the lamp does after each step of a lesson: * lit, . dark, X short circuit. */
+/** What the first lamp does after each step of a lesson: * lit, . dark, X something burns. */
 const lessons: Record<string, string> = {};
 for (const stall of bench01.stalls)
   for (const b of stall.beats) {
@@ -124,11 +139,11 @@ for (const stall of bench01.stalls)
         if (st.tap) {
           const t = st.tap;
           const here = board[t.gap];
-          ok(`${at} tap fits`, t.put ? !here : t.key ? here?.kind === "key" : t.turn ? here?.kind === "cell" : !!here);
+          ok(`${at} tap fits`, t.put ? !here : t.swap ? !!here : t.key ? here?.kind === "key" : t.turn ? here?.kind === "cell" : !!here);
           ok(`${at} label matches the key`, !t.key || /out/i.test(t.label) === !!here?.closed, t.label);
           if (!t.key) ok(`${at} key is out first`, !Object.values(board).some((p) => p.kind === "key" && p.closed));
           board = { ...board };
-          if (t.put) board[t.gap] = t.put;
+          if (t.put ?? t.swap) board[t.gap] = (t.put ?? t.swap)!;
           else if (t.off) delete board[t.gap];
           else board[t.gap] = t.key ? { ...here, closed: !here.closed } : { ...here, flip: !here.flip };
         }
@@ -136,16 +151,36 @@ for (const stall of bench01.stalls)
         const hot = burn(board, s);
         const lamp = Object.keys(board).find((g) => board[g].kind === "bulb");
         run.push(hot ? "X" : lamp && Math.abs(s.amps[lamp]) > 1e-3 ? "*" : ".");
+        if (hot && hot.why !== "short") board[hot.gap] = { ...board[hot.gap], dead: true };
         if (hot) for (const g of Object.keys(board)) if (board[g].kind === "key") board[g] = { ...board[g], closed: false };
       }
       lessons[b.id] = run.join("");
-      for (const st of b.steps) if (st.write) sumsIn(b.id, st.write.split("=").length > 1 ? st.write.replace(/^[^=]*[A-Za-z]\w* ?= ?(?=[\d(])/, "").replace(/^in \d+ s: |^\d+ C get /, "") : "");
+      for (const st of b.steps) if (st.write) sumsIn(b.id, st.write.replace(/^[^=]*[A-Za-zΩ₀-₉]\w* ?= ?(?=[\d(])/, "").replace(/^in \d+ s: |^\d+ C get /, ""));
       continue;
     }
     ok(`${b.id} has help`, b.hints.length === 2 && b.show.length >= 3);
     // Sums written out in "Show me how" must be right.
     for (const line of b.show) for (const m of line.matchAll(/`([^`]*)`/g)) sumsIn(b.id, m[1]);
     if (b.kind === "number") question(b.id, b);
+    if (b.kind === "wire") {
+      ok(`${b.id}: the answer works`, close(wireOhms(b, b.answer), b.goal), wireOhms(b, b.answer));
+      const all = b.dials.reduce<number[][]>((xs, d) => xs.flatMap((x) => d.options.map((_, i) => [...x, i])), [[]]);
+      ok(`${b.id}: one way only`, all.filter((x) => close(wireOhms(b, x), b.goal)).length === 1);
+      ok(`${b.id}: not already done`, !close(wireOhms(b, b.dials.map((d) => d.start)), b.goal));
+      for (const r of b.replies ?? []) ok(`${b.id}: reply ${r.pick} gives its ohms`, r.say.startsWith(`${wireOhms(b, r.pick)} Ω`), wireOhms(b, r.pick));
+    }
+    if (b.kind === "match") {
+      ok(`${b.id}: each thing has a place`, new Set(b.slots.map((s) => s.item)).size === b.items.length && b.slots.length === b.items.length && b.wrong.length === b.items.length);
+    }
+    if (b.kind === "probe") {
+      for (let i = 0; i < b.lamps; i++) {
+        const board = probeBoard(b, i, false);
+        const s = solve(board);
+        ok(`${b.id}: lamp ${i + 1} reads right`, Math.abs(Math.abs(s.volts[`h:${i}:0`]) - (i === b.dead ? b.volts : 0)) < 0.01, s.volts[`h:${i}:0`]);
+      }
+      const s = solve(probeBoard(b, null, true));
+      ok(`${b.id}: mended line carries the right current`, close(s.amps["h:0:1"], b.volts / b.ohms / b.lamps), s.amps["h:0:1"]);
+    }
     if (b.kind === "choice") ok(`${b.id} has one right option`, b.options.filter((o) => o.right).length === 1);
     if (b.kind === "ohm") {
       question(b.id, b.ratio);
@@ -159,7 +194,9 @@ for (const stall of bench01.stalls)
       builds[b.id] = b;
       const gaps = new Set(allGaps(b.size));
       for (const g of [...Object.keys(b.board), ...(b.answer.place ?? []).map(([x]) => x)]) ok(`${b.id}: ${g} is on the board`, gaps.has(g));
-      ok(`${b.id}: goal's part exists`, !!findTag(b.board, b.goal.of));
+      const tagged = (t: string) => !!findTag(b.board, t) || b.tray.some((x) => x.part.tag === t);
+      ok(`${b.id}: goal's part exists`, tagged(b.goal.of) && (b.goal.kind !== "loads" || Object.keys(b.goal.want).every(tagged)));
+      for (const [slot, item] of b.tray.entries()) ok(`${b.id}: enough ${item.part.name}`, (b.answer.place ?? []).filter(([, k]) => k === slot).length <= item.n);
       ok(`${b.id}: not already done`, !play(b, {}).ok);
       const r = play(b, b.answer);
       ok(`${b.id}: the answer works`, r.ok, r);
@@ -198,6 +235,30 @@ says("dimmer", p(["h:1:0", 1]), /Pop/);
 says("dimmer", p(["h:1:0", 0]), /Too little/);
 says("dimmer", { ...p(["h:1:0", 0]), set: ["h:1:0", 5] }, /Too much/);
 says("dimmer", {}, /path is broken/);
+
+// Stalls 3 to 8.
+ok("lesson: wire", lessons["l-wire"].length === 9);
+ok("lesson: series", lessons["l-series"] === ".**...****", lessons["l-series"]);
+ok("lesson: probe", lessons["l-probe"] === "..........**", lessons["l-probe"]);
+ok("lesson: parallel", lessons["l-parallel"] === ".***..**", lessons["l-parallel"]);
+ok("lesson: fuse", lessons["l-fuse"] === ".*..X..*..**", lessons["l-fuse"]);
+says("gate-line", p(["h:0:1", 0], ["h:1:1", 1], ["h:2:1", 2], ["v:0:1", 4], ["v:3:1", 4]), /no ammeter/);
+says("gate-line", p(["h:0:1", 0], ["h:1:1", 1], ["v:0:1", 3]), /still something for you in the tin/);
+says("gate-line", p(["h:0:1", 0], ["h:1:1", 1], ["h:2:1", 2], ["v:0:1", 3]), /path is broken/);
+says("lane", p(["h:1:0", 0], ["h:2:0", 1], ["v:3:0", 2], ["h:1:1", 3], ["h:2:1", 3]), /sharing/);
+says("coils", p(["h:1:0", 0], ["h:2:0", 0], ["v:3:0", 0], ["h:1:1", 1], ["h:2:1", 1]), /Too little/);
+says("coils", p(["h:1:0", 1], ["h:2:0", 1], ["v:1:0", 0], ["v:2:0", 0], ["v:3:0", 0], ["h:1:1", 1], ["h:2:1", 1]), /Too much/);
+const RINGS: [Gap, number][] = [["v:2:0", 0], ["v:3:0", 1], ["v:4:0", 2]];
+const RAIL: [Gap, number][] = [["h:2:0", 6], ["h:3:0", 6], ["h:1:1", 6], ["h:2:1", 6], ["h:3:1", 6]];
+says("wheel-panel", p(["h:0:0", 3], ["h:1:0", 4], ...RAIL, ...RINGS), /fuse melted/);
+says("wheel-panel", p(["h:0:0", 3], ["h:1:0", 6], ["h:2:0", 5], ["h:3:0", 6], ["h:1:1", 6], ["h:2:1", 6], ["h:3:1", 6], ["v:1:0", 0], ["v:3:0", 1], ["v:4:0", 2]), /fuse is on a side road/);
+
+// The notebook: every note hangs on a beat that exists, and its working is right.
+for (const note of notes01) {
+  ok(`note ${note.id} hangs on ${note.after}`, ids.has(note.after));
+  for (const b of note.blocks) if (b.k === "steps") for (const l of b.lines) sumsIn(`note ${note.id}`, l.replace(/^.*[A-Za-z₀-₉]\w* = (?=[\d(])/, ""));
+}
+ok("one note id each", new Set(notes01.map((x) => x.id)).size === notes01.length);
 
 for (const [t, v] of [
   ["1.2", 1.2],

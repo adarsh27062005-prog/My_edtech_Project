@@ -27,7 +27,7 @@ import numpy as np
 import soundfile as sf
 import torch
 
-from textnorm import speakable
+from textnorm import number, speakable, spell
 
 ROOT = Path(__file__).resolve().parent.parent
 LINES = ROOT / "voice-source" / "lines.json"
@@ -56,6 +56,13 @@ FEELING = {
     "nani": 0.6,
     "bunty": 0.75,
     "seth": 0.65,
+    # Light Up the Mela: a patient, dry-humoured electrician; a ten-year-old full of questions; a
+    # fussy clerk; a laughing bangle seller; a worried sweet maker.
+    "bua": 0.5,
+    "pinky": 0.75,
+    "babu": 0.65,
+    "chachi": 0.7,
+    "halwai": 0.65,
 }
 
 
@@ -114,24 +121,10 @@ def reference(who: str, lines: list[dict], sr: int, chapter: str = "footprints")
     return path
 
 
-ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
-TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
-
-
-def spell(n: int) -> str:
-    """0-9999 as words, so "64" and "sixty-four" compare equal."""
-    if n < 20:
-        return ONES[n]
-    if n < 100:
-        return TENS[n // 10] + ("" if n % 10 == 0 else " " + ONES[n % 10])
-    if n < 1000:
-        return ONES[n // 100] + " hundred" + ("" if n % 100 == 0 else " " + spell(n % 100))
-    return spell(n // 1000) + " thousand" + ("" if n % 1000 == 0 else " " + spell(n % 1000))
-
-
 def words(s: str) -> list[str]:
     """Words to compare, ignoring quote marks, hyphens, how numbers are written, and the recogniser's spelling of "Mrs"."""
     s = s.lower().replace("’", "'").replace("‘", "'").replace("-", " ")
+    s = re.sub(r"\d+\.\d+", lambda m: f" {number(m.group())} ", s)
     s = re.sub(r"\d+", lambda m: f" {spell(int(m.group()))} " if len(m.group()) <= 4 else m.group(), s)
     w = re.findall(r"[a-z0-9']+", s)
     w = [x.strip("'") for x in w]
@@ -180,7 +173,7 @@ def main():
     report = []
 
     for n, l in enumerate(todo, 1):
-        text = speakable(l["text"])
+        text = speakable(l["text"], chapter == "mela")
         ex, cfg = direction(l["who"], l["text"], l["key"])
         ref = str(reference(l["who"], lines, sr, chapter))
         best = None
