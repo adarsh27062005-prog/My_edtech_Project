@@ -59,6 +59,8 @@ def _fraction(m: re.Match) -> str:
 PHYSICS = [
     (r"`", ""),
     (r"\s*\((?:Ω|kW h)\)", ""),
+    (r"₹(\d+(?:\.\d+)?)", r"\1 rupees"),
+    (r"\bmm²", "square millimetres"),
     (r"10(⁻?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)", lambda m: f"10 to the power {'minus ' if m[1] else ''}{m[2].translate(SUPER)}"),
     (r"and the sign for ohms is Ω", "and you can see its sign here"),
     (r"(\d+) (Ω|V|A|W) (?=coil|lamp|wire|fuse|bulb|battery|cell|heater)", lambda m: f"{m[1]} {UNITS[m[2]]} "),

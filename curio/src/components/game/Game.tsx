@@ -6,7 +6,7 @@ import * as Phaser from "phaser";
 import { BootScene } from "@/game/scenes/BootScene";
 import { LocationScene, STAGE_H, STAGE_W } from "@/game/scenes/LocationScene";
 import { useGame } from "@/game/state/store";
-import { renderPreview, setMood, stopMusic } from "@/game/audio/music";
+import { renderPreview, setMood } from "@/game/audio/music";
 import TitleScreen from "./TitleScreen";
 import Hud from "./Hud";
 import HoverTag from "./HoverTag";
@@ -80,9 +80,8 @@ export default function Game() {
     return () => loop.wake();
   }, [modal]);
 
-  // Music: tense while catching a liar, calm otherwise. Stops when leaving the chapter.
+  // Music: tense while catching a liar, calm otherwise. ChapterFrame stops it when you leave.
   useEffect(() => setMood(modal === "confront" ? "tense" : "calm"), [modal]);
-  useEffect(() => stopMusic, []);
 
   // Keyboard shortcuts for the overlays.
   useEffect(() => {

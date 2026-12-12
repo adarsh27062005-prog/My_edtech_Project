@@ -151,6 +151,21 @@ function judgeLoads(b: Board, s: Solved, goal: Extract<Goal, { kind: "loads" }>)
 /** Resistance of the wire the dials describe. */
 export const wireOhms = (w: WireBeat, pick: number[]) => Number((w.base * w.dials.reduce((r, d, i) => r * d.options[pick[i]].times, 1)).toPrecision(6));
 
+/** What Bua says about a wire that isn't right yet. */
+export function wireText(w: WireBeat, pick: number[]): string {
+  const own = w.replies?.find((r) => r.pick.every((p, i) => p === pick[i]));
+  if (own) return own.say;
+  const R = wireOhms(w, pick);
+  const I = w.volts / (R + (w.lamp?.ohms ?? 0));
+  if (w.lamp)
+    return R > w.goal
+      ? `This line is ${plain(R)} Ω, so only ${plain(I)} A reaches the lamp. Still too dim. The line has to hold back less.`
+      : `This line is ${plain(R)} Ω, and ${plain(I)} A goes through. That's more than the lamp wants.`;
+  return R < w.goal
+    ? `${plain(R)} Ω. Far too little: on ${w.volts} V, ${I > 99 ? "more than 100" : plain(I)} A would rush through it. This metal doesn't hold back enough.`
+    : `${plain(R)} Ω. Too much, so too little current and a cold stove.`;
+}
+
 /** The dead line, with the voltmeter across one lamp (or none) and some lamps already changed. */
 export function probeBoard(p: ProbeBeat, at: number | null, fixed: boolean): Board {
   const b: Board = { "v:0:1": wirePart, [`v:${p.lamps}:1`]: wirePart };
@@ -172,6 +187,7 @@ export function burnText(b: Board, s: Solved, at: Burn): string {
   const p = b[at.gap];
   const I = Math.abs(s.amps[at.gap]);
   if (at.why === "bulb") return `Pop! ${plain(I)} A went through a lamp made for ${p.amps} A. Too much current, and the filament melts.`;
+  if (at.why === "fuse" && I > 100) return `The fuse melted! Nothing held the current back, so far more than ${p.amps} A rushed through. That's a short circuit, and the fuse broke the path in time.`;
   if (at.why === "fuse") return `The fuse melted: ${plain(I)} A through a ${p.amps} A fuse. That's its job. It broke the path before anything else burnt.`;
   const hot = Object.keys(b).filter((g) => Math.abs(s.amps[g]) > 15);
   return hot.some((g) => b[g].kind === "ammeter")

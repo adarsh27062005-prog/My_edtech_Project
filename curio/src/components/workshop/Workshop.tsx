@@ -9,7 +9,7 @@ import { logLine } from "@/components/chapter/logStore";
 import { MenuKeys } from "@/components/chapter/MenuKeys";
 import StoryLog, { EarlierLines, LogButton } from "@/components/chapter/StoryLog";
 import { BookButton } from "@/components/game/BookIcon";
-import { playMusic, setMood, stopMusic } from "@/game/audio/music";
+import { playMusic, setMood } from "@/game/audio/music";
 import { setAmbience, sfx, unlockAudio } from "@/game/audio/sound";
 import { speak, stopVoice } from "@/game/audio/voice";
 import { markFinished } from "@/review/schedule";
@@ -250,7 +250,7 @@ function End() {
   return (
     <div data-menu className="absolute inset-0">
       <Fair lit={lit} dim={0.55} ended />
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[var(--night)]/90 via-[var(--night)]/60 to-transparent" />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[var(--night)]/80 via-[var(--night)]/35 to-transparent" />
       <div className="absolute inset-0 flex items-center justify-center gap-[3cqw] px-[4cqw]">
         <div className="w-[35cqw]">
           <p className="text-[1.05em] text-[var(--cream-dim)]">The whole mela is lit. Tonight you were</p>
@@ -331,7 +331,6 @@ export default function Workshop() {
   const screen = useWorkshop((s) => s.screen);
   const log = useWorkshop((s) => s.log);
   const notebook = useWorkshop((s) => s.notebook);
-  useEffect(() => stopMusic, []);
   // L opens "Story so far" and J the notebook, except while typing an answer.
   useEffect(() => {
     if (screen === "title") return;

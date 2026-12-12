@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { setAmbience, sfx, unlockAudio } from "@/game/audio/sound";
 import { speak, stopVoice } from "@/game/audio/voice";
-import { playMusic, setMood, stopMusic } from "@/game/audio/music";
+import { playMusic, setMood } from "@/game/audio/music";
 import ChapterTitle from "@/components/chapter/ChapterTitle";
 import { AudioSwitches } from "@/components/chapter/controls";
 import { fill } from "@/heist/check";
@@ -464,7 +464,6 @@ export default function Heist() {
   // Music turns tense as the alarm nears a sweep; it stops when leaving the chapter.
   const alarm = useHeist((s) => s.alarm);
   useEffect(() => setMood(screen === "room" && alarm >= 2 ? "tense" : "calm"), [screen, alarm]);
-  useEffect(() => stopMusic, []);
   // J opens the notebook (the notebook itself closes on J or Esc), except while typing an answer.
   const notebook = useHeist((s) => s.notebook);
   const setNotebook = useHeist((s) => s.setNotebook);

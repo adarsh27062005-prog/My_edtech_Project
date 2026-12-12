@@ -5404,5 +5404,1025 @@
   "who": "bua",
   "text": "You will ask the questions. That's the harder job. Now both of you, up on that wheel, before the lights go off again.",
   "chapter": "mela"
+ },
+ {
+  "key": "6d5a2791",
+  "who": "bua",
+  "text": "The path is broken somewhere, so no charge flows at all. Trace it with your finger from the + end, all the way round to the −.",
+  "chapter": "mela"
+ },
+ {
+  "key": "8252c74d",
+  "who": "bua",
+  "text": "Short circuit! The charge found a way round with almost no resistance, so the current shot up. Give it something to push through.",
+  "chapter": "mela"
+ },
+ {
+  "key": "62a099e3",
+  "who": "bua",
+  "text": "The path is whole, but the cells are pushing against each other. Their + ends face each other, so nothing moves. Tap one cell and turn it round.",
+  "chapter": "mela"
+ },
+ {
+  "key": "99e8a38e",
+  "who": "bua",
+  "text": "It glows, but only just: 0.15 A, and this lamp is made for 0.3 A. It needs a bigger push.",
+  "chapter": "mela"
+ },
+ {
+  "key": "f81a397f",
+  "who": "bua",
+  "text": "There's no cell on the board, so nothing is pushing the charge along.",
+  "chapter": "mela"
+ },
+ {
+  "key": "6b072ccc",
+  "who": "bua",
+  "text": "It's lit, but it stays lit with the key out. The key has to be in the same path as the lamp.",
+  "chapter": "mela"
+ },
+ {
+  "key": "f88f6151",
+  "who": "bua",
+  "text": "Not that. Start from I = Q/t and find Q. Is your time in seconds?",
+  "chapter": "mela"
+ },
+ {
+  "key": "bc60f4a4",
+  "who": "bua",
+  "text": "That's 0.3 × 10. An ampere is one coulomb each second, so the 10 minutes must be turned into seconds first.",
+  "chapter": "mela"
+ },
+ {
+  "key": "4226f5f8",
+  "who": "bua",
+  "text": "Close, but check the time. 10 minutes is 600 seconds, and you have used 60.",
+  "chapter": "mela"
+ },
+ {
+  "key": "f7a3cb8e",
+  "who": "bua",
+  "text": "You divided the time by the current. From I = Q/t, the charge is I multiplied by t.",
+  "chapter": "mela"
+ },
+ {
+  "key": "81c8edc4",
+  "who": "bua",
+  "text": "You divided the current by the time. From I = Q/t, the charge is I multiplied by t.",
+  "chapter": "mela"
+ },
+ {
+  "key": "93e061d3",
+  "who": "bua",
+  "text": "Not that. 3 V means 3 joules for every coulomb, and there are 180 of them.",
+  "chapter": "mela"
+ },
+ {
+  "key": "24f17ec9",
+  "who": "bua",
+  "text": "You divided. Each single coulomb gets 3 joules, so more coulombs means more energy.",
+  "chapter": "mela"
+ },
+ {
+  "key": "ce666202",
+  "who": "bua",
+  "text": "That would be one cell of 1.5 V. Pinky's lantern has two.",
+  "chapter": "mela"
+ },
+ {
+  "key": "5e01ddff",
+  "who": "bua",
+  "text": "You added them. 3 V means 3 joules for each coulomb, so multiply.",
+  "chapter": "mela"
+ },
+ {
+  "key": "dd1af789",
+  "who": "bua",
+  "text": "Neither meter is on the board yet.",
+  "chapter": "mela"
+ },
+ {
+  "key": "3ca984ba",
+  "who": "bua",
+  "text": "Short circuit! An ammeter is almost a plain wire, so the charge rushed through it with nothing to hold it back. An ammeter goes in line, never across.",
+  "chapter": "mela"
+ },
+ {
+  "key": "a56c9ec3",
+  "who": "bua",
+  "text": "Only the ammeter is in. The voltmeter is still on the tray.",
+  "chapter": "mela"
+ },
+ {
+  "key": "5d9e70f9",
+  "who": "bua",
+  "text": "The voltmeter isn't joined on at both ends. It compares two points, so it needs a wire to each.",
+  "chapter": "mela"
+ },
+ {
+  "key": "733c56ca",
+  "who": "bua",
+  "text": "The voltmeter reads 0.00 V, because it isn't across the dimmer wire. Join it to both ends of the wire.",
+  "chapter": "mela"
+ },
+ {
+  "key": "b9c3682a",
+  "who": "bua",
+  "text": "The voltmeter reads 1.50 V, because it isn't across the dimmer wire. Join it to both ends of the wire.",
+  "chapter": "mela"
+ },
+ {
+  "key": "60e56459",
+  "who": "bua",
+  "text": "The ammeter isn't in the same path as the dimmer wire, so it can't count the charge going through it.",
+  "chapter": "mela"
+ },
+ {
+  "key": "746f4961",
+  "who": "bua",
+  "text": "Take the first row: 1.5 volts, 0.3 amperes. How many times does 0.3 go into 1.5?",
+  "chapter": "mela"
+ },
+ {
+  "key": "4aa5759d",
+  "who": "bua",
+  "text": "That's current divided by voltage. Put the volts on top.",
+  "chapter": "mela"
+ },
+ {
+  "key": "ac894642",
+  "who": "bua",
+  "text": "You multiplied. Divide the volts by the amperes.",
+  "chapter": "mela"
+ },
+ {
+  "key": "168a4be8",
+  "who": "bua",
+  "text": "Four cells give 4 × 1.5 V. Divide that by the 5 Ω you just found, or carry your straight line one step further.",
+  "chapter": "mela"
+ },
+ {
+  "key": "996e3fb4",
+  "who": "bua",
+  "text": "You multiplied 6 V by 5 Ω. V = I × R, so the current is the voltage divided by the resistance.",
+  "chapter": "mela"
+ },
+ {
+  "key": "a238bb3b",
+  "who": "bua",
+  "text": "That's 5 ÷ 6. Put the voltage on top: I = V/R.",
+  "chapter": "mela"
+ },
+ {
+  "key": "ec9bf234",
+  "who": "bua",
+  "text": "6 is the voltage of four cells. How much current does that push through 5 Ω?",
+  "chapter": "mela"
+ },
+ {
+  "key": "10df2aeb",
+  "who": "bua",
+  "text": "4 ÷ 5? Four cells give 4 × 1.5 = 6 V, not 4 V.",
+  "chapter": "mela"
+ },
+ {
+  "key": "c0e5b3f2",
+  "who": "bua",
+  "text": "0.30 A, 1.50 V. Written down.",
+  "chapter": "mela"
+ },
+ {
+  "key": "987b3fb4",
+  "who": "bua",
+  "text": "0.60 A, 3.00 V. Written down.",
+  "chapter": "mela"
+ },
+ {
+  "key": "eaf9ce9b",
+  "who": "bua",
+  "text": "0.90 A, 4.50 V. Written down.",
+  "chapter": "mela"
+ },
+ {
+  "key": "c2a48496",
+  "who": "bua",
+  "text": "Three readings. Look at the graph: do the points make any shape?",
+  "chapter": "mela"
+ },
+ {
+  "key": "853d91a0",
+  "who": "bua",
+  "text": "You have that reading already. Try another number of cells.",
+  "chapter": "mela"
+ },
+ {
+  "key": "681e9a71",
+  "who": "bua",
+  "text": "Always 5. That number belongs to the wire: its resistance, R = 5 Ω. This is Ohm's law: V = I × R.",
+  "chapter": "mela"
+ },
+ {
+  "key": "7b4113df",
+  "who": "bua",
+  "text": "Use R = V/I for the whole path first. Then take away what the lamp already brings.",
+  "chapter": "mela"
+ },
+ {
+  "key": "b8d4bda2",
+  "who": "bua",
+  "text": "You multiplied 6 by 0.5. From V = IR, the resistance is V divided by I.",
+  "chapter": "mela"
+ },
+ {
+  "key": "84d08fff",
+  "who": "bua",
+  "text": "That's I divided by V. Resistance is V divided by I.",
+  "chapter": "mela"
+ },
+ {
+  "key": "fc130cfe",
+  "who": "bua",
+  "text": "7 Ω is what the rheostat adds. The first box is for the whole path.",
+  "chapter": "mela"
+ },
+ {
+  "key": "78404430",
+  "who": "bua",
+  "text": "12 Ω is the whole path. The lamp already brings 5 Ω of it.",
+  "chapter": "mela"
+ },
+ {
+  "key": "797374db",
+  "who": "bua",
+  "text": "You added the lamp's 5 Ω. It's already part of the 12 Ω, so take it away.",
+  "chapter": "mela"
+ },
+ {
+  "key": "5886bb8f",
+  "who": "bua",
+  "text": "5 Ω is the lamp itself. What's left of the total for the rheostat?",
+  "chapter": "mela"
+ },
+ {
+  "key": "8c8a4cb2",
+  "who": "bua",
+  "text": "Good. Now make the bench agree with you.",
+  "chapter": "mela"
+ },
+ {
+  "key": "ed882c45",
+  "who": "bua",
+  "text": "0.24 A. Too little. There's more resistance in the path than you need.",
+  "chapter": "mela"
+ },
+ {
+  "key": "6a6ea246",
+  "who": "bua",
+  "text": "Take one change at a time. First make it half as long. Then give it twice the area.",
+  "chapter": "mela"
+ },
+ {
+  "key": "ef85a27e",
+  "who": "bua",
+  "text": "That's one change. There are two: it's shorter, and it's thicker. Each one halves the resistance.",
+  "chapter": "mela"
+ },
+ {
+  "key": "4f95cd6b",
+  "who": "bua",
+  "text": "They don't cancel out. Shorter makes the resistance smaller, and so does thicker.",
+  "chapter": "mela"
+ },
+ {
+  "key": "5b0f2022",
+  "who": "bua",
+  "text": "You went up both times. A shorter wire holds charge back less, and so does a thicker one.",
+  "chapter": "mela"
+ },
+ {
+  "key": "a7cdbe49",
+  "who": "bua",
+  "text": "That's double. Which of these two changes could make the resistance bigger?",
+  "chapter": "mela"
+ },
+ {
+  "key": "d6d573f9",
+  "who": "bua",
+  "text": "This line is 8 Ω, so only 1 A reaches the lamp. Still too dim. The line has to hold back less.",
+  "chapter": "mela"
+ },
+ {
+  "key": "5cdcb72e",
+  "who": "bua",
+  "text": "This line is 4 Ω, so only 1.5 A reaches the lamp. Still too dim. The line has to hold back less.",
+  "chapter": "mela"
+ },
+ {
+  "key": "f8dfb895",
+  "who": "bua",
+  "text": "This line is 16 Ω, so only 0.6 A reaches the lamp. Still too dim. The line has to hold back less.",
+  "chapter": "mela"
+ },
+ {
+  "key": "7b9ece31",
+  "who": "bua",
+  "text": "Use R = ρl/A. On top: 1.62 × 10⁻⁸ × 100. Underneath: 2 × 10⁻⁶.",
+  "chapter": "mela"
+ },
+ {
+  "key": "00779dd6",
+  "who": "bua",
+  "text": "Nearly. You have ρ × l, but you still have to divide by the area, and that is 2, not 1.",
+  "chapter": "mela"
+ },
+ {
+  "key": "76329a1e",
+  "who": "bua",
+  "text": "You multiplied by 2. The area goes underneath: more area, less resistance.",
+  "chapter": "mela"
+ },
+ {
+  "key": "1e80dece",
+  "who": "bua",
+  "text": "Check the length. It's 100 metres, and that one looks like 1.",
+  "chapter": "mela"
+ },
+ {
+  "key": "11a1571e",
+  "who": "bua",
+  "text": "You left the area in mm². Turn it into square metres: 2 × 10⁻⁶.",
+  "chapter": "mela"
+ },
+ {
+  "key": "9ae75ac0",
+  "who": "bua",
+  "text": "The digits are right. Count the powers of ten again: 10⁻⁸ × 100 is 10⁻⁶.",
+  "chapter": "mela"
+ },
+ {
+  "key": "d8db8160",
+  "who": "bua",
+  "text": "Tungsten is special because it doesn't melt, even white hot. Which job needs that?",
+  "chapter": "mela"
+ },
+ {
+  "key": "08a748fb",
+  "who": "bua",
+  "text": "An alloy has a high resistivity, so it gets hot, and it doesn't burn away. Where do you want heat?",
+  "chapter": "mela"
+ },
+ {
+  "key": "b6b69a10",
+  "who": "bua",
+  "text": "Aluminium has a low resistivity. It carries charge easily. Where do you want that?",
+  "chapter": "mela"
+ },
+ {
+  "key": "fbd8b239",
+  "who": "bua",
+  "text": "Rubber is an insulator. It lets almost nothing through. Where do you want that?",
+  "chapter": "mela"
+ },
+ {
+  "key": "9641d25b",
+  "who": "bua",
+  "text": "Low resistivity, so little is wasted on the way.",
+  "chapter": "mela"
+ },
+ {
+  "key": "4e661c86",
+  "who": "bua",
+  "text": "High resistivity, and it doesn't burn easily when red hot.",
+  "chapter": "mela"
+ },
+ {
+  "key": "0465d54c",
+  "who": "bua",
+  "text": "It glows white hot without melting.",
+  "chapter": "mela"
+ },
+ {
+  "key": "01f01584",
+  "who": "bua",
+  "text": "An insulator. Charge can't get through to her hand.",
+  "chapter": "mela"
+ },
+ {
+  "key": "dcce66d1",
+  "who": "bua",
+  "text": "First choose a material on the left.",
+  "chapter": "mela"
+ },
+ {
+  "key": "effbf58d",
+  "who": "bua",
+  "text": "Add the three resistances. Then divide the 12 volts by that total.",
+  "chapter": "mela"
+ },
+ {
+  "key": "f1032575",
+  "who": "bua",
+  "text": "You multiplied them. In series they stand one behind the other, so they add.",
+  "chapter": "mela"
+ },
+ {
+  "key": "97e7611a",
+  "who": "bua",
+  "text": "That's the average. Charge has to get through all three, so add them.",
+  "chapter": "mela"
+ },
+ {
+  "key": "fc3eea7e",
+  "who": "bua",
+  "text": "That's only the blue lamp. Charge has to get through the red and the green as well.",
+  "chapter": "mela"
+ },
+ {
+  "key": "e97bb91c",
+  "who": "bua",
+  "text": "You multiplied. The current is volts divided by ohms.",
+  "chapter": "mela"
+ },
+ {
+  "key": "e32a7c71",
+  "who": "bua",
+  "text": "That's 12 ÷ 6. Use the resistance of the whole path, not only the blue lamp.",
+  "chapter": "mela"
+ },
+ {
+  "key": "5755fc24",
+  "who": "bua",
+  "text": "That's 12 ÷ 2. Use the resistance of the whole path, not only the red lamp.",
+  "chapter": "mela"
+ },
+ {
+  "key": "1650475e",
+  "who": "bua",
+  "text": "That's 12 ÷ 4. Use the resistance of the whole path, not only the green lamp.",
+  "chapter": "mela"
+ },
+ {
+  "key": "66bd77ab",
+  "who": "bua",
+  "text": "There's nothing on the board to light yet.",
+  "chapter": "mela"
+ },
+ {
+  "key": "81bae566",
+  "who": "bua",
+  "text": "Not everything is on the board yet. There's still something for you in the tin.",
+  "chapter": "mela"
+ },
+ {
+  "key": "63287f8a",
+  "who": "bua",
+  "text": "Nothing flows through the red lamp. The path is broken somewhere, so no charge flows at all. Trace it with your finger from the + end, all the way round to the −.",
+  "chapter": "mela"
+ },
+ {
+  "key": "083a1615",
+  "who": "bua",
+  "text": "The ammeter is on a side road. It should stand in the main path, where all 1 A pass.",
+  "chapter": "mela"
+ },
+ {
+  "key": "f4503e99",
+  "who": "bua",
+  "text": "Nothing flows through the red lamp. Charge is flowing, but it takes an easier road round this part and skips it.",
+  "chapter": "mela"
+ },
+ {
+  "key": "f0565db9",
+  "who": "bua",
+  "text": "Pop! 2 A went through a lamp made for 1 A. Too much current, and the filament melts.",
+  "chapter": "mela"
+ },
+ {
+  "key": "543e4171",
+  "who": "bua",
+  "text": "Use V = I × R on one lamp at a time. The current is 1 A in every one.",
+  "chapter": "mela"
+ },
+ {
+  "key": "f6f2ed3c",
+  "who": "bua",
+  "text": "An equal share would be 4 volts each. But they don't share equally: V = I × R, and the red lamp is only 2 Ω.",
+  "chapter": "mela"
+ },
+ {
+  "key": "3cf590c5",
+  "who": "bua",
+  "text": "12 volts is the whole battery. The three lamps share it.",
+  "chapter": "mela"
+ },
+ {
+  "key": "57e6e4d9",
+  "who": "bua",
+  "text": "An equal share would be 4 volts each. But they don't share equally: V = I × R, and the blue lamp is 6 Ω.",
+  "chapter": "mela"
+ },
+ {
+  "key": "9a418e73",
+  "who": "bua",
+  "text": "Put the voltmeter across a lamp first.",
+  "chapter": "mela"
+ },
+ {
+  "key": "b10f3566",
+  "who": "bua",
+  "text": "Lamp 1: 0 V.",
+  "chapter": "mela"
+ },
+ {
+  "key": "4bc49e1e",
+  "who": "bua",
+  "text": "You changed lamp 1, and nothing happened. It read 0 V, so it was a good one all along. That's a spare wasted.",
+  "chapter": "mela"
+ },
+ {
+  "key": "cddb2f0b",
+  "who": "bua",
+  "text": "Lamp 2: 0 V.",
+  "chapter": "mela"
+ },
+ {
+  "key": "f9e68f8d",
+  "who": "bua",
+  "text": "You changed lamp 2, and nothing happened. It read 0 V, so it was a good one all along. That's a spare wasted.",
+  "chapter": "mela"
+ },
+ {
+  "key": "b620e498",
+  "who": "bua",
+  "text": "Lamp 3: 0 V.",
+  "chapter": "mela"
+ },
+ {
+  "key": "aeac47c0",
+  "who": "bua",
+  "text": "You changed lamp 3, and nothing happened. It read 0 V, so it was a good one all along. That's a spare wasted.",
+  "chapter": "mela"
+ },
+ {
+  "key": "8d2e74eb",
+  "who": "bua",
+  "text": "Lamp 4: 12 V!",
+  "chapter": "mela"
+ },
+ {
+  "key": "34537b52",
+  "who": "bua",
+  "text": "Lamp 5: 0 V.",
+  "chapter": "mela"
+ },
+ {
+  "key": "5b82163a",
+  "who": "bua",
+  "text": "You changed lamp 5, and nothing happened. It read 0 V, so it was a good one all along. That's a spare wasted.",
+  "chapter": "mela"
+ },
+ {
+  "key": "671f81d7",
+  "who": "bua",
+  "text": "Lamp 6: 0 V.",
+  "chapter": "mela"
+ },
+ {
+  "key": "a0233d49",
+  "who": "bua",
+  "text": "You changed lamp 6, and nothing happened. It read 0 V, so it was a good one all along. That's a spare wasted.",
+  "chapter": "mela"
+ },
+ {
+  "key": "8bdeff03",
+  "who": "bua",
+  "text": "For each lamp, divide 12 volts by its ohms. Then add the three currents for the main road.",
+  "chapter": "mela"
+ },
+ {
+  "key": "d6b3eef0",
+  "who": "bua",
+  "text": "You multiplied. The current is volts divided by ohms: 12 ÷ 4.",
+  "chapter": "mela"
+ },
+ {
+  "key": "52deee50",
+  "who": "bua",
+  "text": "Don't share out the volts. In parallel, each lamp gets the full 12.",
+  "chapter": "mela"
+ },
+ {
+  "key": "d6af71c2",
+  "who": "bua",
+  "text": "You multiplied. The current is volts divided by ohms: 12 ÷ 6.",
+  "chapter": "mela"
+ },
+ {
+  "key": "7e60fc69",
+  "who": "bua",
+  "text": "You multiplied. The current is volts divided by ohms: 12 ÷ 12.",
+  "chapter": "mela"
+ },
+ {
+  "key": "540a444c",
+  "who": "bua",
+  "text": "That's the average. All three currents come down the main road together, so add them.",
+  "chapter": "mela"
+ },
+ {
+  "key": "2952b148",
+  "who": "bua",
+  "text": "That's 12 ÷ 22, as if they stood in one line. Add up the three branch currents instead.",
+  "chapter": "mela"
+ },
+ {
+  "key": "080728d6",
+  "who": "bua",
+  "text": "Nothing flows through the chaat lamp. The path is broken somewhere, so no charge flows at all. Trace it with your finger from the + end, all the way round to the −.",
+  "chapter": "mela"
+ },
+ {
+  "key": "73a40ccf",
+  "who": "bua",
+  "text": "Nothing flows through the lassi lamp. The path is broken somewhere, so no charge flows at all. Trace it with your finger from the + end, all the way round to the −.",
+  "chapter": "mela"
+ },
+ {
+  "key": "698a71db",
+  "who": "bua",
+  "text": "Add 1/4, 1/6 and 1/12. Make them all twelfths first. Then turn the answer over.",
+  "chapter": "mela"
+ },
+ {
+  "key": "1ea84f02",
+  "who": "bua",
+  "text": "You added them. That's for one line, in series. In parallel the total has to be less than 4 Ω, the smallest.",
+  "chapter": "mela"
+ },
+ {
+  "key": "3061b3f3",
+  "who": "bua",
+  "text": "So close! That's 1/Rp. Turn it upside down.",
+  "chapter": "mela"
+ },
+ {
+  "key": "01781148",
+  "who": "bua",
+  "text": "That's the average. In parallel the total has to be less than 4 Ω, the smallest.",
+  "chapter": "mela"
+ },
+ {
+  "key": "a0928795",
+  "who": "bua",
+  "text": "R = V ÷ I. You have 12 volts and you want 2 amperes.",
+  "chapter": "mela"
+ },
+ {
+  "key": "d555c4eb",
+  "who": "bua",
+  "text": "You multiplied. Resistance is volts divided by amperes.",
+  "chapter": "mela"
+ },
+ {
+  "key": "6cb28f0a",
+  "who": "bua",
+  "text": "12 Ω is all three in one line. That would give only 1 A.",
+  "chapter": "mela"
+ },
+ {
+  "key": "13382620",
+  "who": "bua",
+  "text": "3 A. Too much. The path needs more resistance to hold the current back.",
+  "chapter": "mela"
+ },
+ {
+  "key": "9b20f859",
+  "who": "bua",
+  "text": "1.5 A. Too little. There's more resistance in the path than you need.",
+  "chapter": "mela"
+ },
+ {
+  "key": "46a3756c",
+  "who": "bua",
+  "text": "4.5 A. Too much. The path needs more resistance to hold the current back.",
+  "chapter": "mela"
+ },
+ {
+  "key": "f5abaaab",
+  "who": "bua",
+  "text": "The highest is all three in series. The lowest is all three in parallel.",
+  "chapter": "mela"
+ },
+ {
+  "key": "d61691a3",
+  "who": "bua",
+  "text": "That's only the biggest coil. Put all three in one line and it gets bigger still.",
+  "chapter": "mela"
+ },
+ {
+  "key": "4c72f43c",
+  "who": "bua",
+  "text": "You multiplied. In series, resistances add.",
+  "chapter": "mela"
+ },
+ {
+  "key": "d1360b79",
+  "who": "bua",
+  "text": "That's the lowest one. Which way of joining gives the most?",
+  "chapter": "mela"
+ },
+ {
+  "key": "797f3f5e",
+  "who": "bua",
+  "text": "That's only the smallest coil. Put all three side by side and it drops below 3.",
+  "chapter": "mela"
+ },
+ {
+  "key": "767095fc",
+  "who": "bua",
+  "text": "That's 1/Rp, 8/12. Turn it upside down.",
+  "chapter": "mela"
+ },
+ {
+  "key": "530bed09",
+  "who": "bua",
+  "text": "That's the highest one. Which way of joining gives the least?",
+  "chapter": "mela"
+ },
+ {
+  "key": "bab4f6ef",
+  "who": "bua",
+  "text": "First the current: 880 watts divided by 220 volts. Then Ohm's law: volts divided by that current.",
+  "chapter": "mela"
+ },
+ {
+  "key": "25572bb5",
+  "who": "bua",
+  "text": "That's 220 ÷ 880. Put the power on top: I = P/V.",
+  "chapter": "mela"
+ },
+ {
+  "key": "bb3c715c",
+  "who": "bua",
+  "text": "You multiplied. P = V × I, so to get I you divide.",
+  "chapter": "mela"
+ },
+ {
+  "key": "3b1ce3bb",
+  "who": "bua",
+  "text": "That's the power, 220 × 4. Resistance is volts divided by amperes.",
+  "chapter": "mela"
+ },
+ {
+  "key": "ee17dae2",
+  "who": "bua",
+  "text": "220 is the volts. Divide them by the current.",
+  "chapter": "mela"
+ },
+ {
+  "key": "cc664305",
+  "who": "bua",
+  "text": "That's current over volts. Put the volts on top.",
+  "chapter": "mela"
+ },
+ {
+  "key": "c8788000",
+  "who": "bua",
+  "text": "0.4 Ω. Far too little: on 220 V, more than 100 A would rush through it. This metal doesn't hold back enough.",
+  "chapter": "mela"
+ },
+ {
+  "key": "1d37061e",
+  "who": "bua",
+  "text": "0.88 Ω. Far too little: on 220 V, more than 100 A would rush through it. This metal doesn't hold back enough.",
+  "chapter": "mela"
+ },
+ {
+  "key": "79278da2",
+  "who": "bua",
+  "text": "1.76 Ω. Far too little: on 220 V, more than 100 A would rush through it. This metal doesn't hold back enough.",
+  "chapter": "mela"
+ },
+ {
+  "key": "78a5f502",
+  "who": "bua",
+  "text": "2.5 Ω. Far too little: on 220 V, 88 A would rush through it. This metal doesn't hold back enough.",
+  "chapter": "mela"
+ },
+ {
+  "key": "e3c97857",
+  "who": "bua",
+  "text": "5.5 Ω. Far too little: on 220 V, 40 A would rush through it. This metal doesn't hold back enough.",
+  "chapter": "mela"
+ },
+ {
+  "key": "fa42e17f",
+  "who": "bua",
+  "text": "11 Ω. Still far too little, and red-hot iron burns away in air. A heater wants an alloy.",
+  "chapter": "mela"
+ },
+ {
+  "key": "962ec51e",
+  "who": "bua",
+  "text": "25 Ω. On 220 V that's 8.8 A and almost 2000 W. It would burn the jalebis, and maybe the tent. Make the coil longer.",
+  "chapter": "mela"
+ },
+ {
+  "key": "e18fdc86",
+  "who": "bua",
+  "text": "110 Ω. Twice what you need, so half the current and half the power. Warm dough. Make it shorter.",
+  "chapter": "mela"
+ },
+ {
+  "key": "927e7518",
+  "who": "bua",
+  "text": "Use H = I²Rt: 4 × 4, times 55, times 30.",
+  "chapter": "mela"
+ },
+ {
+  "key": "4dc760b3",
+  "who": "bua",
+  "text": "You used the current only once. It's I²: 4 × 4.",
+  "chapter": "mela"
+ },
+ {
+  "key": "664c630e",
+  "who": "bua",
+  "text": "That's the heat in one second. He wants 30 of them.",
+  "chapter": "mela"
+ },
+ {
+  "key": "ba536ea7",
+  "who": "bua",
+  "text": "That's 4 × 2 × 55 × 30. I² means 4 × 4, and not 4 × 2.",
+  "chapter": "mela"
+ },
+ {
+  "key": "8c4cdeff",
+  "who": "bua",
+  "text": "That looks like one second and half the power. Use I²Rt with I = 4.",
+  "chapter": "mela"
+ },
+ {
+  "key": "f6fb3d0c",
+  "who": "bua",
+  "text": "Add the three powers first. Then divide by 220 volts.",
+  "chapter": "mela"
+ },
+ {
+  "key": "e9d63c21",
+  "who": "bua",
+  "text": "That's only the stove. Add the lamps and the loudspeakers.",
+  "chapter": "mela"
+ },
+ {
+  "key": "3aa43452",
+  "who": "bua",
+  "text": "You've left out the loudspeakers.",
+  "chapter": "mela"
+ },
+ {
+  "key": "31c275e7",
+  "who": "bua",
+  "text": "That's only the stove. Use the total power.",
+  "chapter": "mela"
+ },
+ {
+  "key": "1e31480d",
+  "who": "bua",
+  "text": "Turn it over: power on top, volts below.",
+  "chapter": "mela"
+ },
+ {
+  "key": "b2b60cfb",
+  "who": "bua",
+  "text": "You multiplied. P = V × I, so divide the power by the volts.",
+  "chapter": "mela"
+ },
+ {
+  "key": "ed3196c6",
+  "who": "bua",
+  "text": "1540 W is 1.54 kW. Multiply by 5 hours for the units, then by ₹10.",
+  "chapter": "mela"
+ },
+ {
+  "key": "944b589f",
+  "who": "bua",
+  "text": "That's in watt hours. Turn 1540 W into kilowatts first: divide by 1000.",
+  "chapter": "mela"
+ },
+ {
+  "key": "78d43440",
+  "who": "bua",
+  "text": "You divided by the hours. The longer it runs, the more it uses, so multiply.",
+  "chapter": "mela"
+ },
+ {
+  "key": "2d12454a",
+  "who": "bua",
+  "text": "You divided by the price. Each unit costs 10 rupees, so multiply.",
+  "chapter": "mela"
+ },
+ {
+  "key": "7a6ec1eb",
+  "who": "bua",
+  "text": "That would be for 7700 units. Use kilowatt hours.",
+  "chapter": "mela"
+ },
+ {
+  "key": "671324ff",
+  "who": "bua",
+  "text": "Each ring gets 12 V. Divide by its ohms, add the three currents, then take the next fuse rating above that.",
+  "chapter": "mela"
+ },
+ {
+  "key": "195b304a",
+  "who": "bua",
+  "text": "That's 12 ÷ 30, as if they stood in one line. In parallel each ring gets the full 12 V. Find each current and add.",
+  "chapter": "mela"
+ },
+ {
+  "key": "cdce2637",
+  "who": "bua",
+  "text": "One ring is different. The 6 Ω ring takes 2 A, not 1.",
+  "chapter": "mela"
+ },
+ {
+  "key": "6b273a0c",
+  "who": "bua",
+  "text": "That's only the 6 Ω ring. The other two come down the main path as well.",
+  "chapter": "mela"
+ },
+ {
+  "key": "f2a0b1ac",
+  "who": "bua",
+  "text": "4 amperes would melt it at once.",
+  "chapter": "mela"
+ },
+ {
+  "key": "61257b7d",
+  "who": "bua",
+  "text": "Fuses come in 1, 2, 3, 5 and 10. Take the next one above 4.",
+  "chapter": "mela"
+ },
+ {
+  "key": "05200e79",
+  "who": "bua",
+  "text": "That lets the current climb to 10 before anything happens. There's a closer one above 4.",
+  "chapter": "mela"
+ },
+ {
+  "key": "948cb177",
+  "who": "bua",
+  "text": "Nothing flows through the inner ring. The path is broken somewhere, so no charge flows at all. Trace it with your finger from the + end, all the way round to the −.",
+  "chapter": "mela"
+ },
+ {
+  "key": "37bbdf80",
+  "who": "bua",
+  "text": "The fuse melted! Nothing held the current back, so far more than 5 A rushed through. That's a short circuit, and the fuse broke the path in time.",
+  "chapter": "mela"
+ },
+ {
+  "key": "a0978daa",
+  "who": "bua",
+  "text": "Nothing flows through the middle ring. The path is broken somewhere, so no charge flows at all. Trace it with your finger from the + end, all the way round to the −.",
+  "chapter": "mela"
+ },
+ {
+  "key": "361e9122",
+  "who": "bua",
+  "text": "Nothing flows through the outer ring. The path is broken somewhere, so no charge flows at all. Trace it with your finger from the + end, all the way round to the −.",
+  "chapter": "mela"
+ },
+ {
+  "key": "ea826150",
+  "who": "bua",
+  "text": "The fuse is on a side road. It should stand in the main path, where all 4 A pass.",
+  "chapter": "mela"
+ },
+ {
+  "key": "146446d8",
+  "who": "bua",
+  "text": "Key out before you touch. I pulled it for you this time.",
+  "chapter": "mela"
+ },
+ {
+  "key": "03f57207",
+  "who": "bua",
+  "text": "First say what you think will happen. Then the key goes in.",
+  "chapter": "mela"
+ },
+ {
+  "key": "4748682d",
+  "who": "bua",
+  "text": "It's lit, and the key isn't even in. The charge has found a way round the key.",
+  "chapter": "mela"
+ },
+ {
+  "key": "6f7f16f4",
+  "who": "bua",
+  "text": "Here’s another lamp. Before the next try, what will you change?",
+  "chapter": "mela"
  }
 ]

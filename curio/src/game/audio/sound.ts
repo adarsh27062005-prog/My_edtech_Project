@@ -165,6 +165,13 @@ export function setAmbience(kind: Ambience) {
   };
 }
 
+/** Fade the background sound out (leaving a chapter). */
+export function stopAmbience() {
+  current?.stop();
+  current = null;
+  if (crackleTimer) clearTimeout(crackleTimer);
+}
+
 function blip(freq: number, dur: number, type: OscillatorType, vol: number, when = 0, glideTo?: number) {
   if (!ctx || !master) return;
   const t = ctx.currentTime + when;

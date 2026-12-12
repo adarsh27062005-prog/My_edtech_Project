@@ -4,7 +4,7 @@ import { useState } from "react";
 import { focusSoon } from "@/components/chapter/MenuKeys";
 import { sfx } from "@/game/audio/sound";
 import { solve, type Board, type Gap } from "@/workshop/circuit";
-import { plain, probeBoard, show, wireOhms } from "@/workshop/check";
+import { plain, probeBoard, show, wireOhms, wireText } from "@/workshop/check";
 import { useWorkshop } from "@/workshop/store";
 import type { MatchBeat, ProbeBeat, WireBeat } from "@/workshop/types";
 import BoardView from "./BoardView";
@@ -33,19 +33,7 @@ export function WireBench({ beat, onDone }: { beat: WireBeat; onDone: () => void
   const test = () => {
     setTested(true);
     if (Math.abs(R - beat.goal) < beat.goal * 0.005) return judge.done(beat.done);
-    const own = beat.replies?.find((r) => r.pick.every((p, i) => p === pick[i]));
-    if (own) return judge.miss(own.say);
-    if (beat.lamp)
-      return judge.miss(
-        R > beat.goal
-          ? `This line is ${plain(R)} Ω, so only ${plain(I)} A reaches the lamp. Still too dim. The line has to hold back less.`
-          : `This line is ${plain(R)} Ω, and ${plain(I)} A goes through. That's more than the lamp wants.`,
-      );
-    judge.miss(
-      R < beat.goal
-        ? `${plain(R)} Ω. Far too little: on ${beat.volts} V, ${I > 99 ? "more than 100" : plain(I)} A would rush through it. This metal doesn't hold back enough.`
-        : `${plain(R)} Ω. Too much, so too little current and a cold stove.`,
-    );
+    judge.miss(wireText(beat, pick));
   };
 
   // The line as a circuit: battery, key, ammeter, the long wire, and the lamp at the far end.

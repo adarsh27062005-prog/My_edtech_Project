@@ -9,6 +9,7 @@ import { case01act3 } from "../src/game/case/case01-act3";
 import type { CaseFile } from "../src/game/case/types";
 import { job01 } from "../src/heist/jobs/job01";
 import { bench01 } from "../src/workshop/jobs/bench01";
+import { corrections } from "./mela-says";
 import { allPlainHints } from "../src/game/state/lead";
 import { BOARD_READY } from "../src/game/state/store";
 
@@ -92,6 +93,8 @@ for (const stall of bench01.stalls) {
     if (b.kind === "choice") b.options.forEach((o) => add("bua", o.reply));
   }
 }
+// What she says about wrong answers comes last: if recording is cut short, the story is done first.
+corrections(bench01).forEach((text) => add("bua", text));
 
 const lines = [...out.values()];
 writeFileSync("voice-source/lines.json", JSON.stringify(lines, null, 1));

@@ -39,7 +39,10 @@ function playNext() {
   const next = queue.shift();
   if (!next) return;
   const key = voiceKey(next.who, next.text);
-  if (!recorded.has(key)) return playNext();
+  if (!recorded.has(key)) {
+    if (process.env.NODE_ENV === "development") console.warn(`No recording: ${next.who}|${next.text}`);
+    return playNext();
+  }
   const a = new Audio(`/game/vo-natural/${key}.mp3`);
   a.volume = 0.95;
   current = a;
