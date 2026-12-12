@@ -1,0 +1,96 @@
+"use client";
+
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+import { useStoryLog } from "../components/chapter/logStore";
+import { bench01 } from "./jobs/bench01";
+import type { Job } from "./types";
+
+export const JOB: Job = bench01;
+
+/** Spare parts in Bua's tin. Burning something costs one. */
+export const TIN = 10;
+
+type Screen = "title" | "map" | "stall" | "end";
+
+interface Saved {
+  screen: Screen;
+  stall: number;
+  beat: number;
+  /** Stalls lit so far. */
+  lit: number;
+  /** Parts burnt. */
+  burnt: number;
+  wrong: number;
+  hints: number;
+  /** Predictions made before the key went in, and how many came true. */
+  calls: number;
+  called: number;
+}
+
+interface State extends Saved {
+  /** "Story so far" is open (not saved). */
+  log: boolean;
+  setLog: (open: boolean) => void;
+  begin: () => void;
+  enter: () => void;
+  next: () => void;
+  burn: () => void;
+  miss: () => void;
+  hint: () => void;
+  call: (right: boolean) => void;
+  restart: () => void;
+}
+
+const fresh = (): Saved => ({ screen: "title", stall: 0, beat: 0, lit: 0, burnt: 0, wrong: 0, hints: 0, calls: 0, called: 0 });
+
+export const useWorkshop = create<State>()(
+  persist(
+    (set, get) => ({
+      ...fresh(),
+      log: false,
+      setLog: (log) => set({ log }),
+      begin: () => {
+        const s = get();
+        set({ screen: s.lit >= JOB.stalls.length ? "end" : s.lit > 0 || s.beat > 0 ? "map" : "stall" });
+      },
+      enter: () => set({ screen: "stall" }),
+      next: () => {
+        const { stall, beat } = get();
+        if (beat + 1 < JOB.stalls[stall].beats.length) return set({ beat: beat + 1 });
+        const lit = Math.max(get().lit, stall + 1);
+        if (stall + 1 >= JOB.stalls.length) return set({ lit, screen: "end" });
+        set({ stall: stall + 1, beat: 0, lit, screen: "map" });
+      },
+      burn: () => set({ burnt: get().burnt + 1 }),
+      miss: () => set({ wrong: get().wrong + 1 }),
+      hint: () => set({ hints: get().hints + 1 }),
+      call: (right) => set({ calls: get().calls + 1, called: get().called + (right ? 1 : 0) }),
+      restart: () => {
+        useStoryLog.getState().clear("mela");
+        set({ ...fresh(), screen: "stall" });
+      },
+    }),
+    {
+      name: `curio-workshop-${JOB.id}`,
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
+      partialize: (s): Saved => ({
+        screen: "title",
+        stall: s.stall,
+        beat: s.beat,
+        lit: s.lit,
+        burnt: s.burnt,
+        wrong: s.wrong,
+        hints: s.hints,
+        calls: s.calls,
+        called: s.called,
+      }),
+    },
+  ),
+);
+
+// Lets play-tests jump between beats from the browser console (development only).
+if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
+  (window as unknown as { __workshop: typeof useWorkshop }).__workshop = useWorkshop;
+}

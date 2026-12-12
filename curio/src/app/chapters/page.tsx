@@ -56,6 +56,13 @@ export default function ChaptersPage() {
                 </li>
               ))}
             </ul>
+            {/* The third chapter, while it's being built. It gets a card of its own when it is finished. */}
+            <p className="mt-12 text-[#b9b2a6]">
+              In the workshop: <span className="text-[#f6efe1]">Light Up the Mela</span>, Science, Chapter 11: Electricity. Two stalls are ready.{" "}
+              <Link href="/mela" transitionTypes={["step-in"]} className="text-[#e3a048] underline decoration-dotted underline-offset-4 hover:text-[#f3c98a]">
+                Try them
+              </Link>
+            </p>
           </div>
         </main>
       </div>
