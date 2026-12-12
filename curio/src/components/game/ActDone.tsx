@@ -28,7 +28,7 @@ export default function ActDone() {
   }, [finale]);
 
   return (
-    <div className="fade absolute inset-0 z-50 overflow-y-auto bg-[rgba(10,9,14,0.9)]">
+    <div data-menu className="fade absolute inset-0 z-50 overflow-y-auto bg-[rgba(10,9,14,0.9)]">
       <div className="mx-auto flex min-h-full max-w-[78cqw] gap-[4cqw] py-[5cqh]">
         <div className="w-[30cqw] shrink-0 pt-[2cqh]">
           <p className="font-fell text-[1.6cqw] italic text-lamp">{CASE.act}</p>
@@ -74,7 +74,8 @@ export default function ActDone() {
             <Button tone="quiet" onClick={() => begin(true)}>
               {finale ? "Play the case again" : "Play Act 1 again"}
             </Button>
-            <Button tone="quiet" onClick={back}>
+            {/* Not "Play again": tapping Enter past the last line must not restart the case. */}
+            <Button tone="quiet" first onClick={back}>
               Title screen
             </Button>
           </div>

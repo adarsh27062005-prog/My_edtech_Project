@@ -105,6 +105,8 @@ export function Button({
   disabled,
   className = "",
   autoFocus,
+  finish,
+  first,
 }: {
   children: React.ReactNode;
   onClick?: () => void;
@@ -112,6 +114,10 @@ export function Button({
   disabled?: boolean;
   className?: string;
   autoFocus?: boolean;
+  /** Marks the button that ends a puzzle, so the keyboard highlight can jump to it. */
+  finish?: boolean;
+  /** Where the first arrow press lands. */
+  first?: boolean;
 }) {
   const tones = {
     lamp: "bg-lamp text-[#21170c] hover:bg-lamp-soft",
@@ -124,6 +130,8 @@ export function Button({
       onClick={onClick}
       disabled={disabled}
       autoFocus={autoFocus}
+      data-finish={finish || undefined}
+      data-first={first || undefined}
       className={`lamp-focus rounded-[0.35cqw] px-[1.5cqw] py-[0.6cqw] text-[1.15cqw] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${tones[tone]} ${className}`}
     >
       {children}

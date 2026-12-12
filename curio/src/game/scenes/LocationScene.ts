@@ -53,6 +53,8 @@ export class LocationScene extends Phaser.Scene {
   private npcs: Actor[] = [];
   private target: Point | null = null;
   private pending: Pending = null;
+  /** Follows the next footprint of a trail. */
+  private nextPrint: (() => void) | null = null;
   private keys!: Record<"left" | "right" | "up" | "down" | "a" | "d" | "w" | "s", Phaser.Input.Keyboard.Key>;
   /** People, objects and doors in this place; the nearest one in reach shows a prompt. */
   private npcTargets: Target[] = [];
@@ -542,8 +544,8 @@ export class LocationScene extends Phaser.Scene {
         useGame.getState().setHover({ label: "Follow the footprint", kind: "look", x: (ptr.x / STAGE_W) * 100, y: (ptr.y / STAGE_H) * 100 }),
       );
       hit.on("pointerout", () => this.unhover());
-      hit.once("pointerdown", (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
-        e.stopPropagation();
+      const follow = () => {
+        this.nextPrint = null;
         this.unhover();
         sfx.step("wood");
         ring.destroy();
@@ -552,7 +554,12 @@ export class LocationScene extends Phaser.Scene {
         i++;
         if (i < pts.length) show();
         else this.time.delayedCall(700, () => useGame.getState().finishTrail());
+      };
+      hit.once("pointerdown", (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+        e.stopPropagation();
+        follow();
       });
+      this.nextPrint = follow;
     };
     show();
   }
@@ -630,8 +637,9 @@ export class LocationScene extends Phaser.Scene {
       w: kb.addKey("W", false),
       s: kb.addKey("S", false),
     };
-    // E uses whatever the prompt is showing.
+    // E uses whatever the prompt is showing, or steps to the next print while following a trail.
     kb.addKey("E", false).on("down", () => {
+      if (useGame.getState().modal === "trail") return this.nextPrint?.();
       if (isLocked(useGame.getState())) return;
       useGame.getState().near?.use();
     });

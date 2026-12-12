@@ -673,6 +673,15 @@ export function AnswerBench({ beat, onDone }: Props<AnswerBeat>) {
   const j = useJudge();
   const [vals, setVals] = useState<string[]>(beat.fields.map(() => ""));
   const [checked, setChecked] = useState(false);
+  const ready = !j.solved && vals.every((v) => v.trim());
+  const check = () => {
+    const parsed = vals.map(parseQ);
+    if (parsed.some((p) => !p)) return j.note("Type numbers only, like 36 or 12.");
+    const right = beat.fields.every((f, i) => qEq(parsed[i]!, parseQ(f.value)!));
+    if (!right) return j.miss(beat.wrong);
+    setChecked(true);
+    j.done("Checked against both equations.");
+  };
   return (
     <Bench prompt={<Rich text={beat.prompt} />} say={j.say} hints={beat.hints} show={beat.show} solved={j.solved} onDone={onDone}>
       <div className="flex flex-1 flex-col justify-center gap-[1.2cqw]">
@@ -685,6 +694,7 @@ export function AnswerBench({ beat, onDone }: Props<AnswerBeat>) {
             <input
               value={vals[i]}
               readOnly={j.solved}
+              onKeyDown={(e) => e.key === "Enter" && !e.repeat && ready && check()}
               onChange={(e) => setVals(vals.map((v, m) => (m === i ? e.target.value : v)))}
               inputMode="decimal"
               className="math heist-focus w-[10cqw] rounded-[0.4cqw] border border-[var(--chalk-dim)]/40 bg-[var(--bp-deep)]/80 px-[0.8cqw] py-[0.3cqw] text-[1.15em]"
@@ -694,15 +704,8 @@ export function AnswerBench({ beat, onDone }: Props<AnswerBeat>) {
         {!j.solved && (
           <div>
             <Btn
-              disabled={vals.some((v) => !v.trim())}
-              onClick={() => {
-                const parsed = vals.map(parseQ);
-                if (parsed.some((p) => !p)) return j.note("Type numbers only, like 36 or 12.");
-                const right = beat.fields.every((f, i) => qEq(parsed[i]!, parseQ(f.value)!));
-                if (!right) return j.miss(beat.wrong);
-                setChecked(true);
-                j.done("Checked against both equations.");
-              }}
+              disabled={!ready}
+              onClick={check}
             >
               Check
             </Btn>

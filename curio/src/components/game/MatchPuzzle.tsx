@@ -5,6 +5,7 @@ import { CASE, useGame } from "@/game/state/store";
 import { sfx } from "@/game/audio/sound";
 import { stopVoice } from "@/game/audio/voice";
 import { Button, Portrait } from "./parts";
+import { byKey, focusSoon } from "@/components/chapter/MenuKeys";
 
 /** Where each slot sits on the empty head, in % of the figure box. */
 const SPOT: Record<string, { x: number; y: number }> = {
@@ -34,13 +35,15 @@ export default function MatchPuzzle() {
   const used = new Set(Object.values(placed));
   const done = Object.keys(placed).length === m.items.length;
 
-  const drop = (slot: string) => {
+  const drop = (slot: string, key = false) => {
     if (!held || placed[slot]) return;
     if (m.answer[held] === slot) {
       sfx.pin();
       setPlaced({ ...placed, [slot]: held });
       setHeld(null);
       setMsg(null);
+      // From the keyboard, the highlight goes back for the next item (or on to the finish).
+      if (key) focusSoon("[data-item]:not(:disabled), [data-finish]:not(:disabled)");
     } else {
       sfx.wrong();
       wrong();
@@ -53,7 +56,7 @@ export default function MatchPuzzle() {
   const itemText = (id: string) => m.items.find((i) => i.id === id)!.text;
 
   return (
-    <div className="fade absolute inset-0 z-40 flex items-center justify-center bg-[rgba(14,11,10,0.86)]" role="dialog" aria-label="Match the stolen disguise">
+    <div data-menu className="fade absolute inset-0 z-40 flex items-center justify-center bg-[rgba(14,11,10,0.86)]" role="dialog" aria-label="Match the stolen disguise">
       <div className="flex w-[84cqw] gap-[3cqw]">
         <div className="flex w-[30cqw] shrink-0 flex-col gap-[1.2cqw]">
           <div className="flex items-end gap-[1cqw]">
@@ -68,9 +71,11 @@ export default function MatchPuzzle() {
                   type="button"
                   disabled={used.has(it.id)}
                   aria-pressed={held === it.id}
-                  onClick={() => {
+                  data-item
+                  onClick={(e) => {
                     sfx.select();
                     setHeld(held === it.id ? null : it.id);
+                    if (byKey(e) && held !== it.id) focusSoon("[data-slot]:not(:disabled)");
                   }}
                   className={`lamp-focus w-full rounded-[0.3cqw] px-[1.2cqw] py-[0.7cqw] text-left font-fell text-[1.45cqw] transition-all disabled:line-through disabled:opacity-30 ${
                     held === it.id ? "paper translate-x-[0.6cqw] ring-2 ring-lamp" : "bg-white/7 text-[#efe7da] ring-1 ring-white/12 hover:bg-white/13"
@@ -82,10 +87,10 @@ export default function MatchPuzzle() {
             ))}
           </ul>
           <p className="min-h-[3cqw] text-[1.1cqw] italic text-[#ffd9a8]" aria-live="polite">
-            {msg ?? (held ? `Now click where ${itemText(held).toLowerCase()} would go.` : "")}
+            {msg ?? (held ? `Now choose where ${itemText(held).toLowerCase()} would go.` : "")}
           </p>
           <div className="flex gap-[0.8cqw]">
-            <Button onClick={solve} disabled={!done}>
+            <Button finish onClick={solve} disabled={!done}>
               That&apos;s him
             </Button>
             {!done && (
@@ -107,7 +112,8 @@ export default function MatchPuzzle() {
                 <button
                   key={s.id}
                   type="button"
-                  onClick={() => drop(s.id)}
+                  data-slot
+                  onClick={(e) => drop(s.id, byKey(e))}
                   disabled={!!item}
                   style={{ left: `${at.x}%`, top: `${at.y}%` }}
                   className={`lamp-focus absolute w-[22cqw] -translate-x-1/2 -translate-y-1/2 rounded-[0.3cqw] px-[1cqw] py-[0.55cqw] text-center text-[1.1cqw] transition-all ${

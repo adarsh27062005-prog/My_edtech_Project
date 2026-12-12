@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { MenuKeys } from "@/components/chapter/MenuKeys";
 import { FOOTPRINTS_QUESTIONS } from "@/review/footprints";
 import { heistQuestions } from "@/review/heist";
 import { boxes, prioritise, recordReview, status, type Chapter } from "@/review/schedule";
@@ -86,10 +87,11 @@ export default function ColdCase({ chapter }: { chapter: Chapter }) {
 
   return (
     <main className={`relative min-h-dvh w-full self-start overflow-hidden ${look.wrap}`}>
+      <MenuKeys />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={look.backdrop} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25" />
       <div className="relative mx-auto flex min-h-dvh max-w-2xl flex-col justify-center px-5 py-10">
-        <div className={`rounded-lg p-6 shadow-[0_1rem_3rem_rgba(0,0,0,0.5)] sm:p-9 ${look.card}`}>
+        <div data-menu className={`rounded-lg p-6 shadow-[0_1rem_3rem_rgba(0,0,0,0.5)] sm:p-9 ${look.card}`}>
           {!started ? (
             <Intro look={look} st={st} onStart={() => setStarted(true)} chapter={chapter} />
           ) : done ? (
@@ -123,6 +125,7 @@ export default function ColdCase({ chapter }: { chapter: Chapter }) {
                       <li key={o.text}>
                         <button
                           type="button"
+                          data-num={k + 1}
                           disabled={!!answered}
                           onClick={() => answer(!!o.right, o.why, k)}
                           className={`w-full rounded px-4 py-3 text-left leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current ${look.option} ${q.show ? "math" : ""} ${mark || ""}`}

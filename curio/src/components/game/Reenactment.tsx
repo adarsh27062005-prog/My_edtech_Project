@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CASE, useGame } from "@/game/state/store";
 import { sfx } from "@/game/audio/sound";
 import { Button, Portrait } from "./parts";
+import { byKey, focusSoon } from "@/components/chapter/MenuKeys";
 
 export default function Reenactment() {
   const r = CASE.reenactment!;
@@ -42,13 +43,13 @@ export default function Reenactment() {
   const text = (id: string) => r.moments.find((m) => m.id === id)!.text;
 
   return (
-    <div className="fade absolute inset-0 z-40 flex flex-col items-center justify-center bg-[radial-gradient(70%_70%_at_50%_50%,rgba(22,36,60,0.9),rgba(8,10,18,0.96))]" role="dialog" aria-label="Rebuild what happened">
+    <div data-menu className="fade absolute inset-0 z-40 flex flex-col items-center justify-center bg-[radial-gradient(70%_70%_at_50%_50%,rgba(22,36,60,0.9),rgba(8,10,18,0.96))]" role="dialog" aria-label="Rebuild what happened">
       <div className="flex w-[78cqw] flex-col gap-[2cqw]">
         <div className="flex items-end gap-[1cqw]">
           <Portrait who="wren" toward="right" className="h-[8cqw] w-[6.5cqw] shrink-0 rounded-[0.4cqw] bg-black/25" />
           <div>
             <h2 className="font-fell text-[2.4cqw] leading-tight text-[#eaf2ff]">{r.title ?? "What happened in this room?"}</h2>
-            <p className="text-[1.2cqw] text-[#c8d6ea]">{r.prompt} Click a numbered step to take it back.</p>
+            <p className="text-[1.2cqw] text-[#c8d6ea]">{r.prompt} Choose a numbered step to take it back.</p>
           </div>
         </div>
 
@@ -80,7 +81,12 @@ export default function Reenactment() {
               <button
                 key={m.id}
                 type="button"
-                onClick={() => add(m.id)}
+                data-moment
+                data-first={used ? undefined : true}
+                onClick={(e) => {
+                  add(m.id);
+                  if (byKey(e)) focusSoon(order.length + 1 >= n ? "[data-finish]" : "[data-moment]:not(:disabled)");
+                }}
                 disabled={used}
                 className={`lamp-focus rounded-[0.4cqw] bg-[rgba(170,205,255,0.1)] p-[1cqw] text-left ${n > 4 ? "text-[1cqw]" : "text-[1.15cqw]"} leading-snug text-[#eaf2ff] ring-1 ring-[#9fb6d6]/35 transition-all hover:bg-[rgba(170,205,255,0.2)] disabled:opacity-25`}
               >
@@ -94,7 +100,7 @@ export default function Reenactment() {
           <p className="text-[1.15cqw] italic text-[#ffd9a8]" aria-live="polite">
             {msg}
           </p>
-          <Button onClick={check} disabled={order.length < r.order.length}>
+          <Button finish onClick={check} disabled={order.length < r.order.length}>
             {r.replay ? "Replay it" : "Check the order"}
           </Button>
         </div>

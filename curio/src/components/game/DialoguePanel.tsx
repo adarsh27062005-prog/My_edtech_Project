@@ -7,6 +7,8 @@ import { speak, stopVoice } from "@/game/audio/voice";
 import { Portrait, speakerName } from "./parts";
 import { EarlierLines } from "@/components/chapter/StoryLog";
 import { logLine } from "@/components/chapter/logStore";
+import { MenuHint } from "@/components/chapter/MenuKeys";
+import { useHasKeyboard } from "@/components/chapter/Keycap";
 
 const CPS = 58; // characters per second
 
@@ -127,11 +129,18 @@ function TopicMenu() {
     ...topics.map((t) => ({ id: t.id, text: t.ask, heard: state.heard.includes(`${npc}:${t.id}`) })),
   ];
 
+  // The first question not asked yet starts highlighted (or "Leave", once they all are), so
+  // Enter carries the conversation on. Arrows, Enter and number keys are handled by MenuKeys.
+  const keyboard = useHasKeyboard();
+  const start = useRef<HTMLButtonElement>(null);
+  const next = items.findIndex((it) => !it.heard);
+  useEffect(() => {
+    if (keyboard) start.current?.focus({ preventScroll: true });
+  }, [keyboard]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat) return;
-      const n = Number(e.key);
-      if (n >= 1 && n <= items.length) state.ask(items[n - 1].id);
       if (e.key === "Escape" || e.key === "0") state.leaveConversation();
     };
     window.addEventListener("keydown", onKey);
@@ -139,7 +148,7 @@ function TopicMenu() {
   });
 
   return (
-    <div className="ink-fade-tall absolute inset-x-0 bottom-0 z-30 flex h-[46cqh] items-end">
+    <div data-menu="list" className="ink-fade-tall absolute inset-x-0 bottom-0 z-30 flex h-[46cqh] items-end">
       <Portrait who={npc} toward="right" className="absolute bottom-0 left-[2.5cqw] h-[29cqh] w-[17cqw]" />
       <div className="mb-[3cqh] ml-[21cqw] mr-[4cqw] flex-1">
         <div className="font-fell mb-[0.6cqw] text-[1.7cqw]" style={{ color: c.tint }}>
@@ -150,16 +159,20 @@ function TopicMenu() {
             <li key={it.id}>
               <button
                 type="button"
+                ref={i === next ? start : undefined}
+                data-num={i + 1}
+                // One highlight, shared by mouse and keys.
+                onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })}
                 onClick={() => {
                   sfx.select();
                   state.ask(it.id);
                 }}
-                className={`lamp-focus group flex w-full items-baseline gap-[0.9cqw] rounded-[0.3cqw] px-[0.6cqw] py-[0.3cqw] text-left text-[1.35cqw] transition-colors hover:bg-white/8 ${
+                className={`menu-row group flex w-full items-baseline gap-[0.9cqw] rounded-[0.3cqw] px-[0.6cqw] py-[0.3cqw] text-left text-[1.35cqw] transition-colors ${
                   it.special ? "text-lamp" : it.heard ? "text-[#a59d90]" : "text-[#f1ebdf]"
                 }`}
               >
                 <span className="w-[1.2cqw] shrink-0 text-right text-[1cqw] text-[#8c8478] tabular-nums">{i + 1}</span>
-                <span className="group-hover:text-lamp-soft">{it.text}</span>
+                <span className="group-focus:text-lamp-soft">{it.text}</span>
                 {it.heard && <span className="text-[0.95cqw] italic text-[#7f786d]">asked</span>}
               </button>
             </li>
@@ -167,8 +180,10 @@ function TopicMenu() {
           <li>
             <button
               type="button"
+              ref={next < 0 ? start : undefined}
+              onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })}
               onClick={() => state.leaveConversation()}
-              className="lamp-focus flex w-full items-baseline gap-[0.9cqw] rounded-[0.3cqw] px-[0.6cqw] py-[0.3cqw] text-left text-[1.2cqw] text-[#8f887c] hover:bg-white/8 hover:text-[#d9d2c4]"
+              className="menu-row flex w-full items-baseline gap-[0.9cqw] rounded-[0.3cqw] px-[0.6cqw] py-[0.3cqw] text-left text-[1.2cqw] text-[#8f887c] focus:text-[#d9d2c4]"
             >
               <span className="w-[1.2cqw] shrink-0" />
               Leave the conversation
@@ -176,6 +191,7 @@ function TopicMenu() {
           </li>
         </ol>
       </div>
+      <MenuHint select="Ask" back="Leave" className="absolute bottom-[3.6cqh] right-[2.6cqw]" />
     </div>
   );
 }

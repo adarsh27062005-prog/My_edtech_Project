@@ -66,11 +66,14 @@ export function TitleButton({
   onClick,
   tone = "lamp",
   disabled,
+  primary,
 }: {
   children: React.ReactNode;
   onClick: () => void;
   tone?: "lamp" | "quiet";
   disabled?: boolean;
+  /** Enter presses this one when nothing is highlighted. */
+  primary?: boolean;
 }) {
   const look = tone === "lamp" ? "bg-lamp text-[#21170c] hover:bg-lamp-soft" : "bg-white/8 text-[#ece4d6] hover:bg-white/15 ring-1 ring-white/15";
   return (
@@ -78,6 +81,7 @@ export function TitleButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
+      data-primary={primary || undefined}
       className={`lamp-focus rounded-[0.35cqw] px-[1.5cqw] py-[0.6cqw] text-[1.15cqw] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${look}`}
     >
       {children}

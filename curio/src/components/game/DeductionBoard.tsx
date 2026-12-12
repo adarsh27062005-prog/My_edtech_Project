@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { CASE, useGame } from "@/game/state/store";
 import { sfx } from "@/game/audio/sound";
 import { Button, cropStyle, Portrait } from "./parts";
+import { byKey, focusSoon } from "@/components/chapter/MenuKeys";
 
 type Pins = Record<string, string[]>;
 type Str = { key: string; d: string };
@@ -65,17 +66,19 @@ export default function DeductionBoard() {
     return () => ro.disconnect();
   }, [measure]);
 
-  const pinTo = (claimId: string) => {
+  const pinTo = (claimId: string, key = false) => {
     if (!held || solved.includes(claimId)) return;
     const list = pins[claimId];
     if (list.includes(held)) return;
     if (list.length >= MAX_PINS) {
-      setSay("That statement already has three cards. Take one off first: click a pinned card to remove it.");
+      setSay("That statement already has three cards. Take one off first: choose a pinned card to remove it.");
       return;
     }
     sfx.pin();
     setPins({ ...pins, [claimId]: [...list, held] });
     setHeld(null);
+    // From the keyboard, the highlight goes back to the tray for the next card.
+    if (key) focusSoon(`[data-card="${held}"]`);
   };
 
   const unpin = (claimId: string, id: string) => {
@@ -113,7 +116,7 @@ export default function DeductionBoard() {
   const allSolved = solved.length === board.claims.length;
 
   return (
-    <div ref={rootRef} className="cork fade absolute inset-0 z-40 flex flex-col overflow-hidden" role="dialog" aria-label="Deduction board">
+    <div ref={rootRef} data-menu className="cork fade absolute inset-0 z-40 flex flex-col overflow-hidden" role="dialog" aria-label="Deduction board">
       {/* The question, and Wren's running commentary. */}
       <header className="relative flex items-start gap-[2cqw] px-[3cqw] pt-[2.2cqh]">
         <div className="paper relative max-w-[40cqw] rotate-[-1.2deg] rounded-[2px] px-[1.6cqw] py-[1cqw] shadow-[0_0.6cqw_1.4cqw_rgba(0,0,0,0.45)]">
@@ -133,16 +136,18 @@ export default function DeductionBoard() {
 
       {/* Statements and their pinned proof. */}
       <section className="grid flex-1 grid-cols-3 gap-[2.4cqw] px-[3cqw] pt-[3cqh]">
-        {board.claims.map((c) => {
+        {board.claims.map((c, n) => {
           const done = solved.includes(c.id);
           return (
             <div
               key={c.id}
               className={`relative flex flex-col items-center ${shaking === c.id ? "shake" : ""}`}
-              onClick={() => pinTo(c.id)}
+              onClick={(e) => pinTo(c.id, byKey(e))}
             >
+              {/* While a card is in hand, each statement is a place to pin it: click, Enter, or 1 to 3. */}
               <div
-                className={`paper relative w-full rounded-[2px] px-[1.2cqw] py-[0.9cqw] text-center shadow-[0_0.5cqw_1.2cqw_rgba(0,0,0,0.45)] ${held && !done ? "cursor-copy ring-2 ring-lamp/80" : ""}`}
+                {...(held && !done ? { role: "button", tabIndex: 0, "data-claim": true, "data-num": n + 1 } : {})}
+                className={`lamp-focus paper relative w-full rounded-[2px] px-[1.2cqw] py-[0.9cqw] text-center shadow-[0_0.5cqw_1.2cqw_rgba(0,0,0,0.45)] ${held && !done ? "cursor-copy ring-2 ring-lamp/80" : ""}`}
               >
                 <span ref={setAnchor(`claim:${c.id}`)} className="absolute bottom-[0.2cqw] left-1/2 h-[0.2cqw] w-[0.2cqw]" />
                 <Tack color={done ? "#3f6b45" : "#9b2c24"} />
@@ -157,7 +162,7 @@ export default function DeductionBoard() {
               <div className="relative mt-[4.5cqh] flex min-h-[14cqw] w-full items-start justify-center gap-[0.8cqw]">
                 {pins[c.id].length === 0 && !done && (
                   <p className="mt-[2cqw] max-w-[18cqw] text-center text-[1.02cqw] italic text-[#f0dcc0]/80">
-                    {held ? "Click here to pin the card." : "Pick a card from the bottom, then click here."}
+                    {held ? "Pin the card here." : "Pick a card from the bottom, then pin it here."}
                   </p>
                 )}
                 {pins[c.id].map((id, i) => {
@@ -215,15 +220,18 @@ export default function DeductionBoard() {
         ) : (
           // With a full casebook (two acts' cards), the tray wraps into two rows of smaller cards.
           <div className={`flex items-end justify-center ${many ? "flex-wrap gap-x-[0.6cqw] gap-y-[0.8cqw]" : "gap-[0.8cqw]"}`}>
-            {evidence.map((id) => {
+            {evidence.map((id, i) => {
               const e = CASE.evidence[id];
               const up = held === id;
               return (
                 <button
                   key={id}
-                  onClick={() => {
+                  data-card={id}
+                  data-first={i === 0 || undefined}
+                  onClick={(ev) => {
                     sfx.select();
                     setHeld(up ? null : id);
+                    if (byKey(ev) && !up) focusSoon("[data-claim]");
                   }}
                   aria-pressed={up}
                   className={`paper lamp-focus ${many ? "w-[9.6cqw]" : "w-[8.2cqw]"} rounded-[2px] p-[0.35cqw] text-left shadow-[0_0.4cqw_0.9cqw_rgba(0,0,0,0.5)] transition-transform duration-200 ${

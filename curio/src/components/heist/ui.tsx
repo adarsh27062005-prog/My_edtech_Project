@@ -45,6 +45,7 @@ export function Btn({
   disabled,
   className = "",
   label,
+  primary,
 }: {
   children: ReactNode;
   onClick?: () => void;
@@ -52,6 +53,8 @@ export function Btn({
   disabled?: boolean;
   className?: string;
   label?: string;
+  /** Enter presses this one when nothing is highlighted. */
+  primary?: boolean;
 }) {
   const look =
     tone === "brass"
@@ -64,6 +67,7 @@ export function Btn({
       type="button"
       aria-label={label}
       disabled={disabled}
+      data-primary={primary || undefined}
       onClick={() => {
         sfx.select();
         onClick?.();
@@ -160,6 +164,7 @@ export function HintBox({ hints, show, bind = {} }: { hints: Hints; show?: ShowM
   const panel = show && (
     <div
       role="region"
+      data-menu-part
       aria-label="Show me how"
       className="rise absolute bottom-[2.5cqh] right-[2cqw] z-20 w-[44cqw] rounded-[0.6cqw] border border-[var(--brass)]/60 bg-[var(--bp-deep)]/97 px-[1.4cqw] pb-[1cqw] pt-[1cqw] text-left shadow-[0_1cqw_3cqw_rgba(0,0,0,0.6)]"
     >
@@ -234,6 +239,7 @@ export function Bench({
   return (
     <div className="absolute inset-x-0 top-[9cqh] bottom-[2.5cqh] flex items-start justify-center">
       <section
+        data-menu
         className={`blueprint relative flex max-h-full flex-col gap-[1cqw] rounded-[0.8cqw] border border-[var(--chalk-dim)]/30 px-[2.2cqw] py-[1.6cqw] shadow-[0_1.5cqw_4cqw_rgba(0,0,0,0.55)] ${wide ? "w-[92cqw]" : "w-[78cqw]"}`}
       >
         <h2 className="text-[1.15em] font-medium leading-snug">{prompt}</h2>
@@ -241,7 +247,7 @@ export function Bench({
         <div className="flex items-end justify-between gap-[2cqw] border-t border-[var(--chalk-dim)]/20 pt-[0.8cqw]">
           <Feedback say={say} />
           {solved ? (
-            <Btn onClick={onDone} className="shrink-0">
+            <Btn primary onClick={onDone} className="shrink-0">
               Continue
             </Btn>
           ) : (

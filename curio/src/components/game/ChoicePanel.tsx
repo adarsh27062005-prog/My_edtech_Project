@@ -6,6 +6,7 @@ import { sfx } from "@/game/audio/sound";
 import { speakAll, stopVoice } from "@/game/audio/voice";
 import type { Line } from "@/game/case/types";
 import { Button, Portrait, speakerName } from "./parts";
+import { MenuHint } from "@/components/chapter/MenuKeys";
 
 /**
  * A decision while reconstructing the past. A wrong answer "rewinds" the scene:
@@ -49,7 +50,7 @@ function Choice({ id }: { id: string }) {
   const asker = c.who === "narration" ? null : c.who;
 
   return (
-    <div className="fade absolute inset-0 z-40 flex items-end" role="dialog" aria-label={c.prompt}>
+    <div data-menu="list" className="fade absolute inset-0 z-40 flex items-end" role="dialog" aria-label={c.prompt}>
       {rewind && <div className="rewind pointer-events-none absolute inset-0" aria-hidden />}
       <div className="ink-fade-tall flex w-full items-end gap-[2cqw] px-[6cqw] pb-[4cqh] pt-[16cqh]">
         {asker && <Portrait who={asker} toward="right" className="rise h-[30cqh] w-[16cqw] shrink-0" />}
@@ -63,6 +64,7 @@ function Choice({ id }: { id: string }) {
                   <li key={o.text}>
                     <button
                       type="button"
+                      data-num={i + 1}
                       disabled={tried.includes(i)}
                       onClick={() => pick(i)}
                       className="lamp-focus w-full rounded-[0.3cqw] bg-white/6 px-[1.2cqw] py-[0.8cqw] text-left text-[1.3cqw] leading-snug text-[#efe7da] ring-1 ring-white/12 transition-colors hover:bg-white/14 disabled:line-through disabled:opacity-35"
@@ -73,6 +75,7 @@ function Choice({ id }: { id: string }) {
                   </li>
                 ))}
               </ol>
+              <MenuHint />
             </>
           ) : (
             <>

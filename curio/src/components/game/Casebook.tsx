@@ -18,6 +18,7 @@ export default function Casebook() {
         className="paper rise relative flex h-[84cqh] w-[86cqw] overflow-hidden rounded-[0.5cqw] shadow-[0_1.5cqw_4cqw_rgba(0,0,0,0.6)]"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
+        data-menu
         aria-label="Casebook"
       >
         {/* The notebook's spine. */}

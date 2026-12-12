@@ -24,7 +24,7 @@ export default function EvidenceReveal({ id }: { id: string }) {
   }, [close]);
 
   return (
-    <div className="fade absolute inset-0 z-50 flex items-center justify-center bg-[radial-gradient(60%_60%_at_50%_50%,rgba(20,16,24,0.55),rgba(10,8,14,0.88))]">
+    <div data-own-keys className="fade absolute inset-0 z-50 flex items-center justify-center bg-[radial-gradient(60%_60%_at_50%_50%,rgba(20,16,24,0.55),rgba(10,8,14,0.88))]">
       <div className="flex flex-col items-center gap-[1.6cqw]">
         <p className="rise font-fell text-[1.6cqw] italic text-lamp-soft">New evidence</p>
         <EvidenceCard id={id} size="lg" className="card-in w-[36cqw] rotate-[-1deg]" />

@@ -27,6 +27,7 @@ import TrailPrompt from "./TrailPrompt";
 import ControlsCard from "./ControlsCard";
 import StoryBook from "./StoryBook";
 import StoryLog from "@/components/chapter/StoryLog";
+import { MenuKeys } from "@/components/chapter/MenuKeys";
 import { logLine } from "@/components/chapter/logStore";
 import { CASE } from "@/game/state/store";
 
@@ -131,6 +132,7 @@ export default function Game() {
         )}
         {screen === "act-done" && <ActDone />}
       </div>
+      <MenuKeys />
       <TurnSideways />
     </>
   );

@@ -6,6 +6,7 @@ import { sfx } from "@/game/audio/sound";
 import { speakAll, stopVoice } from "@/game/audio/voice";
 import type { Line } from "@/game/case/types";
 import { Button, Portrait, speakerName } from "./parts";
+import { byKey, focusSoon } from "@/components/chapter/MenuKeys";
 
 /**
  * Catch the witness out: answer each statement with the card that breaks it.
@@ -60,7 +61,7 @@ export default function Confrontation() {
   };
 
   return (
-    <div className="fade absolute inset-0 z-40 flex bg-[linear-gradient(90deg,rgba(10,9,14,0.5)_0%,rgba(10,9,14,0.92)_42%)]" role="dialog" aria-label={conf.title}>
+    <div data-menu className="fade absolute inset-0 z-40 flex bg-[linear-gradient(90deg,rgba(10,9,14,0.5)_0%,rgba(10,9,14,0.92)_42%)]" role="dialog" aria-label={conf.title}>
       <Portrait who={conf.npc} toward="right" zoom={1.12} className={`absolute bottom-0 left-[3cqw] h-[94cqh] w-[34cqw] ${shake ? "shake" : ""}`} />
 
       <div className="ml-[38cqw] mr-[4cqw] flex flex-1 flex-col justify-center gap-[2cqw]">
@@ -108,9 +109,10 @@ export default function Confrontation() {
                   <button
                     key={id}
                     type="button"
-                    onClick={() => {
+                    onClick={(e) => {
                       sfx.select();
                       setPicked(id);
+                      if (byKey(e)) focusSoon("[data-finish]");
                     }}
                     aria-pressed={picked === id}
                     className={`lamp-focus rounded-[0.3cqw] px-[1cqw] py-[0.8cqw] text-left font-fell text-[1.25cqw] leading-tight transition-all ${
@@ -123,7 +125,7 @@ export default function Confrontation() {
               </div>
             </div>
             <div>
-              <Button onClick={present} disabled={!picked}>
+              <Button finish onClick={present} disabled={!picked}>
                 Show this card
               </Button>
             </div>

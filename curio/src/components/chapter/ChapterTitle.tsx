@@ -40,7 +40,7 @@ export default function ChapterTitle({
   background?: React.ReactNode;
 }) {
   return (
-    <div className="absolute inset-0 z-40 [font-family:var(--font-literata),Georgia,serif]">
+    <div data-menu className="absolute inset-0 z-40 [font-family:var(--font-literata),Georgia,serif]">
       {background}
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(10,9,14,0.92)_0%,rgba(10,9,14,0.7)_38%,rgba(10,9,14,0)_70%)]" />
       <div className="absolute left-[2.6cqw] top-[2.4cqw] flex items-baseline gap-[1.6cqw]">
@@ -61,7 +61,7 @@ export default function ChapterTitle({
         <div className="rise mt-[2.6cqw] flex items-center gap-[1cqw]" style={{ animationDelay: "240ms" }}>
           {started ? (
             <>
-              <TitleButton onClick={() => onBegin(false)} disabled={!ready}>
+              <TitleButton primary onClick={() => onBegin(false)} disabled={!ready}>
                 {ready ? `Continue the ${noun}` : (loading ?? "Loading…")}
               </TitleButton>
               <TitleButton tone="quiet" onClick={() => onBegin(true)} disabled={!ready}>
@@ -69,7 +69,7 @@ export default function ChapterTitle({
               </TitleButton>
             </>
           ) : (
-            <TitleButton onClick={() => onBegin(true)} disabled={!ready}>
+            <TitleButton primary onClick={() => onBegin(true)} disabled={!ready}>
               {ready ? `Begin the ${noun}` : (loading ?? "Loading…")}
             </TitleButton>
           )}

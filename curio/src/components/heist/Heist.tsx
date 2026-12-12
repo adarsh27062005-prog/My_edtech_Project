@@ -17,6 +17,7 @@ import { SolveBench } from "./SolveBench";
 import { Btn, Face, PAINTED_BG } from "./ui";
 import { BookButton } from "@/components/game/BookIcon";
 import Notebook, { useNotes } from "./Notebook";
+import { MenuKeys } from "@/components/chapter/MenuKeys";
 import StoryLog, { EarlierLines, LogButton } from "@/components/chapter/StoryLog";
 import { logLine } from "@/components/chapter/logStore";
 
@@ -164,13 +165,15 @@ function Intel({ beat, onDone }: { beat: IntelBeat; onDone: () => void }) {
   useEffect(() => logLine("heist", { kind: "note", title: beat.title, text: beat.text }), [beat]);
   const from = beat.from === "narration" ? null : JOB.characters[beat.from];
   return (
-    <div className="absolute inset-0 z-[5] flex items-center justify-center">
+    <div data-menu className="absolute inset-0 z-[5] flex items-center justify-center">
       <div className="note w-[52cqw] rotate-[-1deg] rounded-[0.3cqw] px-[3cqw] pt-[2cqw] pb-[2.4cqw] shadow-[0_1.5cqw_4cqw_rgba(0,0,0,0.6)]">
         <p className="font-rozha mb-[0.6cqw] text-[1.5em] text-[#7a2d22]">{beat.title}</p>
         <p className="math whitespace-pre-line text-[1.3em] leading-[2.3cqw]">{beat.text}</p>
         <div className="mt-[1.8cqw] flex items-center justify-between">
           <span className="text-[0.9em] text-[#5b5346]">{from ? `Found by ${from.name}` : ""}</span>
-          <Btn onClick={onDone}>Got it</Btn>
+          <Btn primary onClick={onDone}>
+            Got it
+          </Btn>
         </div>
       </div>
     </div>
@@ -335,7 +338,7 @@ function RouteMap() {
   const rooms = JOB.rooms;
   const here = rooms[room];
   return (
-    <div className="blueprint absolute inset-0 flex flex-col px-[4cqw] pt-[5cqh] pb-[4cqh]">
+    <div data-menu className="blueprint absolute inset-0 flex flex-col px-[4cqw] pt-[5cqh] pb-[4cqh]">
       <p className="text-[var(--chalk-dim)]">Bhandari House, Malabar Hill. Route for tonight</p>
       <h2 className="font-rozha mt-[0.4cqw] text-[2.6em] leading-tight">Next: {here.name}</h2>
       <p className="max-w-[60cqw] text-[1.15em] text-[var(--chalk-dim)]">{here.blurb}</p>
@@ -367,7 +370,9 @@ function RouteMap() {
         })}
       </ol>
       <div className="flex items-center gap-[1.5cqw]">
-        <Btn onClick={enterRoom}>Go in</Btn>
+        <Btn primary onClick={enterRoom}>
+          Go in
+        </Btn>
         <AudioSwitches framed />
         <LogButton onOpen={() => useHeist.getState().setLog(true)} />
         <NotebookButton tip="above" />
@@ -407,7 +412,7 @@ function Debrief() {
     markFinished("heist");
   }, []);
   return (
-    <div className="blueprint absolute inset-0 flex gap-[4cqw] px-[4cqw] py-[5cqh]">
+    <div data-menu className="blueprint absolute inset-0 flex gap-[4cqw] px-[4cqw] py-[5cqh]">
       <div className="flex w-[34cqw] shrink-0 flex-col">
         <p className="text-[var(--chalk-dim)]">The job is done. Your crew name:</p>
         <h1 className="font-rozha mt-[0.4cqw] text-[3.4em] leading-none text-[var(--brass)]">{r.title}</h1>
@@ -423,7 +428,9 @@ function Debrief() {
         <div className="mt-auto flex items-center gap-[1.2cqw]">
           <Btn onClick={restart}>Play again</Btn>
           <NotebookButton tip="above" />
+          {/* Not "Play again": tapping Enter past the last line must not restart the job. */}
           <Link
+            data-first
             href="/chapters"
             transitionTypes={["step-out"]}
             className="heist-focus text-[var(--chalk-dim)] underline decoration-dotted underline-offset-4 hover:text-[var(--chalk)]"
@@ -493,6 +500,7 @@ export default function Heist() {
         {notebook && screen !== "title" && <Notebook onClose={() => setNotebook(false)} />}
         {log && screen !== "title" && <StoryLog chapter="heist" onClose={() => useHeist.getState().setLog(false)} />}
       </div>
+      <MenuKeys />
       <TurnSideways />
     </>
   );
