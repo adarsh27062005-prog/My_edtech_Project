@@ -14,6 +14,7 @@ import { JOB, TIN, useWorkshop } from "@/workshop/store";
 import type { Beat, SayBeat } from "@/workshop/types";
 import { BuildBench, ChoiceBench, NumberBench, OhmBench } from "./benches";
 import Fair from "./Fair";
+import Lesson from "./Lesson";
 import { Btn, Face } from "./ui";
 
 const openLog = () => useWorkshop.getState().setLog(true);
@@ -73,6 +74,8 @@ function BeatView({ beat, onDone }: { beat: Beat; onDone: () => void }) {
   switch (beat.kind) {
     case "say":
       return <Dialogue beat={beat} onDone={onDone} />;
+    case "lesson":
+      return <Lesson beat={beat} onDone={onDone} />;
     case "build":
       return <BuildBench beat={beat} onDone={onDone} />;
     case "ohm":

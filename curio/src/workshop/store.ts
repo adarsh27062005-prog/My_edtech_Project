@@ -73,7 +73,9 @@ export const useWorkshop = create<State>()(
     }),
     {
       name: `curio-workshop-${JOB.id}`,
-      version: 1,
+      version: 2,
+      // The list of beats changed when the lessons were added, so older saves start afresh.
+      migrate: () => fresh() as unknown as State,
       storage: createJSONStorage(() => localStorage),
       partialize: (s): Saved => ({
         screen: "title",

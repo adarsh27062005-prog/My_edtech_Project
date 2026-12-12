@@ -173,13 +173,20 @@ function HintBox({ hints, show }: Help) {
 }
 
 /** The table every puzzle sits on: the job at the top, Bua's reply and the help at the foot. */
-export function Table({ prompt, children, judge, help, onDone }: { prompt: string; children: ReactNode; judge: Judge; help: Help; onDone: () => void }) {
+export function Table({ prompt, remember, children, judge, help, onDone }: { prompt: string; remember?: string; children: ReactNode; judge: Judge; help: Help; onDone: () => void }) {
   const { say, solved } = judge;
   const color = say?.tone === "good" ? "var(--leaf)" : say?.tone === "bad" ? "#ff9d8f" : "#ffd18a";
   return (
     <div className="absolute inset-x-0 bottom-[2.5cqh] top-[10cqh] flex items-start justify-center">
       <section data-menu className="mela-panel flex h-full w-[94cqw] flex-col gap-[0.9cqw] rounded-[0.9cqw] px-[2cqw] py-[1.3cqw]">
-        <h2 className="text-[1.15em] font-medium leading-snug">{prompt}</h2>
+        <div>
+          <h2 className="text-[1.15em] font-medium leading-snug">{prompt}</h2>
+          {remember && (
+            <p className="mt-[0.2cqw] leading-snug text-[#dccdbb]">
+              <span className="text-[var(--marigold)]">Remember:</span> {remember}
+            </p>
+          )}
+        </div>
         <div className="min-h-0 flex-1">{children}</div>
         <div className="flex min-h-[4.6cqw] items-center justify-between gap-[2cqw] border-t border-[var(--cream-dim)]/20 pt-[0.7cqw]">
           <div role="status" aria-live="polite" className="min-w-0 flex-1">

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { byKey, focusSoon } from "@/components/chapter/MenuKeys";
 import { sfx } from "@/game/audio/sound";
 import { burn, glow, solve, type Board, type Gap, type Part } from "@/workshop/circuit";
-import { burnText, findTag, judge as judgeBoard, plain, show } from "@/workshop/check";
+import { burnText, findTag, judge as judgeBoard, plain, show, tick } from "@/workshop/check";
 import { ohmBoard } from "@/workshop/jobs/bench01";
 import { TIN, useWorkshop } from "@/workshop/store";
 import type { BuildBeat, ChoiceBeat, Goal, NumberBeat, OhmBeat } from "@/workshop/types";
@@ -80,7 +80,7 @@ export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => vo
     if (judge.solved || locked) return;
     const p = board[g];
     if (p?.kind === "key") {
-      if (!p.closed) return judge.tell("note", "First say what you think will happen. Then the key goes in.");
+      if (!p.closed) return beat.predict ? judge.tell("note", "First say what you think will happen. Then the key goes in.") : call();
       sfx.dial();
       return setBoard(setKeys(board, false));
     }
@@ -106,28 +106,36 @@ export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => vo
     judge.tell("note", `Here’s another ${board[g].name}. Before the next try, what will you change?`);
   };
 
-  const call = (c: Call) => {
+  /** Key in. `c` is the player's prediction, if this puzzle asks for one. */
+  const call = (c?: Call) => {
     const next = setKeys(board, true);
     const now = solve(next);
     const hot = burn(next, now);
     const v = judgeBoard(next, now, beat.goal);
     const at = findTag(next, beat.goal.of)!;
     const truth: Call = hot ? "burns" : v.ok || (beat.goal.kind !== "meters" && glow(next[at], now.amps[at]) > 0) ? "works" : "nothing";
-    const hit = truth === c;
-    record(hit);
-    if (hot) return blow(next, hot, hit ? "You called it. " : "");
+    const hit = !c || truth === c;
+    const called = !!c && hit;
+    if (c) record(hit);
+    if (hot) return blow(next, hot, called ? "You called it. " : "");
     setBoard(next);
     setPick(null);
     if (v.ok) return judge.done(`${hit ? "" : "Not what you expected! "}${beat.done}`);
     sfx.wrong();
     setLook(v.look ?? []);
-    judge.tell("bad", `${hit && truth === "nothing" ? "You called it. " : ""}${v.say}`);
+    judge.tell("bad", `${called && truth === "nothing" ? "You called it. " : ""}${v.say}`);
   };
 
   return (
-    <Table prompt={beat.prompt} judge={judge} help={beat} onDone={onDone}>
+    <Table prompt={beat.prompt} remember={beat.remember} judge={judge} help={beat} onDone={onDone}>
       <div className="flex h-full items-center justify-between gap-[2cqw]">
-        <div className="flex h-full min-w-0 flex-1 items-center justify-center">
+        <div className="flex h-full min-w-0 flex-1 items-center justify-center gap-[1.6cqw]">
+          {beat.plan && (
+            <div className="w-[12cqw] shrink-0 rounded-[0.5cqw] bg-[#f6ecd6] px-[0.6cqw] py-[0.8cqw] text-center text-[0.9em] text-[#2b2236]">
+              The diagram
+              <Diagram board={setKeys(beat.plan, false)} />
+            </div>
+          )}
           <BoardView
             size={beat.size}
             board={board}
@@ -137,7 +145,7 @@ export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => vo
             selected={gap}
             placing={hand !== null}
             onGap={tapGap}
-            className={beat.size.rows === 2 ? "w-[54cqw]" : "h-[33cqw]"}
+            className={beat.size.rows === 2 ? "w-[54cqw]" : "h-[31cqw]"}
           />
         </div>
         <div className="flex h-full w-[32cqw] shrink-0 flex-col justify-center gap-[1.4cqw]">
@@ -152,6 +160,19 @@ export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => vo
             />
           ) : (
             <>
+              {beat.checks && (
+                <ul className="flex flex-col gap-[0.3cqw]">
+                  {beat.checks.map((c) => {
+                    const yes = tick(board, findTag(board, beat.goal.of)!, c.test);
+                    return (
+                      <li key={c.text} className={`flex items-center gap-[0.7cqw] ${yes ? "text-[var(--leaf)]" : ""}`}>
+                        <span className={`flex h-[1.5cqw] w-[1.5cqw] shrink-0 items-center justify-center rounded-[0.3cqw] border text-[0.85em] leading-none ${yes ? "border-[var(--leaf)]" : "border-[var(--cream-dim)]/60"}`}>{yes ? "✓" : ""}</span>
+                        {c.text}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
               <div>
                 <p className="mb-[0.5cqw] flex items-baseline justify-between text-[0.95em] text-[var(--cream-dim)]">
                   Bua&rsquo;s tin
@@ -213,6 +234,10 @@ export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => vo
                   >
                     Take the key out
                   </Btn>
+                ) : !beat.predict ? (
+                  <Btn primary onClick={() => call()} className="self-start">
+                    Put the key in
+                  </Btn>
                 ) : (
                   <div>
                     <p className="mb-[0.5cqw] text-[0.95em] text-[var(--cream-dim)]">Put the key in. What will happen?</p>
@@ -272,7 +297,7 @@ function Hand({ picked, empty, holding, done, onTurn, onOff, onSlide }: { picked
               ? `${holding.name[0].toUpperCase() + holding.name.slice(1)} in hand. Choose an empty gap on the board.`
               : empty
                 ? "Empty gap. Choose a part from the tin to put there."
-                : "Choose a part from the tin, or tap a part on the board."}
+                : "Choose a part from the tin. Or tap a part on the board to change it."}
         </p>
       )}
     </div>
@@ -354,7 +379,7 @@ export function OhmBench({ beat, onDone }: { beat: OhmBeat; onDone: () => void }
               q={beat.ratio}
               judge={judge}
               onRight={() => {
-                judge.good(`Always ${plain(beat.ohms)}. That number belongs to the wire: its resistance, ${plain(beat.ohms)} Ω.`);
+                judge.good(`Always ${plain(beat.ohms)}. That number belongs to the wire: its resistance, R = ${plain(beat.ohms)} Ω. This is Ohm's law: V = I × R.`);
                 setPhase("predict");
               }}
             />
@@ -428,7 +453,7 @@ function Graph({ points, line }: { points: [number, number][]; line: boolean }) 
 export function NumberBench({ beat, onDone }: { beat: NumberBeat; onDone: () => void }) {
   const judge = useSay();
   return (
-    <Table prompt={beat.prompt} judge={judge} help={beat} onDone={onDone}>
+    <Table prompt={beat.prompt} remember={beat.remember} judge={judge} help={beat} onDone={onDone}>
       <div className="flex h-full items-center justify-center gap-[6cqw] text-[1.15em]">
         {beat.board && beat.size && <BoardView size={beat.size} board={beat.board} solved={solve(beat.board)} className="h-[32cqw]" />}
         <Ask q={beat} judge={judge} showPrompt={false} onRight={() => judge.done("That's it.")} />
@@ -448,7 +473,7 @@ export function ChoiceBench({ beat, onDone }: { beat: ChoiceBeat; onDone: () => 
   };
   const pictures = beat.options.some((o) => o.diagram);
   return (
-    <Table prompt={beat.prompt} judge={judge} help={beat} onDone={onDone}>
+    <Table prompt={beat.prompt} remember={beat.remember} judge={judge} help={beat} onDone={onDone}>
       <div className={`flex h-full justify-center gap-[1.6cqw] ${pictures ? "items-center" : "mx-auto w-[52cqw] flex-col"}`}>
         {beat.options.map((o, i) => {
           const was = tried.includes(i);

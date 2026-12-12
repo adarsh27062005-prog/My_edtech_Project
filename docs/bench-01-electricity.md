@@ -1,6 +1,8 @@
 # Workshop 1: Light Up the Mela
 
-**Status:** design approved 12 December 2026. The bench and stalls 1 and 2 are built (`/mela`), with plain shapes, no voices and no music yet. Next: the founder plays them.
+**Status:** design approved 12 December 2026. The bench and stalls 1 and 2 are built (`/mela`), with plain shapes, no voices and no music yet. The founder's first play (12 December) got stuck on the first puzzle: it tested ideas the game had not taught. Since then every idea has a guided lesson before any puzzle uses it.
+
+**Rule for every stall:** assume the player has not read the chapter. Bua shows it, the player does it with her (a `lesson` beat: one thing glows, nothing can go wrong), and only then comes the puzzle. One new idea per lesson, a worked example with other numbers before every sum, and the rule stays written above the puzzle. The short circuit is shown before the player can make one. Predictions start at the lantern, not before.
 **Framework:** Workshop (build something, change it, watch it work or fail). **Subject:** CBSE Class 10 Science.
 **Chapter:** NCERT Class 10 Science, Chapter 11, *Electricity* (`jesc111`, reprint 2026–27, book pages 171–194).
 

@@ -1,5 +1,5 @@
 /** Judges for the Workshop: does the circuit do its job, and if not, what is wrong with it? */
-import { ends, glow, looseEnds, solve, type Board, type Burn, type Gap, type Part, type Solved } from "./circuit";
+import { burn, ends, glow, looseEnds, solve, type Board, type Burn, type Gap, type Part, type Solved } from "./circuit";
 import type { Field, Goal } from "./types";
 
 export interface Verdict {
@@ -21,6 +21,32 @@ export const findTag = (b: Board, tag: string): Gap | undefined => Object.keys(b
 const edit = (b: Board, f: (p: Part, g: Gap) => Part): Board => Object.fromEntries(Object.entries(b).map(([g, p]) => [g, f(p, g)]));
 const meters = (b: Board, kind: "ammeter" | "voltmeter") => Object.keys(b).filter((g) => b[g].kind === kind);
 
+/** The loose strip that lets charge skip this part, if taking it off would cure a short circuit. */
+export function shortcut(b: Board, at: Gap): Gap | undefined {
+  return Object.keys(b).find((g) => {
+    if (b[g].kind !== "wire" || b[g].fixed) return false;
+    const without = edit(b, (p, k) => (k === g ? { ...p, dead: true } : p));
+    const s = solve(without);
+    return !burn(without, s) && Math.abs(s.amps[at] ?? 0) > 1e-3;
+  });
+}
+
+/** For the tick list: is each thing right yet, whatever the key is doing? */
+export function tick(b: Board, at: Gap, test: "path" | "cells" | "lit"): boolean {
+  if (test === "cells") return new Set(Object.values(b).filter((p) => p.kind === "cell").map((p) => !!p.flip)).size === 1;
+  if (test === "lit") return glow(b[at], solve(b).amps[at] ?? 0) >= 0.75;
+  // One cell alone pushes charge through the lamp: the path is whole.
+  let first = true;
+  const one = edit(b, (p) => {
+    if (p.kind === "key") return { ...p, closed: true };
+    if (p.kind !== "cell") return p;
+    if (!first) return { ...p, kind: "wire" };
+    first = false;
+    return p;
+  });
+  return Math.abs(solve(one).amps[at] ?? 0) > 1e-3 && !burn(one, solve(one));
+}
+
 /** Why does nothing (or not enough) flow through this part? Tries one repair at a time and sees which one helps. */
 export function whyDark(b: Board, at: Gap): Verdict {
   const no = (say: string, look?: string[]): Verdict => ({ ok: false, say, look });
@@ -33,8 +59,14 @@ export function whyDark(b: Board, at: Gap): Verdict {
   if (strip && flows(edit(b, (p) => (p.kind === "insulator" ? { ...p, kind: "wire" } : p))))
     return no(`The path goes through the ${b[strip].name}, and charge can't get through that. It's an insulator.`, ends(strip));
   const cells = Object.keys(b).filter((g) => b[g].kind === "cell");
-  for (const c of cells)
-    if (flows(edit(b, (p, g) => (g === c ? { ...p, flip: !p.flip } : p)))) return no("The path is whole, but the cells are pushing against each other. Look at which way the + ends point.");
+  for (const c of cells) {
+    const turned = edit(b, (p, g) => (g === c ? { ...p, flip: !p.flip } : p));
+    if (!flows(turned)) continue;
+    // Turning the cell would only uncover a short circuit: deal with the shortcut first.
+    const cut = burn(turned, solve(turned)) && shortcut(turned, at);
+    if (cut) return no(`Two things to mend. This ${b[cut].name} is a shortcut: charge would slip through it and miss the lamp, so take it off. Then look at the cells. Their + ends face each other.`, ends(cut));
+    return no("The path is whole, but the cells are pushing against each other. Their + ends face each other, so nothing moves. Tap one cell and turn it round.");
+  }
   const volt = meters(b, "voltmeter").find((v) => flows(edit(b, (p, g) => (g === v ? { ...p, kind: "wire" } : p))));
   if (volt) return no("The voltmeter is standing in the main path. It lets almost no charge through, so everything stops. A voltmeter goes across a part, not in line with it.", ends(volt));
   const [x, y] = ends(at);

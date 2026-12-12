@@ -54,6 +54,35 @@ export type Goal =
   /** The tagged part carries this current. */
   | { kind: "amps"; of: string; value: number };
 
+/**
+ * One step of a lesson. Bua says one thing and, if there is something to do, the one place to tap
+ * glows. Tapping it makes the change, and the next step says what the player has just seen.
+ */
+export interface LessonStep {
+  say: string;
+  /** Parts to point at. */
+  point?: Gap[];
+  /** "Put the key in." The one thing to do, and what it does to the board. */
+  tap?: { gap: Gap; label: string; key?: boolean; put?: Part; off?: boolean; turn?: boolean };
+  /** Slide a rheostat down to this setting. */
+  slide?: { gap: Gap; by: number; to: number; label: string };
+  /** A line of working, added to the slate. */
+  write?: string;
+  /** A part to show beside its circuit symbol. */
+  symbol?: Part;
+}
+
+export interface LessonBeat {
+  kind: "lesson";
+  id: string;
+  title: string;
+  size?: Size;
+  board?: Board;
+  steps: LessonStep[];
+  /** What to keep from this lesson, in one or two lines. */
+  rule: string;
+}
+
 export interface BuildBeat extends Help {
   kind: "build";
   id: string;
@@ -62,6 +91,14 @@ export interface BuildBeat extends Help {
   board: Board;
   tray: TrayItem[];
   goal: Goal;
+  /** The rule from the lesson this puzzle uses. */
+  remember?: string;
+  /** Things to get right, ticked off as they come true. */
+  checks?: { text: string; test: "path" | "cells" | "lit" }[];
+  /** The circuit diagram to build from. */
+  plan?: Board;
+  /** Ask for a prediction before the key goes in. */
+  predict?: boolean;
   /** Asked first: the bench stays locked until the player has worked it out. */
   first?: Question;
   /** Said when it works. */
@@ -90,6 +127,7 @@ export interface NumberBeat extends Help, Question {
   /** The circuit in question, running, shown beside it. */
   board?: Board;
   size?: Size;
+  remember?: string;
 }
 
 export interface Option {
@@ -104,6 +142,7 @@ export interface ChoiceBeat extends Help {
   kind: "choice";
   id: string;
   prompt: string;
+  remember?: string;
   options: Option[];
 }
 
@@ -112,7 +151,7 @@ export interface SayBeat {
   lines: Line[];
 }
 
-export type Beat = SayBeat | BuildBeat | OhmBeat | NumberBeat | ChoiceBeat;
+export type Beat = SayBeat | LessonBeat | BuildBeat | OhmBeat | NumberBeat | ChoiceBeat;
 
 export interface Stall {
   id: string;

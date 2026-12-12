@@ -1198,6 +1198,14 @@ body {
 .ring-post {
   animation: ring-post 1.1s ease-in-out infinite;
 }
+.point-arrow {
+  animation: point-arrow 900ms ease-in-out infinite;
+}
+@keyframes point-arrow {
+  50% {
+    transform: translateY(-9px);
+  }
+}
 @keyframes ring-post {
   50% {
     opacity: 0.25;
@@ -1228,6 +1236,7 @@ body {
   .flow,
   .spark,
   .ring-post,
+  .point-arrow,
   .fair-lit,
   .glow {
     animation: none;

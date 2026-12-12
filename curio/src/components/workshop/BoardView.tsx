@@ -164,12 +164,12 @@ function PartArt({ p, turn, amps, volts }: { p: Part; turn: number; amps: number
 }
 
 /** "5 Ω", written beside a part. */
-const tagOf = (p: Part) => (p.kind === "resistor" || p.kind === "rheostat" || (p.kind === "bulb" && p.ohms === 5) ? `${p.ohms} Ω` : p.kind === "fuse" ? `${p.amps} A` : "");
+const tagOf = (p: Part) => (p.kind === "resistor" || p.kind === "rheostat" || p.showOhms ? `${p.ohms} Ω` : p.kind === "fuse" ? `${p.amps} A` : "");
 
 /** Small picture of a part, for the tin. */
-export function PartIcon({ p }: { p: Part }) {
+export function PartIcon({ p, className = "h-[3.6cqw] w-[4.9cqw]" }: { p: Part; className?: string }) {
   return (
-    <svg viewBox={`0 -48 ${S} 96`} className="h-[3.6cqw] w-[4.9cqw]" aria-hidden>
+    <svg viewBox={`0 -48 ${S} 96`} className={className} aria-hidden>
       <PartArt p={p} turn={0} amps={0} volts={0} />
     </svg>
   );
@@ -212,6 +212,8 @@ export default function BoardView({
   burst,
   selected,
   placing,
+  point = [],
+  press,
   onGap,
   className = "",
 }: {
@@ -225,6 +227,10 @@ export default function BoardView({
   selected?: Gap | null;
   /** A part is in hand: empty gaps invite it. */
   placing?: boolean;
+  /** Gaps to point at: a pulsing frame, with an arrow. */
+  point?: Gap[];
+  /** The gap Enter presses when nothing is highlighted. */
+  press?: Gap;
   onGap?: (gap: Gap) => void;
   className?: string;
 }) {
@@ -314,6 +320,16 @@ export default function BoardView({
             </g>
           );
         })}
+        {point.map((g) => {
+          const [x, y] = centre(g);
+          const [w, h] = isDown(g) ? [80, 100] : [108, 92];
+          return (
+            <g key={g} pointerEvents="none">
+              <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx="14" fill="#ffd98a" fillOpacity="0.14" stroke="#ffd35c" strokeWidth="5" className="ring-post" />
+              <path d={`M${x} ${y - h / 2 - 6} l-13 -20 h8 v-18 h10 v18 h8 z`} fill="#ffd35c" stroke="#3a1d0c" strokeWidth="3" strokeLinejoin="round" className="point-arrow" />
+            </g>
+          );
+        })}
         {burst && (
           <g key={burst.n} className="spark" style={{ transformOrigin: `${centre(burst.gap)[0]}px ${centre(burst.gap)[1]}px` }}>
             {Array.from({ length: 10 }, (_, i) => {
@@ -333,6 +349,7 @@ export default function BoardView({
               key={g}
               type="button"
               data-gap={g}
+              data-primary={press === g || undefined}
               aria-label={describe(g, board[g])}
               aria-pressed={selected === g}
               onClick={() => onGap(g)}
@@ -367,6 +384,15 @@ export function Diagram({ board }: { board: Board }) {
         const [x, y] = p.split(",").map((v) => Number(v) * L + 30);
         return <circle key={p} cx={x} cy={y} r="5" fill="currentColor" />;
       })}
+    </svg>
+  );
+}
+
+/** One part's symbol, on its own. */
+export function SymbolIcon({ p, className = "" }: { p: Part; className?: string }) {
+  return (
+    <svg viewBox="0 -26 100 52" className={className} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden>
+      <Symbol p={p} L={100} />
     </svg>
   );
 }

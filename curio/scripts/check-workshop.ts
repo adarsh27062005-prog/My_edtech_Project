@@ -9,6 +9,7 @@ import type { BuildBeat, Question } from "../src/workshop/types";
 
 let fails = 0;
 let n = 0;
+let sums = 0;
 const ok = (what: string, cond: boolean, got?: unknown) => {
   n++;
   if (cond) return;
@@ -93,25 +94,57 @@ const question = (id: string, q: Question) => {
   }
 };
 
+/** Every sum written out, "6 ÷ 5 = 1.2 A", must be right. */
+function sumsIn(id: string, text: string) {
+  const t = text.replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/").replace(/ in all| on the rheostat/, "").replace(/(\d)\s*(V|A|C|J|s|Ω)(?![a-z])/g, "$1");
+  const sides = t.split("=").map((x) => x.trim()).filter((x) => /^[\d.\s+\-*/]+$/.test(x));
+  if (sides.length < 2) return;
+  sums++;
+  const vals = sides.map((x) => Number(new Function(`return ${x}`)()));
+  ok(`${id}: ${text}`, vals.every((v) => Math.abs(v - vals[0]) < 1e-6), vals);
+}
+
 const ids = new Set<string>();
 const builds: Record<string, BuildBeat> = {};
-let sums = 0;
+/** What the lamp does after each step of a lesson: * lit, . dark, X short circuit. */
+const lessons: Record<string, string> = {};
 for (const stall of bench01.stalls)
   for (const b of stall.beats) {
     if (b.kind === "say") continue;
     ok(`${b.id} is unique`, !ids.has(b.id));
     ids.add(b.id);
+    if (b.kind === "lesson") {
+      // Walk the lesson: every tap must make sense, and `l-*` states are compared below.
+      let board: Board = { ...b.board };
+      const run: string[] = [];
+      for (const [i, st] of b.steps.entries()) {
+        const at = `${b.id} step ${i + 1}`;
+        for (const g of st.point ?? []) ok(`${at} points at a part`, !!board[g]);
+        if (st.slide) board = { ...board, [st.slide.gap]: { ...board[st.slide.gap], ohms: st.slide.to } };
+        if (st.tap) {
+          const t = st.tap;
+          const here = board[t.gap];
+          ok(`${at} tap fits`, t.put ? !here : t.key ? here?.kind === "key" : t.turn ? here?.kind === "cell" : !!here);
+          ok(`${at} label matches the key`, !t.key || /out/i.test(t.label) === !!here?.closed, t.label);
+          if (!t.key) ok(`${at} key is out first`, !Object.values(board).some((p) => p.kind === "key" && p.closed));
+          board = { ...board };
+          if (t.put) board[t.gap] = t.put;
+          else if (t.off) delete board[t.gap];
+          else board[t.gap] = t.key ? { ...here, closed: !here.closed } : { ...here, flip: !here.flip };
+        }
+        const s = solve(board);
+        const hot = burn(board, s);
+        const lamp = Object.keys(board).find((g) => board[g].kind === "bulb");
+        run.push(hot ? "X" : lamp && Math.abs(s.amps[lamp]) > 1e-3 ? "*" : ".");
+        if (hot) for (const g of Object.keys(board)) if (board[g].kind === "key") board[g] = { ...board[g], closed: false };
+      }
+      lessons[b.id] = run.join("");
+      for (const st of b.steps) if (st.write) sumsIn(b.id, st.write.split("=").length > 1 ? st.write.replace(/^[^=]*[A-Za-z]\w* ?= ?(?=[\d(])/, "").replace(/^in \d+ s: |^\d+ C get /, "") : "");
+      continue;
+    }
     ok(`${b.id} has help`, b.hints.length === 2 && b.show.length >= 3);
     // Sums written out in "Show me how" must be right.
-    for (const line of b.show)
-      for (const m of line.matchAll(/`([^`]*)`/g)) {
-        const t = m[1].replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/").replace(/(\d)\s*(V|A|C|J|s|Ω)(?![a-z])/g, "$1");
-        const sides = t.split("=").map((x) => x.trim()).filter((x) => /^[\d.\s+\-*/]+$/.test(x));
-        if (sides.length < 2) continue;
-        sums++;
-        const vals = sides.map((x) => Number(new Function(`return ${x}`)()));
-        ok(`${b.id}: ${m[1]}`, vals.every((v) => Math.abs(v - vals[0]) < 1e-6), vals);
-      }
+    for (const line of b.show) for (const m of line.matchAll(/`([^`]*)`/g)) sumsIn(b.id, m[1]);
     if (b.kind === "number") question(b.id, b);
     if (b.kind === "choice") ok(`${b.id} has one right option`, b.options.filter((o) => o.right).length === 1);
     if (b.kind === "ohm") {
@@ -143,14 +176,21 @@ const p = (...x: [Gap, number][]) => ({ place: x });
 says("torch-fix", {}, /path is broken/);
 says("torch-fix", { turn: ["h:1:0"] }, /path is broken/);
 says("torch-fix", p(["h:2:0", 0]), /against each other/);
-says("torch-fix", { ...p(["h:2:0", 1]), turn: ["h:1:0"] }, /rubber strip/);
 says("torch-fix", { ...p(["h:2:0", 0], ["v:2:0", 0]), turn: ["h:1:0"] }, /Short circuit/);
+// The founder's board, 12 December: both strips on and the cells still opposed. Name the shortcut too.
+says("torch-fix", p(["h:2:0", 0], ["v:2:0", 0]), /shortcut.*cells/);
+says("first-gap", {}, /path is broken/);
+ok("lesson: circuit", lessons["l-circuit"] === "..**....." + "**", lessons["l-circuit"]);
+ok("lesson: cells", lessons["l-cells"] === "*......", lessons["l-cells"]);
+ok("lesson: short", lessons["l-short"] === "*..X...", lessons["l-short"]);
+ok("lesson: meters", lessons["l-meters"] === ".*....***", lessons["l-meters"]);
+ok("lesson: rheostat", lessons["l-rheostat"] === "*******", lessons["l-rheostat"]);
 says("lantern", p(["v:1:0", 0], ["v:1:1", 0]), /path is broken/);
 says("lantern", p(["v:1:0", 0], ["v:1:1", 1], ["v:2:0", 1], ["v:2:1", 1]), /only just/);
 says("lantern", p(["v:1:0", 0], ["v:1:1", 1], ["v:2:0", 0], ["v:2:1", 1]), /against each other/);
 says("lantern", p(["v:1:0", 1], ["v:1:1", 1], ["v:2:0", 1], ["v:2:1", 1]), /no cell/);
 says("meters", p(["h:0:1", 1]), /voltmeter is standing in the main path/);
-says("meters", p(["h:0:1", 2], ["h:1:0", 0], ["v:1:0", 2], ["v:2:0", 2]), /ammeter is almost a plain wire/);
+says("meters", p(["h:0:1", 0], ["h:1:0", 1], ["v:2:0", 2]), /both ends/);
 says("meters", p(["h:0:1", 0]), /still on the tray/);
 says("meters", p(["h:0:1", 0], ["h:1:0", 1], ["v:1:0", 2]), /both ends/);
 says("meters", p(["h:0:1", 0], ["h:0:0", 1], ["v:0:0", 2], ["v:1:0", 2]), /isn't across/);

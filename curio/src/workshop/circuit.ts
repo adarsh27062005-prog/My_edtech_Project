@@ -26,6 +26,8 @@ export interface Part {
   flip?: boolean;
   /** Key: plug is in. */
   closed?: boolean;
+  /** Bulb: write its resistance beside it. */
+  showOhms?: boolean;
   /** Burnt out: no longer conducts. */
   dead?: boolean;
   /** Can't be taken off the board. */
