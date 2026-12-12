@@ -62,6 +62,7 @@ PHYSICS = [
     (r"₹(\d+(?:\.\d+)?)", r"\1 rupees"),
     (r"\bmm²", "square millimetres"),
     (r"10(⁻?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)", lambda m: f"10 to the power {'minus ' if m[1] else ''}{m[2].translate(SUPER)}"),
+    (r"\b([Mm])ela\b", r"\1ayla"),  # said "may-la", as in Hindi; left alone it comes out as "miller"
     (r"and the sign for ohms is Ω", "and you can see its sign here"),
     (r"(\d+) (Ω|V|A|W) (?=coil|lamp|wire|fuse|bulb|battery|cell|heater)", lambda m: f"{m[1]} {UNITS[m[2]]} "),
     (r"(\d+(?:\.\d+)?) ?(kW h|kW|mA|V|A|Ω|J|C|W|s)(?![A-Za-z])", _unit),

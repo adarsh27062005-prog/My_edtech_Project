@@ -87,3 +87,10 @@ The parler environment needs `protobuf==4.25.9` and `sentencepiece==0.2.0`; newe
 The word check spells numbers out before comparing, so "64" heard and "sixty-four" in the script
 count as the same word. For the mela it also reads physics aloud: "0.5 A" becomes "zero point
 five amperes", and "V = IR" becomes "V equals IR" (`textnorm.py`).
+
+If one line blurs a word, give it fresh takes without redoing the rest (keys are in
+`natural-report.json`):
+
+```
+../tools/venvs/chatterbox/Scripts/python voice-source/retake.py 7866944d,d42fe0b5
+```
