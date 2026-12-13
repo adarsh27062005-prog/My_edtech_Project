@@ -1,9 +1,11 @@
 "use client";
 
-import type { Graph } from "@/exam/types";
+import type { CircuitDrawing, Extract, Graph } from "@/exam/types";
 import type { Board, Size } from "@/workshop/circuit";
+import CircuitFigure from "./CircuitFigure";
 import CircuitPad from "./CircuitPad";
 import GraphPad from "./GraphPad";
+import Passage from "./Passage";
 
 /** 1.5 is written 1½ on a marked sheet. */
 export const half = (m: number) => (m % 1 ? `${Math.floor(m) || ""}½` : String(m));
@@ -21,8 +23,10 @@ export interface Entry {
 }
 
 /** The answer sheet: the printed question on top, and the student's working on ruled paper under it. */
-export default function Sheet({ ask, show, worth, entries, graph, number }: {
+export default function Sheet({ ask, extract, figure, show, worth, entries, graph, number }: {
   ask: string;
+  extract?: Extract;
+  figure?: CircuitDrawing;
   show?: string[];
   worth: number;
   entries: Entry[];
@@ -35,6 +39,8 @@ export default function Sheet({ ask, show, worth, entries, graph, number }: {
         {number && <span className="font-semibold">{number}.</span>}
         <div className="min-w-0 flex-1">
           <h1 className="text-lg leading-relaxed">{ask}</h1>
+          {extract && <Passage extract={extract} />}
+          {figure && <CircuitFigure figure={figure} className="mt-3 max-w-md" />}
           {show && (
             <div className="math mt-2 flex flex-col gap-0.5 text-lg">
               {show.map((s) => (

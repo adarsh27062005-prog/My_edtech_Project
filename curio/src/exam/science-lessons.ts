@@ -1,4 +1,5 @@
 import { drawn } from "../workshop/drawing";
+import { FIGURE_LESSON } from "./circuits";
 import type { Lesson } from "./types";
 
 /** The worked example taught before each kind of question. Its numbers never come up in practice. */
@@ -11,6 +12,14 @@ const lessons = {
       { say: "Add the formula and say what its letters mean. It takes a second, and it can save a mark if your words went wrong.", ink: ["V = W/Q, where W is the work done and Q is the charge."] },
     ],
     keep: "Every definition here has two halves. One volt: one joule, and one coulomb. One ohm: one volt, and one ampere. Ohm's law: V is proportional to I, and the temperature stays the same.",
+  },
+  apply: {
+    ask: "I. Define electric current.  II. The same charge now passes in half the time. What happens to the current?",
+    steps: [
+      { say: "Each part has one mark. Part I is a definition, so one exact sentence and the formula are enough.", ink: ["I.  Electric current is the rate of flow of electric charge. I = Q/t."], marks: 1 },
+      { say: "Part II is there to see if you understand what you wrote. Look at your own formula: Q stays the same and t becomes half. Say what happens, then “because”.", ink: ["II.  The current is doubled, because I = Q/t and the time is half."], marks: 1 },
+    ],
+    keep: "Part II always comes out of part I. Look at the formula, find what changes, and find what stays the same.",
   },
   why: {
     ask: "Why are bulbs filled with nitrogen and argon? (2 marks)",
@@ -38,6 +47,7 @@ const lessons = {
     ],
     keep: "Seconds, always. Charge is in coulombs (C), and work is in joules (J).",
   },
+  figure: FIGURE_LESSON,
   combo: {
     ask: "A 2 Ω resistor is in series with a 3 Ω and a 6 Ω resistor, which are in parallel with each other. The battery gives 8 V. Find the total resistance, the current from the battery, and the current in the 3 Ω resistor.",
     steps: [
@@ -100,14 +110,14 @@ const lessons = {
   },
   case: {
     ask: "Case study. A 1,100 W heater and a 110 W fan are joined to a 220 V line with a fuse.",
-    show: ["(i) How are they joined?  (ii) What is the total current?", "(iii) Which fuse: 5 A or 10 A?  (iv) What do 2 hours cost at ₹5 a unit?"],
+    show: ["(A) How are they joined, and why? (1)", "(B) What is the total current? (1)", "(C) Which fuse, 5 A or 10 A? Give the reason. (2)", "OR (D) What do 2 hours cost at ₹5 a unit? (2)"],
     steps: [
-      { say: "Number your parts like the paper does. At home everything is in parallel, and the reason is worth as much as the word.", ink: ["(i)  In parallel, so that each gets 220 V and can be switched off by itself."], marks: 1 },
-      { say: "The powers add up. Then I = P/V gives the whole current in one step.", ink: ["(ii)  P = 1100 + 110 = 1210 W", "I = P/V = 1210/220 = 5.5 A"], marks: 1 },
-      { say: "The fuse has to carry the normal current without melting, so its rating goes just above it.", ink: ["(iii)  10 A, because a 5 A fuse would melt at 5.5 A."], marks: 1 },
-      { say: "Kilowatts times hours.", ink: ["(iv)  E = 1.21 × 2 = 2.42 kWh", "Cost = 2.42 × 5 = ₹12.10"], marks: 1 },
+      { say: "Answer A and B, and then C or D. Never both: the second one earns nothing. At home everything is in parallel, and the reason matters as much as the word.", ink: ["(A)  In parallel, so that each gets 220 V and can be switched off by itself."], marks: 1 },
+      { say: "The powers add up. Then I = P/V gives the whole current in one step.", ink: ["(B)  P = 1100 + 110 = 1210 W", "I = P/V = 1210/220 = 5.5 A"], marks: 1 },
+      { say: "Say you choose C. Two marks need two points, so name the fuse and then give the reason with a number in it.", ink: ["(C)  The 10 A fuse.", "The normal current is 5.5 A. A 5 A fuse would melt every time, and a 10 A fuse melts only when something is wrong."], marks: 2 },
+      { say: "If you choose D instead, it is kilowatts times hours, then the price. Here it is, so that you have seen both: E = 1.21 × 2 = 2.42 kWh, and 2.42 × 5 = ₹12.10." },
     ],
-    keep: "The parts use each other: the current from (ii) chooses the fuse in (iii). So check (ii) twice.",
+    keep: "The parts use each other: the current from (B) chooses the fuse in (C). So check (B) twice, and read both choices before you pick one.",
   },
   one: {
     ask: "Assertion and reason. Which option is right?",
@@ -115,7 +125,7 @@ const lessons = {
     steps: [
       { say: "Cover R and judge A by itself. A fuse does stand in series.", ink: ["A is true."] },
       { say: "Now cover A and judge R. It carries the whole current and melts if that gets too large.", ink: ["R is true."] },
-      { say: "Put “because” between them: it is in series because it must carry the whole current. That makes sense, so R explains A.", ink: ["(a) Both A and R are true, and R is the correct explanation of A."], marks: 1 },
+      { say: "Put “because” between them: it is in series because it must carry the whole current. That makes sense, so R explains A.", ink: ["(A) Both A and R are true, and R is the correct explanation of A."], marks: 1 },
     ],
     keep: "Judge A, judge R, then try “because”. In this chapter, most false statements mix up current with potential difference.",
   },

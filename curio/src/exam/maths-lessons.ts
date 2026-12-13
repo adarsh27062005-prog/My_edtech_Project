@@ -127,15 +127,16 @@ const lessons = {
     keep: "Look for the word “first”. If some days or hours are covered by the fixed charge, take them off before you multiply.",
   },
   case: {
-    ask: "Case study. 2 pens and 3 notebooks cost ₹110. 4 pens and 1 notebook cost ₹70.",
-    show: ["(i) Write the pair.  (ii) How many solutions?", "(iii) Find the price of a pen.  (iv) Find the cost of 5 pens and 2 notebooks."],
+    ask: "Case study. A shop sells pens for ₹10 and notebooks for ₹30. On Monday it sold 50 things for ₹900. On Tuesday both prices went up by ₹1, and it sold 40 things for ₹840.",
+    show: ["Monday: x pens, y notebooks.  Tuesday: p pens, q notebooks.", "(i) Form an equation for Monday's money. (1)", "(ii) Form an equation for Tuesday's money. (1)", "(iii) How many of each were sold on Monday? (2)"],
     steps: [
-      { say: "Number your parts the way the paper does. Part (i) is only the equations.", ink: ["(i)  Let a pen be ₹x and a notebook ₹y.", "2x + 3y = 110   … (1)", "4x + y = 70   … (2)"], marks: 1 },
-      { say: "“How many solutions” wants ratios, even though you could solve it.", ink: ["(ii)  2/4 = 1/2 and 3/1 = 3. They are not equal, so there is a unique solution."], marks: 1 },
-      { say: "Part (iii) is the solving.", ink: ["(iii)  (2) × 3:  12x + 3y = 210   … (3)", "(3) − (1):  10x = 100, so x = 10. A pen costs ₹10."], marks: 1 },
-      { say: "Part (iv) uses both prices.", ink: ["(iv)  y = 70 − 40 = 30", "5 × 10 + 2 × 30 = ₹110"], marks: 1 },
+      { say: "There are two facts about Monday: how many things, and how much money. Part (i) wants the money, so multiply each price by its number.", ink: ["(i)  10x + 30y = 900   … (1)"], marks: 1 },
+      { say: "Part (ii) has a trap. The prices have changed, so add ₹1 to both before you write anything.", ink: ["(ii)  11p + 31q = 840"], marks: 1 },
+      { say: "Part (iii) needs a second equation in x and y. That's the fact you haven't used: the number of things.", ink: ["(iii)  x + y = 50   … (2)"], marks: 0.5 },
+      { say: "Two equations, two letters. Solve them by any method you like, because the question doesn't name one.", ink: ["(2) × 30:  30x + 30y = 1500   … (3)", "(3) − (1):  20x = 600, so x = 30"], marks: 1 },
+      { say: "Finish with the other letter and a sentence that answers the question. In the paper, part (iii) comes in two versions, A and B. Answer only one.", ink: ["Put x = 30 in (2):  y = 50 − 30 = 20", "30 pens and 20 notebooks"], marks: 0.5 },
     ],
-    keep: "Read all the parts before you start. They go in order, and each one helps with the next.",
+    keep: "In the passage, find how many and how much. The money gives one equation and the count gives the other. Watch for prices that change.",
   },
   one: {
     ask: "Assertion and reason. Which option is right?",
@@ -143,9 +144,9 @@ const lessons = {
     steps: [
       { say: "Cover R and judge A by itself. The ratios are 1/3, 1/3 and 1/3, so the lines coincide and A is true.", ink: ["A is true."] },
       { say: "Now cover A and judge R by itself. It is the rule from the chapter, so it is true.", ink: ["R is true."] },
-      { say: "Both are true, so one question is left: does R tell you why A is true? Read it as “A, because R”. Here it makes sense.", ink: ["(a) Both A and R are true, and R is the correct explanation of A."], marks: 1 },
+      { say: "Both are true, so one question is left: does R tell you why A is true? Read it as “A, because R”. Here it makes sense.", ink: ["(A) Both A and R are true, and R is the correct explanation of A."], marks: 1 },
     ],
-    keep: "Judge A, judge R, then try the word “because” between them. Two true sentences that have nothing to do with each other are option (b).",
+    keep: "Judge A, judge R, then try the word “because” between them. Two true sentences that have nothing to do with each other are option (B).",
   },
 } satisfies Record<string, Lesson>;
 

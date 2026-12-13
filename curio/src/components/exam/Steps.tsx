@@ -99,9 +99,10 @@ function Choice({ step, once, done }: Props<ChoiceStep>) {
                 setOut([...out, o.text]);
                 t.wrong(o.why);
               }}
-              className={OPTION}
+              data-letter={`${"ABCDEF"[k]}.`}
+              className={`${OPTION} flex gap-2 before:font-semibold before:content-[attr(data-letter)]`}
             >
-              {o.text}
+              <span>{o.text}</span>
             </button>
           </li>
         ))}
@@ -326,11 +327,11 @@ function Write({ step, btn, done }: Props<WriteStep>) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           aria-label="Your answer"
-          rows={hi > 60 ? 10 : 6}
+          rows={hi > 60 ? 10 : hi > 14 ? 6 : 2}
           className="nb-ink w-full resize-y rounded-md bg-white px-4 py-3 text-lg leading-8 text-[#1d3f8f]! ring-1 ring-[#2b2420]/30 focus:outline-3 focus:outline-[#2d5f9a]"
         />
         <p className={`text-sm ${words > hi * 1.3 ? "text-[#a33521]" : "opacity-75"}`} aria-live="off">
-          {words} {words === 1 ? "word" : "words"}. Aim for {lo} to {hi}.
+          {words} {words === 1 ? "word" : "words"}. {lo === 1 ? "One word is enough." : `Aim for ${lo} to ${hi}.`}
         </p>
         {first !== null && (
           <ul className="mt-2 list-disc pl-5 text-[0.95rem] leading-relaxed opacity-85">
@@ -348,7 +349,7 @@ function Write({ step, btn, done }: Props<WriteStep>) {
           <button
             type="button"
             onClick={() => {
-              if (words < 4) return setSay("Write what you can first, even if it isn't perfect. Half an answer still earns marks.");
+              if (words < Math.min(4, lo)) return setSay("Write what you can first, even if it isn't perfect. Half an answer still earns marks.");
               setSay("");
               setTicks(findPoints(step, text));
             }}

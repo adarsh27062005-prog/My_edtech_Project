@@ -18,10 +18,10 @@ import StepView, { BTN, type Outcome } from "./Steps";
  * a timed paper. Rendered only in the browser (it reads this browser's progress).
  */
 
-const WORDS: Record<Chapter, { title: string; name: string; intro: string }> = {
-  footprints: { title: "Footprints without Feet", name: "English", intro: "You know the story. An exam also wants it on paper: the right facts, in the right number of words, with a reason attached. Start with a worked example, then write your own." },
-  heist: { title: "Pair of Linear Equations", name: "Maths", intro: "The heist gave you the methods. Here you write them out the way a marker wants to see them, line by line, with new numbers every time." },
-  mela: { title: "Electricity", name: "Science", intro: "You fixed the fair. Now put it on paper: definitions, reasons, diagrams, derivations and sums, with the marks where a marker would give them." },
+const WORDS: Record<Chapter, { title: string; intro: string; board: string }> = {
+  footprints: { title: "Footprints without Feet", intro: "You know the story. An exam also wants it on paper: the right facts, in the right number of words, with a reason attached. Start with a worked example, then write your own.", board: "The marks and kinds of question follow CBSE's sample paper for 2026–27. There, the two storybooks and the poems share 40 marks: extracts, 3-mark answers and 6-mark answers. Any chapter can come." },
+  heist: { title: "Pair of Linear Equations", intro: "The heist gave you the methods. Here you write them out the way a marker wants to see them, line by line, with new numbers every time.", board: "In CBSE's sample papers for 2026–27, this chapter is worth 5 marks: a one-mark question and a 4-mark case study in Standard, two one-mark questions and a 3-mark problem in Basic." },
+  mela: { title: "Electricity", intro: "You fixed the fair. Now put it on paper: definitions, reasons, diagrams, derivations and sums, with the marks where a marker would give them.", board: "In CBSE's sample paper for 2026–27, this chapter is worth 6 marks: a one-mark question, a 2-mark question in two parts, and a 3-mark circuit to read from a figure." },
 };
 const LIGHT = "bg-[#f7f3ea] text-[#231d18]";
 const LINK = "rounded py-2 underline decoration-dotted underline-offset-4";
@@ -92,7 +92,7 @@ function Home({ chapter, go, practise }: { chapter: Chapter; go: (v: View) => vo
       <h1 className={`mt-4 text-4xl sm:text-5xl ${look.head}`}>Exam practice: {words.title}</h1>
       <p className="mt-3 max-w-2xl text-lg leading-relaxed">{words.intro}</p>
       <p className={`mt-3 max-w-2xl text-sm leading-relaxed ${chapter === "footprints" ? "text-[#ece4d6]/70" : look.muted}`}>
-        The kinds of question and their marks follow the usual board pattern. Schools can change it, so ask your {words.name} teacher what to expect this year.
+        {words.board} Another year&rsquo;s paper can ask other kinds, so practise them all.
       </p>
 
       <div className="mt-7 flex flex-wrap items-baseline justify-between gap-3">
@@ -113,6 +113,7 @@ function Home({ chapter, go, practise }: { chapter: Chapter; go: (v: View) => vo
                   {t.title} <span className="whitespace-nowrap font-normal opacity-65">({half(t.marks)} {t.marks === 1 ? "mark" : "marks"})</span>
                 </h3>
                 <p className="leading-snug opacity-80">{t.about}</p>
+                {t.asked && <p className="text-sm leading-snug text-[#7a4a12]">In the sample paper: {t.asked}</p>}
               </div>
               <p className={`text-sm ${done ? "font-semibold text-[#2c6e3d]" : "opacity-75"}`}>
                 {done && "✓ "}
@@ -195,7 +196,7 @@ function Learn({ chapter, topic, home, next }: { chapter: Chapter; topic: Topic;
         <p>Worked example: {topic.title}</p>
       </Bar>
       <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-        <Sheet ask={l.ask} show={l.show} worth={topic.marks} entries={entries} graph={graph && { graph, done: [], shade: false }} />
+        <Sheet ask={l.ask} extract={l.extract} figure={l.figure} show={l.show} worth={topic.marks} entries={entries} graph={graph && { graph, done: [], shade: false }} />
         <section className={`self-start rounded-md p-5 sm:p-6 lg:sticky lg:top-6 ${LIGHT}`} aria-live="polite">
           <p className="text-sm opacity-70">
             Step {i + 1} of {l.steps.length}
@@ -243,13 +244,14 @@ function entryOf(q: Question, i: number, o: Outcome): Entry[] {
   const red = o.how === "shown";
   const marks = s.marks ? o.got : null;
   if (s.kind === "write") {
-    const own: Entry[] = o.text ? [{ text: o.text, marks }] : [];
+    const part = s.part ? `${s.part}.  ` : "";
+    const own: Entry[] = o.text ? [{ text: part + o.text, marks }] : [];
     // The model answer follows, unless the student's own already earned everything.
-    return o.text && o.got >= s.marks ? own : [...own, { lines: ["A good answer:"], marks: o.text ? null : marks, red: true }, { text: s.model, marks: null, red: true }];
+    return o.text && o.got >= s.marks ? own : [...own, { lines: ["A good answer:"], marks: o.text ? null : marks, red: true }, { text: part + s.model, marks: null, red: true }];
   }
   if (s.kind === "draw") return [{ board: { board: o.board ?? s.answer, size: s.size }, marks, red }];
   if (s.kind === "order") return [{ lines: s.lines.map((l) => l.text), marks, red }];
-  return s.ink.length || s.marks ? [{ lines: s.ink, marks, red }] : [];
+  return s.ink.length || s.marks ? [{ lines: s.part ? [`${s.part}.  ${s.ink[0]}`, ...s.ink.slice(1)] : s.ink, marks, red }] : [];
 }
 
 /** A step that writes nothing (reading x off a graph) puts its marks on the line after it. */
@@ -298,6 +300,8 @@ function Attempt({ q, once, btn, number, onFinish, children }: {
       <Sheet
         number={number}
         ask={q.ask}
+        extract={q.extract}
+        figure={q.figure}
         show={q.show}
         worth={marksOf(q)}
         entries={carry(outs.flatMap((o, k) => entryOf(q, k, o)))}

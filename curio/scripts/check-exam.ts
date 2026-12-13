@@ -3,9 +3,10 @@
  * Every topic is made hundreds of times. Each question is answered the right way and with every
  * mistake it knows, its equations are solved again, and every sum on the answer sheet is redone.
  */
+import { existsSync, readFileSync } from "node:fs";
 import { PAPERS, TOPICS } from "../src/exam/index";
 import { countWords, findPoints, markEquation, markNumber, readEquation, readNumber } from "../src/exam/mark";
-import { marksOf, type EquationStep, type Lesson, type NumberStep, type Question, type Topic } from "../src/exam/types";
+import { marksOf, type CircuitDrawing, type EquationStep, type Extract, type Lesson, type NumberStep, type Question, type Topic } from "../src/exam/types";
 import { formsOf, isReady, nextOf, type TopicRecord } from "../src/exam/store";
 import { eqn, solvePair, type Equation } from "../src/heist/math/linear";
 import { toNumber } from "../src/heist/math/rational";
@@ -52,10 +53,48 @@ function redo(lines: string[], where: string) {
 /** A bad pattern in printed text: double spaces from empty parts, "1x", "+ −3", undefined. */
 const tidy = (s: string, where: string) => ok(!/undefined|NaN|Infinity|null|\b1[xy]\b|\+ −|− −|[^0-9/.]1[xyk]\b|\ba (iron|8|11)\b/.test(s.replace(/[(/]1\b/g, "")), `${where}: untidy "${s}"`);
 
+/** The story text is only on the developer's computer, so this runs where it can. */
+const book = existsSync("public/story-text/footprints.json") ? (JSON.parse(readFileSync("public/story-text/footprints.json", "utf8")).paragraphs as { page: number; text: string }[]) : null;
+function passage(x: Extract, where: string) {
+  if (!book) return;
+  const ps = book.slice(x.from, x.to + 1);
+  const flat = (t: string) => t.toLowerCase().replace(/[^a-z ]/g, "").trim();
+  ok(flat(ps[0].text).startsWith(flat(x.start)), `${where}: the extract starts "${ps[0].text.slice(0, 30)}", not "${x.start}"`);
+  ok(flat(ps.at(-1)!.text).endsWith(flat(x.end)), `${where}: the extract ends "${ps.at(-1)!.text.slice(-30)}", not "${x.end}"`);
+  const pages = [...new Set(ps.map((p) => p.page))];
+  ok(x.page === `p. ${pages.join("–")}`, `${where}: the extract is on page ${pages.join("–")}, not ${x.page}`);
+}
+/** Solves the printed circuit corner by corner, knowing nothing about series and parallel. */
+function circuit(f: CircuitDrawing, want: { label: string; answer: number }[], where: string) {
+  const root: Record<string, string> = Object.fromEntries(Object.keys(f.at).map((k) => [k, k]));
+  const top = (k: string): string => (root[k] === k ? k : top(root[k]));
+  for (const e of f.edges) if (e.kind === "wire") root[top(e.a)] = top(e.b);
+  const battery = f.edges.find((e) => e.kind === "battery")!;
+  const [lo, hi, V] = [top(battery.a), top(battery.b), parseFloat(battery.text!)];
+  const rs = f.edges.filter((e) => e.kind === "resistor").map((e) => ({ a: top(e.a), b: top(e.b), R: parseFloat(e.text!) }));
+  const v: Record<string, number> = { [lo]: V, [hi]: 0 };
+  const free = [...new Set(rs.flatMap((x) => [x.a, x.b]))].filter((k) => k !== lo && k !== hi);
+  for (const k of free) v[k] = V / 2;
+  for (let i = 0; i < 4000; i++)
+    for (const k of free) {
+      const near = rs.filter((x) => x.a === k || x.b === k);
+      v[k] = near.reduce((s, x) => s + v[x.a === k ? x.b : x.a] / x.R, 0) / near.reduce((s, x) => s + 1 / x.R, 0);
+    }
+  const I = rs.reduce((s, x) => s + (x.a === lo ? (V - v[x.b]) / x.R : x.b === lo ? (V - v[x.a]) / x.R : 0), 0);
+  const ab = Math.abs(v[top("A")] - v[top("B")]);
+  const is = (label: string, k: number, real: number) => ok(Math.abs(want.filter((w) => w.label === label)[k].answer - real) < 0.02, `${where}: ${label} is ${real} in the figure, marked as ${want.filter((w) => w.label === label)[k].answer}`);
+  is("R", 0, ab / I);
+  is("R", 1, V / I);
+  is("I", 0, I);
+  is("V", 0, ab);
+}
+
 function question(q: Question, t: Topic, where: string) {
   ok(Math.abs(marksOf(q) - t.marks) < 1e-9, `${where}: worth ${marksOf(q)}, not ${t.marks}`);
   for (const s of [q.ask, ...(q.show ?? [])]) tidy(s, where);
-  const found: Equation[] = [];
+  if (q.extract) passage(q.extract, where);
+  if (q.figure) circuit(q.figure, q.steps.flatMap((s) => (s.kind === "number" ? [{ label: s.label, answer: Number(s.answer) }] : [])), where);
+  const found: Record<string, Equation[]> = {};
   for (const [i, s] of q.steps.entries()) {
     const at = `${where} step ${i + 1} (${s.kind})`;
     tidy(s.ask, at);
@@ -87,7 +126,7 @@ function question(q: Question, t: Topic, where: string) {
         ok(!r.ok && r.say, `${at}: the mistake ${m.eq} passes or says nothing (${s.accept[0]})`);
       }
       const e = readEquation(s.accept[0], s.letters);
-      if ("form" in e && s.letters.length === 2 && !s.exact) found.push({ lhs: e.form, rhs: eqn(0, 0, 0).rhs, form: e.form });
+      if ("form" in e && s.letters.length === 2 && !s.exact) (found[s.letters.join()] ??= []).push({ lhs: e.form, rhs: eqn(0, 0, 0).rhs, form: e.form });
     } else if (s.kind === "write") {
       ok(findPoints(s, s.model).every(Boolean), `${at}: the model answer misses "${s.points.filter((_, k) => !findPoints(s, s.model)[k]).map((p) => p.text).join('", "')}"`);
       const w = countWords(s.model);
@@ -109,13 +148,17 @@ function question(q: Question, t: Topic, where: string) {
     }
   }
   // The pair the student writes must give the x and y the question marks as right.
-  if (found.length >= 2 && !["solve", "substitute"].includes(q.id)) {
-    const ans = solvePair(found[0], found[1], ["x", "y"]);
+  for (const [key, eqs] of Object.entries(found)) {
+    if (eqs.length < 2 || ["solve", "substitute"].includes(q.id)) continue;
+    const letters = key.split(",") as [string, string];
+    const ans = solvePair(eqs[0], eqs[1], letters);
     ok(ans, `${where}: its equations have no single answer`);
-    for (const s of q.steps) if (ans && s.kind === "number" && (s.label === "x" || s.label === "y")) ok(toNumber(ans[s.label]) === toNumber(readNumber(s.answer)!), `${where}: ${s.label} should be ${toNumber(ans[s.label])}, marked as ${s.answer}`);
+    for (const s of q.steps) if (ans && s.kind === "number" && letters.includes(s.label)) ok(toNumber(ans[s.label]) === toNumber(readNumber(s.answer)!), `${where}: ${s.label} should be ${toNumber(ans[s.label])}, marked as ${s.answer}`);
   }
 }
 function lesson(l: Lesson, t: Topic, where: string) {
+  if (l.extract) passage(l.extract, `${where} lesson`);
+  if (l.figure) circuit(l.figure, [{ label: "R", answer: 3 }, { label: "R", answer: 5 }, { label: "I", answer: 2 }, { label: "V", answer: 6 }], `${where} lesson`);
   const given = l.steps.reduce((s, x) => s + (x.marks ?? 0), 0);
   ok(Math.abs(given - t.marks) < 1e-9, `${where}: the worked example gives ${given} marks, not ${t.marks}`);
   for (const s of l.steps) redo(s.ink ?? [], `${where} lesson`);
@@ -132,7 +175,7 @@ for (const [ch, topics] of Object.entries(TOPICS)) {
     const seen = new Set<string>();
     for (let k = 0; k < (t.count ?? 600); k++) {
       const q = t.make(seeded(k * 7919 + 13), k);
-      seen.add(q.ask + (q.show ?? []).join() + JSON.stringify(q.graph?.lines ?? ""));
+      seen.add(q.ask + (q.show ?? []).join() + JSON.stringify([q.graph?.lines, q.figure, q.extract]));
       question(q, t, `${where} #${k}`);
       for (const s of q.steps)
         if (s.kind === "choice" && !s.fixed && s.options.some((o) => o.text.length > 12)) {

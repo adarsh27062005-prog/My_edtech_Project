@@ -1,8 +1,9 @@
 import { drawn, type DrawSpec } from "../workshop/drawing";
 import { gcd, int, n, pick, until, takeTurns } from "./make";
+import { figureQ } from "./circuits";
 import { assertion } from "./maths";
 import { SCIENCE_LESSONS } from "./science-lessons";
-import type { DrawStep, NumberStep, Option, Point, Question, R, Topic } from "./types";
+import type { DrawStep, NumberStep, Option, Point, Question, R, Step, Topic } from "./types";
 
 /**
  * Exam practice for NCERT Class 10 Science, Chapter 11 (Electricity). Section numbers are from
@@ -334,17 +335,49 @@ function viQ(r: R): Question {
   };
 }
 
+// ---------------------------------------------------------------- state it, then use it
+
+/** A 2-mark question in two parts, like question 34 of the CBSE sample paper (2026-27). */
+const apply = (id: string, ref: string, state: string, point: Point, model: string, use: Step): Question => ({
+  id, ref, ask: `I. ${state}  II. ${use.ask}`,
+  steps: [{ kind: "write", marks: 1, part: "I", words: [15, 40], ask: `I. ${state}`, points: [point], model, ink: [] }, { ...use, ask: `II. ${use.ask}` }],
+});
+const happens = (ask: string, ink: string, ...options: Option[]): Step => ({ kind: "choice", marks: 1, part: "II", ask, options, ink: [ink] });
+const APPLY: Question[] = [
+  apply("a-joule", "11.7", "State Joule's law of heating.", pt("The heat is proportional to the square of the current, to the resistance and to the time (H = I²Rt)", "square|i ?²|i ?\\^ ?2|i2", "resistance|\\br\\b|r ?t", "time|\\bt\\b|r ?t"),
+    "The heat produced in a resistor is directly proportional to the square of the current, to the resistance, and to the time for which the current flows. H = I²Rt.",
+    happens("The current in a resistor is doubled, and the resistance and the time stay the same. What happens to the heat produced?", "It becomes 4 times as much, because H is proportional to I², and 2² = 4.",
+      yes("It becomes four times as much", "H = I²Rt. Doubling I makes I² four times as big."), no("It is doubled", "That would be right for the resistance or the time. The current is squared."), no("It stays the same", "More current always gives more heat in the same resistor."), no("It becomes half", "More current can't give less heat here."))),
+  apply("a-resistivity", "11.5", "Define resistivity.", pt("The resistance of a conductor of unit length and unit area of cross-section, or ρ = RA/l", "ρ ?=|rho ?=|r ?a ?\\/ ?l|(1|one|unit) ?(m\\b|met|length)", "resistance|\\br\\b|r ?a"),
+    "Resistivity is the resistance of a conductor that is 1 metre long and has a cross-section area of 1 square metre. ρ = RA/l.",
+    { kind: "write", marks: 1, part: "II", words: [15, 40], ask: "Show with an example that resistivity belongs to the material, not to the size of the piece.", points: [pt("A longer, shorter, thicker or thinner piece has a different resistance, but the same resistivity", "length|long|short|thick|thin|cut|half|stretch|area|size", "same|not change|doesn't change|does not change|constant|unchanged")],
+      model: "Cut a copper wire in half. Its resistance becomes half, but its resistivity stays the same, because it is still copper.", ink: [] }),
+  apply("a-ohm", "11.4", "State Ohm's law.", pt("V is directly proportional to I, if the temperature stays the same", "propor|v ?= ?i ?r", "temperature"),
+    "The potential difference across the ends of a conductor is directly proportional to the current through it, if its temperature stays the same. V = IR.",
+    happens("The resistance of a component stays the same, and the potential difference across it falls to half. What happens to the current?", "It also becomes half, because I = V/R and R is constant.",
+      yes("It becomes half", "I = V/R, and R hasn't changed, so I follows V."), no("It is doubled", "The current goes the same way as the voltage, not the opposite way."), no("It stays the same", "It would only stay the same if V and R did."), no("It becomes one fourth", "I depends on V, not on V². It is the power that becomes one fourth."))),
+  apply("a-factors", "11.5", "Name the things that the resistance of a uniform metal wire depends on.", pt("Its length, its area of cross-section and its material", "length|long", "area|thick|cross", "material|nature|metal|resistivity|substance"),
+    "The resistance of a uniform metal wire depends on its length, on its area of cross-section and on the material it is made of. R = ρl/A.",
+    happens("A wire is replaced by one of the same metal and thickness, three times as long. What happens to the resistance?", "It becomes 3 times as much, because R is proportional to l.",
+      yes("It becomes three times as much", "R = ρl/A. Only l has changed, and R goes up with it."), no("It becomes one third", "That would be true for three times the area."), no("It stays the same", "The resistivity stays the same. The resistance doesn't."), no("It becomes nine times as much", "That happens when a wire is stretched to three times its length, because it gets thinner as well."))),
+  apply("a-unit", "11.8", "Define one kilowatt hour.", pt("The energy used by a power of 1 kilowatt in 1 hour", "(1|one) ?(kw|kilowatt)|1,?000 ?(w|watt)", "(1|one|an) ?(h\\b|hour)"),
+    "One kilowatt hour is the energy used when a power of 1 kilowatt is used for 1 hour. It is equal to 3.6 × 10⁶ J.",
+    num(1, "E", 2, "A 500 W pump runs for 4 hours. How many units does it use?", ["E = P × t = 0.5 kW × 4 h = 2 kWh, which is 2 units"], { part: "II", unit: "units", hint: "One unit is one kilowatt hour, so change 500 W into kilowatts first.", mistakes: [{ value: "2000", say: "That's in watt hours. Divide by 1000." }] })),
+];
+
 // ---------------------------------------------------------------- case study
 
 const HOME = [["an iron", 880], ["a heater", 1100], ["a kettle", 1320], ["a washing machine", 660], ["a mixer", 440], ["a television", 220]] as const;
+/** Parts A and B for a mark each, then C or D for two. The paper lets you choose between C and D, so they take turns here. */
 function caseQ(r: R, turn: number): Question {
+  const bill = turn % 3 === 1;
   // The right fuse is the 10 A one and the 5 A one by turns.
-  const [over, fuse] = turn % 2 ? [3, 5] : [5, 10];
+  const [over, fuse] = turn % 3 === 2 ? [3, 5] : [5, 10];
   const v = until(
     r,
     () => {
       const two = [pick(r, HOME), pick(r, HOME)] as const;
-      return { two, lamps: int(r, 1, 3) * 110, h: int(r, 1, 4), rate: int(r, 5, 9) };
+      return { two, lamps: int(r, 1, 3) * 110, h: int(r, 2, 5), rate: int(r, 5, 9) };
     },
     (t) => {
       const I = (t.two[0][1] + t.two[1][1] + t.lamps) / 220;
@@ -354,32 +387,39 @@ function caseQ(r: R, turn: number): Question {
   const P = v.two[0][1] + v.two[1][1] + v.lamps;
   const I = P / 220;
   const E = (P * v.h) / 1000;
+  const C: Step[] = [
+    {
+      kind: "choice", marks: 1, ask: "(C) Fuses come in 1 A, 2 A, 3 A, 5 A and 10 A. Which one should be used, and what will it do if a 2,200 W geyser is switched on as well? First choose the fuse.", hint: "It must let the normal current through, and melt when there is more than it should carry.",
+      options: [
+        yes(`${fuse} A`, `The line carries ${n(I)} A, so the fuse needs a rating just above that.`),
+        no(`${over} A`, `It would melt as soon as everything was on, because the current is ${n(I)} A.`),
+        fuse === 10 ? no("3 A", `It would melt at once. The current is ${n(I)} A.`) : no("10 A", `It would let 10 A through before it melted. The line needs only ${n(I)} A, so choose the rating just above that.`),
+        no("No fuse, only a thick copper wire", "A thick wire never melts, so nothing would stop a dangerous current."),
+      ],
+      ink: [`(C)  A ${fuse} A fuse. Its rating is just above ${n(I)} A.`],
+    },
+    num(1, "I", I + 10, "Now the geyser is on too. What current would flow in the line?", [`With the geyser:  I = ${n(I)} + 2,200/220 = ${n(I + 10)} A`, "The fuse melts and breaks the circuit, so the wires don't overheat."], { units: unit(OHM[2], OHM), hint: "Find the geyser's own current with I = P/V, and add it.", mistakes: [{ value: "10", say: "That's the geyser alone. The other things are still on." }] }),
+  ];
+  const D: Step[] = [
+    num(1, "E", E, `(D) Everything runs for ${v.h} hours. Find the energy used and the cost at ₹${v.rate} a unit. First the energy, in kilowatt hours.`, [`(D)  E = P × t = ${n(P / 1000)} kW × ${v.h} h = ${n(E)} kWh`], { unit: "kWh", hint: "Change the watts into kilowatts, then multiply by the hours.", mistakes: [{ value: String(P * v.h), say: "That's in watt hours. Divide by 1000." }] }),
+    num(1, "cost", Number((E * v.rate).toFixed(4)), `What does it cost at ₹${v.rate} a unit?`, [`Cost = ${n(E)} × ${v.rate} = ₹${rupees(E * v.rate)}`], { unit: "rupees", hint: "One unit is one kilowatt hour." }),
+  ];
   return {
     id: "case", ref: "11.6 to 11.8",
     ask: `Case study. In one room ${v.two[0][0]} of ${n(v.two[0][1])} W, ${v.two[1][0]} of ${n(v.two[1][1])} W and some lamps of ${v.lamps} W in all are joined to a 220 V line. A fuse protects the line.`,
     steps: [
       {
-        kind: "choice", marks: 1, ask: "(i) How are they joined to the line, and why?", hint: "What happens to the lamps when somebody switches off the biggest appliance?",
+        kind: "choice", marks: 1, ask: "(A) How are they joined to the line, and why?", hint: "What happens to the lamps when somebody switches off the biggest appliance?",
         options: [
           yes("In parallel, so that each gets 220 V and works by itself", "Every branch gets the full voltage, and switching one off leaves the rest on."),
           no("In series, so that the same current passes through all of them", "Then they would share the 220 V, and switching one off would stop all of them."),
           no("In series, so that the fuse can protect them", "The fuse is in series with the line. The appliances are in parallel with each other."),
           no("In parallel, so that the total resistance is larger", "In parallel the total resistance gets smaller."),
         ],
-        ink: ["(i)  In parallel. Each gets the full 220 V, and one can be switched off without the others."],
+        ink: ["(A)  In parallel. Each gets the full 220 V, and one can be switched off without the others."],
       },
-      num(1, "I", I, "(ii) Everything is on. What current flows in the line?", [`(ii)  Total power = ${n(v.two[0][1])} + ${n(v.two[1][1])} + ${v.lamps} = ${n(P)} W`, `I = P/V = ${n(P)}/220 = ${n(I)} A`], { units: unit(OHM[2], OHM), hint: "Add up the powers. Then use I = P/V." }),
-      {
-        kind: "choice", marks: 1, ask: "(iii) Fuses come in 1 A, 2 A, 3 A, 5 A and 10 A. Which one should be used?", hint: "It must let the normal current through, and melt when there is more than it should carry.",
-        options: [
-          yes(`${fuse} A`, `The line carries ${n(I)} A, so the fuse needs a rating just above that.`),
-          no(`${over} A`, `It would melt as soon as everything was on, because the current is ${n(I)} A.`),
-          fuse === 10 ? no("3 A", `It would melt at once. The current is ${n(I)} A.`) : no("10 A", `It would let 10 A through before it melted. The line needs only ${n(I)} A, so choose the rating just above that.`),
-          no("No fuse, only a thick copper wire", "A thick wire never melts, so nothing would stop a dangerous current."),
-        ],
-        ink: [`(iii)  A ${fuse} A fuse. Its rating is just above ${n(I)} A.`],
-      },
-      num(1, "cost", Number((E * v.rate).toFixed(4)), `(iv) Everything runs for ${v.h} ${v.h > 1 ? "hours" : "hour"}. What does that cost at ₹${v.rate} a unit?`, [`(iv)  E = ${n(P / 1000)} kW × ${v.h} h = ${n(E)} kWh`, `Cost = ${n(E)} × ${v.rate} = ₹${rupees(E * v.rate)}`], { unit: "rupees", hint: "Units are kilowatt hours. Change the watts into kilowatts first.", mistakes: [{ value: String(P * v.h * v.rate), say: "Change watts into kilowatts first: divide by 1000." }] }),
+      num(1, "I", I, "(B) Everything is on. What current flows in the line?", [`(B)  Total power = ${n(v.two[0][1])} + ${n(v.two[1][1])} + ${v.lamps} = ${n(P)} W`, `I = P/V = ${n(P)}/220 = ${n(I)} A`], { units: unit(OHM[2], OHM), hint: "Add up the powers. Then use I = P/V." }),
+      ...(bill ? D : C),
     ],
   };
 }
@@ -396,6 +436,16 @@ const REASONS: Question[] = [
 
 const choose = (id: string, ref: string, ask: string, options: Option[], ink: string[], hint?: string): Question => ({ id, ref, ask, steps: [{ kind: "choice", marks: 1, ask: "Choose one.", hint, options, ink }] });
 const ONES: ((r: R) => Question)[] = [
+  (r) => {
+    const v = until(r, () => ({ V: pick(r, [110, 220, 250]), I: pick(r, [2, 3, 4, 5, 6, 8]) }), (t) => t.V * t.I >= 400);
+    const P = v.V * v.I;
+    return choose("mc-draws", "11.8", `An appliance is marked ${n(P)} W, ${v.V} V. What current does it draw?`, [
+      yes(`${v.I} A`, "P = VI, so I = P/V."),
+      no(`${v.I / 10} A`, "The decimal point has slipped. Multiply back: V × I must give the power."),
+      no(`${v.I * 10} A`, "The decimal point has slipped. Multiply back: V × I must give the power."),
+      no(`${n(Number((v.V / P).toFixed(2)))} A`, "That's V ÷ P. It is P ÷ V."),
+    ], [`I = P/V = ${n(P)}/${v.V} = ${v.I} A`], "Use P = VI.");
+  },
   (r) => {
     const R = until(r, () => int(r, 2, 10) * 6, () => true);
     return choose("mc-least", "11.6", `You have three resistors of ${R} Ω each. What is the smallest resistance you can make with all three?`, [
@@ -441,22 +491,25 @@ const oneQ = (r: R, k: number) => MIXED[k % MIXED.length](r);
 
 // ---------------------------------------------------------------- the topics
 
+const ASKED: Partial<Record<keyof typeof SCIENCE_LESSONS, string>> = { one: "Q31", apply: "Q34", figure: "Q37" };
 const topic = (id: keyof typeof SCIENCE_LESSONS, marks: number, title: string, about: string, from: Question[] | Topic["make"], forms?: number): Topic => ({
-  id, marks, title, about, forms, lesson: SCIENCE_LESSONS[id],
+  id, marks, title, about, forms, asked: ASKED[id], lesson: SCIENCE_LESSONS[id],
   ...(Array.isArray(from) ? { make: (_r: R, k: number) => from[k % from.length], count: from.length } : { make: from }),
 });
 
 export const SCIENCE: Topic[] = [
   topic("define", 2, "Define and state", "Ohm's law, one volt, one ohm, resistivity. The marks are for exact words.", DEFINE),
+  topic("apply", 2, "State it, then use it", "Two parts of one mark: a law or a definition, then what follows from it.", APPLY),
   topic("why", 2, "Give reasons", "Why parallel, why tungsten, why a fuse. One reason for each mark.", WHY),
   topic("derive", 3, "Derivations", "Series, parallel and H = I²Rt, line by line.", DERIVE),
   topic("charge", 2, "Charge and work", "Q = It and W = VQ, with the time in seconds.", chargeQ),
-  topic("combo", 3, "Resistors joined both ways", "Some in series and some in parallel, in one circuit.", comboQ),
+  topic("figure", 3, "Read a circuit from its figure", "Find what is in series and what is in parallel, then the current and a voltage.", figureQ),
+  topic("combo", 3, "Resistors joined both ways", "The same kind of circuit, described in words.", comboQ),
   topic("wire", 3, "Length, thickness and material", "R = ρl/A, and what happens when a wire is stretched.", wireQ),
   topic("heat", 3, "Heat in a coil", "Ohm's law first, then H = I²Rt.", heatQ),
   topic("power", 3, "Power and the bill", "Watts, kilowatt hours and rupees.", powerQ),
   topic("draw", 3, "Circuit diagrams", "Draw the circuit in symbols, from a sentence.", DRAW),
   topic("vi", 3, "The V–I graph", "Plot the readings, then read the resistance off the line.", viQ),
-  topic("case", 4, "Case study", "A room full of appliances, and four small parts about it.", caseQ),
+  topic("case", 4, "Case study", "A room full of appliances, and three parts: 1, 1 and 2 marks.", caseQ, 3),
   topic("one", 1, "One-mark questions", "Multiple choice, and assertion and reason.", oneQ, MIXED.length),
 ];

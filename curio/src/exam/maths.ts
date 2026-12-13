@@ -508,7 +508,10 @@ function fixedQ(r: R, turn: number): Question {
 
 // ---------------------------------------------------------------- case study
 
-function caseQ(r: R): Question {
+/** Three parts worth 1, 1 and 2 marks. The paper prints two versions of part (iii) and you answer one, so they take turns here. */
+const caseQ = (r: R, turn: number): Question => (turn % 2 ? ticketsQ(r, turn % 4 === 1) : pricesQ(r, turn % 4 === 2));
+
+function ticketsQ(r: R, bill: boolean): Question {
   const v = until(
     r,
     () => ({ a: int(r, 2, 6), b: int(r, 2, 7), c: int(r, 2, 8), d: int(r, 2, 7), x: int(r, 3, 12) * 10, y: int(r, 1, 6) * 10 }),
@@ -525,15 +528,43 @@ function caseQ(r: R): Question {
     show: ["Let an adult ticket cost ₹x and a child ticket cost ₹y."],
     ref: "3.1 to 3.3",
     steps: [
-      equation(0.5, "(i) Write the equation for the Das family.", `${v.a}x + ${v.b}y = ${e1[2]}`, [`(i)  ${line(...e1)}   … (1)`], { mistakes: v.a === v.b ? [] : [{ eq: `${v.b}x + ${v.a}y = ${e1[2]}`, say: "Those are swapped. x is the adult ticket." }], otherwise }),
-      equation(0.5, "And the equation for the Khan family.", `${v.c}x + ${v.d}y = ${e2[2]}`, [`${line(...e2)}   … (2)`], { mistakes: v.c === v.d ? [] : [{ eq: `${v.d}x + ${v.c}y = ${e2[2]}`, say: "Those are swapped. x is the adult ticket." }], otherwise }),
-      {
-        kind: "choice", marks: 1, ask: "(ii) Without solving, how many solutions does this pair have?",
-        options: kindOptions("one"), hint: `Compare ${v.a}/${v.c} with ${v.b}/${v.d}.`,
-        ink: [`(ii)  a₁/a₂ = ${frac(v.a, v.c)} and b₁/b₂ = ${frac(v.b, v.d)}. They are not equal, so there is a unique solution.`],
-      },
-      { kind: "number", marks: 1, label: "x", unit: "rupees", answer: String(v.x), ask: "(iii) What does an adult ticket cost?", hint: `Make the y terms match, then ${w.same ? "subtract" : "add"}.`, mistakes: [{ value: String(v.y), say: "That's the child ticket. x is the adult one." }], ink: [`(iii)  ${w.forX[0]}`, ...w.forX.slice(1)] },
-      { kind: "number", marks: 1, label: "cost", unit: "rupees", answer: String(p * v.x + q * v.y), ask: `(iv) How much would ${p} adult and ${q} child tickets cost?`, hint: `Find y first: put x = ${v.x} into equation (1).`, ink: [`(iv)  ${w.forY.join(",  ")}`, `Cost = ${p} × ${v.x} + ${q} × ${v.y} = ₹${n(p * v.x + q * v.y)}`] },
+      equation(1, "(i) Form a linear equation for the Das family.", `${v.a}x + ${v.b}y = ${e1[2]}`, [`(i)  ${line(...e1)}   … (1)`], { mistakes: v.a === v.b ? [] : [{ eq: `${v.b}x + ${v.a}y = ${e1[2]}`, say: "Those are swapped. x is the adult ticket." }], otherwise }),
+      equation(1, "(ii) Form a linear equation for the Khan family.", `${v.c}x + ${v.d}y = ${e2[2]}`, [`(ii)  ${line(...e2)}   … (2)`], { mistakes: v.c === v.d ? [] : [{ eq: `${v.d}x + ${v.c}y = ${e2[2]}`, say: "Those are swapped. x is the adult ticket." }], otherwise }),
+      { kind: "number", marks: 1, label: "x", unit: "rupees", answer: String(v.x), ask: bill ? `(iii) How much would ${p} adult and ${q} child tickets cost? Start with the price of an adult ticket.` : "(iii) What does one ticket of each kind cost? Start with the adult ticket.", hint: `Make the y terms match, then ${w.same ? "subtract" : "add"}.`, mistakes: [{ value: String(v.y), say: "That's the child ticket. x is the adult one." }], ink: [`(iii)  ${w.forX[0]}`, ...w.forX.slice(1)] },
+      bill
+        ? { kind: "number", marks: 1, label: "cost", unit: "rupees", answer: String(p * v.x + q * v.y), ask: `Now the cost of ${p} adult and ${q} child tickets.`, hint: `Find y first: put x = ${v.x} into equation (1).`, ink: [w.forY.join(",  "), `Cost = ${p} × ${v.x} + ${q} × ${v.y} = ₹${n(p * v.x + q * v.y)}`] }
+        : { kind: "number", marks: 1, label: "y", unit: "rupees", answer: String(v.y), ask: "And the child ticket?", hint: `Put x = ${v.x} into equation (1).`, ink: [...w.forY, `An adult ticket costs ₹${v.x} and a child ticket ₹${v.y}.`] },
+    ],
+  };
+}
+
+/** Two weeks at a stall: the price of both packs goes up, and only the totals are known. */
+function pricesQ(r: R, second: boolean): Question {
+  const v = until(
+    r,
+    () => ({ a: int(r, 2, 5) * 5, up: int(r, 1, 3), gap: int(r, 1, 3) * 5, x: int(r, 4, 20) * 10, y: int(r, 3, 15) * 10, p: int(r, 6, 30) * 10, q: int(r, 4, 25) * 10 }),
+    (t) => t.x !== t.y && t.p !== t.q && t.p + t.q > t.x + t.y && t.x !== t.p && t.y !== t.q,
+  );
+  const b = v.a + v.gap;
+  const [a2, b2] = [v.a + v.up, b + v.up];
+  const s1 = v.a * v.x + b * v.y, s2 = a2 * v.p + b2 * v.q;
+  const [X, Y] = second ? ["p", "q"] : ["x", "y"];
+  const [small, large, count] = second ? [v.p, v.q, v.p + v.q] : [v.x, v.y, v.x + v.y];
+  const sale: E = second ? [a2, b2, s2] : [v.a, b, s1];
+  const w = working(sale, [1, 1, count], X, Y);
+  const otherwise = "price × number of packs, for each size, then add. The total is the money";
+  const week = second ? "second" : "first";
+  return {
+    id: "case",
+    ask: `Case study. A juice stall sells small packs for ₹${v.a} and large packs for ₹${b}. In the first week it sold ${n(v.x + v.y)} packs for ₹${n(s1)}. Then both prices went up by ₹${v.up}. In the second week it sold ${n(v.p + v.q)} packs for ₹${n(s2)}.`,
+    show: ["First week: x small packs and y large packs.", "Second week: p small packs and q large packs."],
+    ref: "3.1 to 3.3",
+    steps: [
+      equation(1, "(i) Form a linear equation for the money of the first week.", `${v.a}x + ${b}y = ${s1}`, [`(i)  ${line(v.a, b, s1)}${second ? "" : "   … (1)"}`], { mistakes: [{ eq: `x + y = ${v.x + v.y}`, say: "That's true, but it counts the packs. The question asks about the money." }, { eq: `${b}x + ${v.a}y = ${s1}`, say: "Those are swapped. x is the small pack." }], otherwise }),
+      { ...equation(1, "(ii) Form a linear equation for the money of the second week.", `${a2}p + ${b2}q = ${s2}`, [`(ii)  ${line(a2, b2, s2, "p", "q")}${second ? "   … (1)" : ""}`], { mistakes: [{ eq: `${v.a}p + ${b}q = ${s2}`, say: `Those are the old prices. Both went up by ₹${v.up}.` }, { eq: `p + q = ${v.p + v.q}`, say: "That's true, but it counts the packs. The question asks about the money." }], otherwise }), letters: ["p", "q"] },
+      { ...equation(0.5, `(iii) How many packs of each size were sold in the ${week} week? First write a second equation in ${X} and ${Y}.`, `${X} + ${Y} = ${count}`, [`(iii)  ${line(1, 1, count, X, Y)}   … (2)`], { hint: `How many packs were sold in all in the ${week} week?`, otherwise: "Use the number of packs sold that week" }), letters: [X, Y] },
+      { kind: "number", marks: 1, label: X, unit: "small packs", answer: String(small), ask: `So what is ${X}?`, hint: `Multiply (2) by ${sale[1]}, and subtract.`, mistakes: [{ value: String(large), say: `That's ${Y}, the number of large packs.` }], ink: w.forX },
+      { kind: "number", marks: 0.5, label: Y, unit: "large packs", answer: String(large), ask: `And ${Y}?`, hint: `Use ${X} + ${Y} = ${count}.`, ink: [`Put ${X} = ${small} in (2):  ${Y} = ${count} − ${small} = ${large}`, `${small} small packs and ${large} large packs`] },
     ],
   };
 }
@@ -552,7 +583,7 @@ export function assertion(a: string, reason: string, right: number, why: string,
     id, ref,
     ask: "Read the assertion (A) and the reason (R), then choose the right option.",
     show: [`A: ${a}`, `R: ${reason}`],
-    steps: [{ kind: "choice", marks: 1, fixed: true, ask: "First decide whether each one is true. Then ask whether R explains A.", options: AR.map((text, i) => ({ text, right: i === right, why })), ink: [`(${"abcd"[right]}) ${AR[right]}`, why] }],
+    steps: [{ kind: "choice", marks: 1, fixed: true, ask: "First decide whether each one is true. Then ask whether R explains A.", options: AR.map((text, i) => ({ text, right: i === right, why })), ink: [`(${"ABCD"[right]}) ${AR[right]}`, why] }],
   };
 }
 
@@ -635,13 +666,79 @@ const sumQ = (r: R): Question => {
   };
 };
 
-const ONES = [fitsQ, parallelQ, axisQ, sumQ];
+const uniqueQ = (r: R): Question => {
+  const v = until(r, () => ({ a: int(r, 2, 5), b: int(r, 2, 7), m: int(r, 2, 4), c: int(r, 1, 9), d: int(r, 2, 9) }), (t) => t.a !== t.b && t.c !== t.d);
+  const bad = v.m * v.b;
+  return {
+    id: "mc-unique", ref: "3.2, Table 3.1, p. 26", ask: "For what value of k does this pair have a unique solution?", show: [`${v.a * v.m}x + ky + ${v.c} = 0`, `${v.a}x + ${v.b}y + ${v.d} = 0`],
+    steps: [{
+      kind: "choice", marks: 1, ask: "Choose one.", hint: "A unique solution needs a₁/a₂ ≠ b₁/b₂.",
+      options: [
+        { text: `k ≠ ${bad}`, right: true, why: `a₁/a₂ = ${v.m}, so k/${v.b} must not be ${v.m}. Every k except ${bad} will do.` },
+        { text: `k = ${bad} only`, why: `With k = ${bad} the first two ratios are equal, and the lines never cross at just one point.` },
+        { text: `k ≠ ${v.b}`, why: `k = ${v.b} is fine: k/${v.b} would be 1, and a₁/a₂ is ${v.m}.` },
+        { text: `k = ${v.b} only`, why: `k = ${v.b} does give a unique solution, but so do many other values.` },
+      ],
+      ink: [`a₁/a₂ ≠ b₁/b₂,  so ${v.m} ≠ k/${v.b}`, `k ≠ ${bad}`],
+    }],
+  };
+};
+
+const fractionOneQ = (r: R): Question => {
+  const v = until(r, () => ({ p: int(r, 3, 8), m: int(r, 2, 4) }), () => true);
+  const d = v.m * v.p - 1;
+  return {
+    id: "mc-fraction", ref: "3.3", ask: `The numerator and denominator of a fraction add up to ${v.p + d}. If 1 is added to the denominator, the fraction becomes 1/${v.m}. What is the fraction?`,
+    steps: [{
+      kind: "choice", marks: 1, ask: "Choose one.", hint: "Test each option: check the sum first, then add 1 to the denominator.",
+      options: [
+        { text: `${v.p}/${d}`, right: true, why: `${v.p} + ${d} = ${v.p + d}, and ${v.p}/${d + 1} = 1/${v.m}. Both fit.` },
+        { text: `${v.p}/${d + 1}`, why: "That's the new fraction. The question asks for the first one." },
+        { text: `${v.p + 1}/${d - 1}`, why: `The sum is right, but ${v.p + 1}/${d} isn't 1/${v.m}.` },
+        { text: `${v.p - 1}/${d + 1}`, why: `The sum is right, but ${v.p - 1}/${d + 2} isn't 1/${v.m}.` },
+      ],
+      ink: [`${v.p}/${d}`, `Check: ${v.p} + ${d} = ${v.p + d}, and ${v.p}/(${d} + 1) = 1/${v.m}`],
+    }],
+  };
+};
+
+const otherLineQ = (r: R): Question => {
+  const v = until(
+    r,
+    () => ({ x: int(r, 1, 6), y: int(r, -4, 5), s: pick(r, [1, -1]), k: int(r, 2, 4), a: int(r, 2, 5), b: int(r, 2, 5), off: int(r, 2, 5), order: pick(r, [[0, 1, 2], [1, 0, 2], [2, 0, 1], [0, 2, 1], [1, 2, 0], [2, 1, 0]]) }),
+    (t) => t.y !== 0 && t.a !== t.b && t.x + t.s * t.y !== 0 && t.a * t.x - t.b * t.y !== 0,
+  );
+  const c = v.x + v.s * v.y, d = v.a * v.x - v.b * v.y;
+  const kinds = [line(v.k, v.s * v.k, v.k * c), line(v.a, -v.b, d), line(v.a, -v.b, d + v.off)];
+  const roman = ["I", "II", "III"];
+  // Where each of the three ended up: the same line again, one through the point, one that misses it.
+  const [same, through, miss] = [0, 1, 2].map((k) => v.order.indexOf(k));
+  const at = `(${n(v.x)}, ${n(v.y)})`;
+  return {
+    id: "mc-other", ref: "3.2, p. 25–26", ask: `Two lines cross at ${at} and nowhere else. One of them is ${line(1, v.s, c)}. Which of these could be the other one?`,
+    show: v.order.map((k, i) => `${roman[i]}:  ${kinds[k]}`),
+    steps: [{
+      kind: "choice", marks: 1, fixed: true, ask: "Put the point into each one. Then look for a line that is the first one again.", hint: "A multiple of the first line meets it everywhere, not at one point.",
+      options: [
+        ...roman.map((t, i) => ({
+          text: `${t} only`, right: i === through,
+          why: i === through ? `${at} fits it, and it isn't a multiple of the first line.` : i === same ? `That's the first line multiplied by ${v.k}. The two would meet at every point.` : `${at} doesn't fit this one.`,
+        })),
+        { text: `${[same, through].sort().map((i) => roman[i]).join(" and ")}`, why: `The point fits both, but ${roman[same]} is the first line multiplied by ${v.k}, so it would meet it everywhere.` },
+      ],
+      ink: [`${roman[through]} only`, `${roman[same]} is the same line again, and ${at} isn't on ${roman[miss]}.`],
+    }],
+  };
+};
+
+const ONES = [uniqueQ, fitsQ, fractionOneQ, parallelQ, otherLineQ, axisQ, sumQ];
 const MIXED = takeTurns(ONES, REASONS.map((q) => () => q));
 const oneQ = (r: R, k: number) => MIXED[k % MIXED.length](r);
 
 // ---------------------------------------------------------------- the topics
 
-const topic = (id: keyof typeof MATHS_LESSONS, marks: number, title: string, about: string, make: Topic["make"], forms?: number): Topic => ({ id, marks, title, about, make, forms, lesson: MATHS_LESSONS[id] });
+const topic = (id: keyof typeof MATHS_LESSONS, marks: number, title: string, about: string, make: Topic["make"], forms?: number): Topic => ({ id, marks, title, about, make, forms, asked: ASKED[id], lesson: MATHS_LESSONS[id] });
+const ASKED: Partial<Record<keyof typeof MATHS_LESSONS, string>> = { case: "Standard, Q36", digits: "Basic, Q31", one: "Standard Q3, Basic Q3 and Q4" };
 
 export const MATHS: Topic[] = [
   topic("solve", 3, "Solve by elimination", "Marks go to the lines of working, so a bare answer loses most of them.", solvePairQ),
@@ -655,6 +752,6 @@ export const MATHS: Topic[] = [
   topic("angles", 3, "Pairs of angles", "Supplementary or complementary, and one clue about the two.", anglesQ),
   topic("money", 3, "Notes and coins", "One equation counts them. The other says what they are worth.", moneyQ),
   topic("fixed", 3, "A fixed charge and a rate", "Something paid once, and something paid again for every day or kilometre.", fixedQ),
-  topic("case", 4, "Case study", "A short passage, then four small parts that use each other.", caseQ),
+  topic("case", 4, "Case study", "A short passage and three parts: 1, 1 and 2 marks.", caseQ, 4),
   topic("one", 1, "One-mark questions", "Multiple choice, and assertion and reason.", oneQ, MIXED.length),
 ];

@@ -20,6 +20,8 @@ interface StepBase {
   hint?: string;
   /** Written on the sheet when the step is done. */
   ink: Ink[];
+  /** The number of this part, written in front of the answer: "II". */
+  part?: string;
 }
 
 export interface Option {
@@ -122,9 +124,37 @@ export interface Graph {
   shade?: { from: number; points: { x: number; y: number }[] };
 }
 
+/** A passage from the textbook, shown from the private story text, or looked up in the book. */
+export interface Extract {
+  /** File under public/story-text/. */
+  file: string;
+  /** First and last paragraph, counted from 0. */
+  from: number;
+  to: number;
+  page: string;
+  /** Its first and last few words, to find it in the book. */
+  start: string;
+  end: string;
+}
+
+/** A circuit printed with the question. */
+export interface CircuitDrawing {
+  w: number;
+  h: number;
+  /** Where each corner is. */
+  at: Record<string, [number, number]>;
+  edges: { a: string; b: string; kind: "wire" | "resistor" | "battery"; text?: string; below?: boolean }[];
+  /** Corners whose letter is printed, and how far from the corner. */
+  names?: Record<string, [number, number]>;
+  /** The circuit in words, for a screen reader. */
+  alt: string;
+}
+
 export interface Question {
   id: string;
   ask: string;
+  extract?: Extract;
+  figure?: CircuitDrawing;
   show?: string[];
   graph?: Graph;
   steps: Step[];
@@ -142,6 +172,8 @@ export interface LearnStep {
 }
 export interface Lesson {
   ask: string;
+  extract?: Extract;
+  figure?: CircuitDrawing;
   show?: string[];
   steps: LearnStep[];
   /** The rule to carry into the next question. */
@@ -159,6 +191,8 @@ export interface Topic {
   lesson: Lesson;
   /** A fresh question. `n` decides which sort it is (n % forms), so the sorts take turns. */
   make: (r: R, n: number) => Question;
+  /** Where CBSE's sample papers for 2026-27 ask this kind of question about the chapter. */
+  asked?: string;
   /** How many different fixed questions there are. Left out when the numbers are new each time. */
   count?: number;
   /** How many sorts of question the topic has. Left out: every fixed question is one, or two fresh ones in turn. */

@@ -1,4 +1,5 @@
 import { assertion } from "./maths";
+import { EXTRACT_LESSON, EXTRACTS } from "./english-extracts";
 import type { Option, Point, Question, Topic } from "./types";
 
 /**
@@ -59,26 +60,48 @@ const SHORTS: Question[] = [
     "Mrs Hall believed that her guest was an eccentric scientist, so she was not surprised that he was rude and liked to be left alone. He had also paid her in advance. A lodger who pays early, in winter, is worth keeping, so she put up with his odd habits and bad temper.",
   ),
   short(
-    "s-study", "p. 28–29", "What happened in the clergyman's study, and why did it puzzle him all day?",
+    "s-change", "p. 28–29", "Compare the way Mrs Hall treats her guest when he arrives with the way she speaks to him after the attack by the chair. What has changed?",
     [
-      yes("He and his wife heard money being taken from the desk.", "That's what happened."),
-      yes("They searched the room and found nobody, but the money was gone.", "That's the puzzle."),
-      no("Mrs Hall heard a sniff close to her ear.", "That was at the inn, a little later that morning."),
-      no("The clergyman fought with a man he couldn't see.", "He never touched anyone. The fight was Jaffers's, later on."),
+      yes("At first she tries to be friendly and excuses his temper.", "That's the “before”."),
+      yes("Later she demands to know what he has done to her chair.", "That's the “after”. She isn't polite any more."),
+      no("The village constable is sent for in secret.", "That's what other people do. The question is about how she treats him."),
+      no("She gets up very early in the morning.", "True, but it says nothing about how she treats him."),
     ],
-    [pt("They heard money being taken from his desk early in the morning", "heard|hear|noise|sound|chink", "money|desk|coin"), pt("They found nobody in the room, yet the money was missing", "nobody|no one|empty|no-one|no body|not see|could not find|couldn't", "missing|gone|stolen|taken|robbed|disappear")],
-    "Very early one morning, noises from the study woke the clergyman and his wife. They heard money being taken from his desk. He rushed in with a poker, but the room looked empty. They searched everywhere and found nobody, yet the housekeeping money was gone. He could not explain how a thief had vanished.",
+    [pt("At first she is friendly and patient, and excuses his odd habits", "friendl|polite|kind|patient|excuse|welcom|tolera", "first|arriv|beginning|before|when he"), pt("After the chair she is angry and demands an answer, because her trust is gone", "demand|angr|bold|brave|questioned|confront|asks|asked", "chair|room|trust|fear|spirit|suspi|\\bthen\\b|later|\\bnow\\b|after")],
+    "At first Mrs Hall is friendly. She excuses the stranger's bad temper because he has paid in advance. After the chair attacks her, she stops being polite. She goes straight to him and demands an explanation. Her trust is gone, and she is now more angry than afraid.",
   ),
   short(
-    "s-room", "p. 29", "Mr and Mrs Hall peeped into the scientist's room and saw nobody. What happened next?",
+    "s-humour", "p. 30–31", "The arrest is a violent scene, and yet it makes us smile. How does the writer manage this?",
     [
-      yes("A hat flew into Mrs Hall's face.", "The first attack."),
-      yes("A chair charged at them and pushed them out.", "The second, and then the door locked itself."),
-      no("They found the clergyman's money under the bed.", "That isn't in the story."),
-      no("The scientist threw off his bandages and nose.", "That was later, down in the bar."),
+      yes("Jaffers does his best to arrest a headless man.", "He does his ordinary duty in an impossible situation."),
+      yes("He ends up fighting a person nobody can see.", "Think how it looks to the crowd: a policeman wrestling with the air."),
+      no("Griffin had robbed the clergyman.", "That's why he is being arrested. It isn't what makes the scene funny."),
+      no("Mrs Hall believed in spirits.", "That belongs to the scene with the chair."),
     ],
-    [pt("She heard a sniff and the hat flew into her face", "hat", "face|flew|jump|leap|hit|dash|threw|thrown"), pt("The chair charged, pushed them out, and the door was slammed and locked", "chair", "push|charg|out|drove|attack")],
-    "First Mrs Hall heard a sniff near her ear. Then the hat on the bedpost jumped up and hit her in the face. The bedroom chair rose into the air, charged at the couple and pushed them out of the room. The door slammed and locked behind them. Mrs Hall thought it was spirits.",
+    [pt("Jaffers calmly does his duty, although the man has no head", "duty|warrant|arrest", "head|headless"), pt("He fights somebody he can't see, with clothes flying about and blows from nowhere", "shirt|cloth|garment|air|nowhere|invisible|unseen|not see|can't see|cannot see", "fight|fought|struggl|blow|wrestl|hit|hold|catch")],
+    "Jaffers has a warrant, so he tries to arrest the man, head or no head. His calm sense of duty is funny in such an impossible situation. Then a shirt flies into the air, and the constable is left fighting somebody he cannot see, while blows come from nowhere.",
+  ),
+  short(
+    "s-irony", "p. 26–28", "Griffin worked hard to become invisible, and then he spent his time looking for clothes and disguises. Why is this ironic?",
+    [
+      yes("Clothes make an invisible man visible again.", "So each time he dresses, he gives up what he worked for."),
+      yes("Without clothes he is cold, and can't live among people.", "So he can't do without the very thing that gives him away."),
+      no("The assistants came to work early in the morning.", "That's an event in the store. It doesn't explain the irony."),
+      no("He travelled to Iping by train.", "That's how he travelled."),
+    ],
+    [pt("He wanted not to be seen, but clothes and a disguise make him visible", "cloth|disguise|dress|bandage", "visible|seen|see|notice"), pt("He can't do without them, because of the cold or because he has to live among people", "cold|winter|warm|live among|people|money|food|normal")],
+    "Griffin wanted to be a man nobody could see. But an invisible man has to go naked, and it was winter. To keep warm and to live among people he needed clothes and a false face, and these made him visible again. His great success became his biggest problem.",
+  ),
+  short(
+    "s-title", "p. 26–31", "Why is “Footprints without Feet” a good title for this story?",
+    [
+      yes("The story opens with footprints and nobody making them.", "The title describes the first scene exactly."),
+      yes("All through the story, things happen and nobody is seen doing them.", "Money vanishes, a chair attacks. They are “footprints” too."),
+      no("Griffin had hurt his feet in the fire.", "The chapter never says so."),
+      no("The two boys were very clever.", "The title isn't about the boys."),
+    ],
+    [pt("It points to the opening, where footprints appear and nobody can be seen", "footprint|prints", "boys|open|begin|start|first|appear|mud|seen|see"), pt("It fits the whole story: we see what Griffin does, but never Griffin himself, or it makes us curious", "invisible|unseen|mystery|curious|whole|never see|through|nobody")],
+    "The title is a puzzle, and it makes us curious. It describes the opening, where muddy footprints appear and the boys see nobody. It also fits the whole story. We see what the invisible man leaves behind, such as missing money and a flying chair, but never the man himself.",
   ),
   short(
     "s-suspect", "p. 28–29", "Why did the people of Iping suspect the stranger of the burglary?",
@@ -92,15 +115,15 @@ const SHORTS: Question[] = [
     "Not long before, the stranger had admitted that he had no ready money and was waiting for a cheque. Then the clergyman's house was robbed, and suddenly the stranger had cash again. His strange looks and locked room had already set people talking, so when the news spread they suspected him.",
   ),
   short(
-    "s-drury", "p. 28", "Why did Griffin go to Drury Lane, and how did he treat the shopkeeper there?",
+    "s-drury", "p. 28", "Why did Griffin go to Drury Lane, and what does his treatment of the shopkeeper there tell us about him?",
     [
       yes("He wanted clothes, and something to hide his invisible head.", "That's why he chose a theatre shop."),
-      yes("He attacked the shopkeeper from behind and robbed him.", "That's how he treated him."),
+      yes("He attacked the man from behind and robbed him, without any pity.", "That's what he did, and it tells us what he is like."),
       no("He wanted cold meat and coffee.", "He had those in the store the night before."),
       no("He wanted to hide from the village constable.", "Jaffers comes much later, in Iping."),
     ],
-    [pt("He needed clothes and a disguise for his empty face", "cloth|disguise|bandage|costume", "head|face|shoulder|hide|cover|disguise"), pt("He attacked the shopkeeper from behind and robbed him", "attack|hit|struck|knock|beat", "rob|stole|money|took")],
-    "Griffin was cold and naked again. In Drury Lane, the centre of the theatre world, he hoped to find clothes and something to hide the empty space where his head should be. He took bandages, glasses, a false nose and whiskers. Then he attacked the shopkeeper from behind and robbed him.",
+    [pt("He needed clothes and a disguise for his empty face", "cloth|disguise|bandage|costume", "head|face|shoulder|hide|cover|disguise"), pt("He attacked the shopkeeper from behind and robbed him, so he is cruel or heartless", "attack|hit|struck|knock|beat|rob", "cruel|heartless|callous|violen|pity|selfish|ruthless|danger|lawless|cares? (only|for nobody)")],
+    "Griffin was naked and cold. In a theatre shop he could find clothes and a disguise for his empty face. He took what he wanted, then attacked the shopkeeper from behind and robbed him. This shows that he was heartless: the man had done him no harm at all.",
   ),
   short(
     "s-jaffers", "p. 30–31", "Why was it so hard for Jaffers to arrest the scientist?",
@@ -168,23 +191,23 @@ const LONGS: Question[] = [
     "In my opinion Griffin misused his discovery badly. A scientist who can make the body transparent could have shared it with others and helped medicine or science. Griffin thought only of himself. Being invisible, he slipped into a London store and took food and clothes. In Iping he crept into the clergyman's study and stole his money, and the poor man saw nobody. When people tried to stop him he became dangerous: he attacked a shopkeeper from behind, and he knocked Jaffers unconscious and got away. Invisibility gave him the chance to do wrong without being seen, and he took that chance every time. So the discovery was great, but the man who used it was selfish.",
   ),
   long(
-    "l-iping", "p. 28–31", "Describe the strange events in Iping from the theft in the study to the scientist's escape.",
+    "l-clothes", "p. 26–31", "Most people wear clothes to keep warm. Discuss what clothes mean for Griffin in this story.",
     [
-      yes("The clergyman's money vanished from his desk, with nobody in the room.", "The first strange event of that morning."),
-      yes("The hat and the chair in the scientist's room attacked the Halls.", "The second, a little later."),
-      yes("In the bar he threw off his bandages and nose, and had no head.", "The secret comes out."),
-      yes("He threw off his clothes, knocked Jaffers out and got away.", "The escape."),
-      no("He slept on a pile of quilts in a store.", "That was in London, before Iping."),
-      no("He swallowed certain rare drugs.", "That's how it all began, long before."),
+      yes("He had to take off his clothes to escape from the burning house.", "Here clothes are a danger: they would give him away."),
+      yes("He dressed himself in warm clothes in the store.", "Here they are a comfort, and for one night he is like other people."),
+      yes("Bandages, dark glasses and a false nose let him live at the inn.", "Here they are a disguise."),
+      yes("He threw off his clothes when Jaffers tried to arrest him.", "Here taking them off is his weapon."),
+      no("He paid Mrs Hall in advance.", "That's about money."),
+      no("The clergyman had a poker in his hand.", "That's the clergyman's weapon. It has nothing to do with clothes."),
     ],
     [
-      pt("Money was stolen from the clergyman's study and nobody was seen", "clergyman|study|desk", "money|stole|theft|missing|rob"),
-      pt("The hat and the chair attacked the Halls", "chair|hat|furniture", "hall|push|charg|flew|attack|out"),
-      pt("He threw off his bandages and showed that he had no head", "bandage|nose|whisker|spectacles|glasses|disguise", "headless|no head|without a head|head"),
-      pt("Jaffers tried to arrest him and was knocked out", "jaffers|constable|police", "unconscious|knock|arrest|fight|struggl"),
-      pt("The events are in the right order, joined with words like “then” and “later”", "then|later|after|next|finally|at last|soon|first"),
+      pt("To escape unseen he has to take his clothes off: from the fire, or from the store", "fire|store|landlord|assistant|escape", "took off|take off|taking off|remov|threw off|throw|without|naked|undress"),
+      pt("Clothes give him warmth and an ordinary life for a while", "warm|cold|winter|comfort|normal|ordinary"),
+      pt("Bandages, glasses and a false nose are a disguise that hides his secret", "bandage|nose|glasses|whisker|disguise|wig", "hide|hid|secret|disguise|cover|live|inn"),
+      pt("Taking them off helps him in the fight with Jaffers", "jaffers|constable|arrest|police"),
+      pt("What clothes mean for him: to be seen or to be free", "free|visible|seen|choose|choice|power|mean|therefore|so "),
     ],
-    "The trouble began very early one morning, when the clergyman and his wife heard someone taking money from his desk. They rushed into the study and found it empty, but the money was gone. A little later the Halls looked into the scientist's room. A hat flew at Mrs Hall, and then a chair charged at them and pushed them out. When Mrs Hall asked him to explain, he lost his temper. He tore off his bandages, whiskers and nose, and the people in the bar saw a headless man. Then Jaffers came to arrest him. The scientist threw off his clothes until nobody could see him. Finally he knocked the constable unconscious and escaped.",
+    "For Griffin, clothes are a choice between being safe and being comfortable. To escape from the burning house he has to leave them behind, because his body is invisible and they are not. In the store he puts on warm clothes and enjoys an ordinary night, but when the assistants chase him he must throw them off again. Later, bandages, dark glasses and a false nose become his disguise. They hide his secret and let him live at the inn. At the end he uses clothes in the opposite way. When Jaffers tries to arrest him, he takes off one thing after another until nobody can see him. Dressed, he belongs among people. Undressed, he is free, but alone and cold.",
   ),
   long(
     "l-trouble", "p. 26–31", "Invisibility brought Griffin more trouble than freedom. Do you agree? Give examples.",
@@ -294,8 +317,14 @@ const ONES: Question[] = [
 
 export const ENGLISH: Topic[] = [
   {
-    id: "short", marks: 3, title: "Short answers", count: SHORTS.length,
-    about: "40 to 50 words. Two points and good sentences.",
+    id: "extract", marks: 5, title: "Read the extract", count: EXTRACTS.length, asked: "Q6, one extract of two",
+    about: "A few lines from the chapter and four short parts: 1, 1, 1 and 2 marks.",
+    make: (_r, k) => EXTRACTS[k % EXTRACTS.length],
+    lesson: EXTRACT_LESSON,
+  },
+  {
+    id: "short", marks: 3, title: "Short answers", count: SHORTS.length, asked: "Q9, two questions of three",
+    about: "40 to 50 words. Say what happened and what it shows.",
     make: (_r, k) => SHORTS[k % SHORTS.length],
     lesson: {
       ask: "Why did Griffin become a homeless wanderer? (40 to 50 words)",
@@ -309,7 +338,7 @@ export const ENGLISH: Topic[] = [
     },
   },
   {
-    id: "long", marks: 6, title: "Long answers", count: LONGS.length,
+    id: "long", marks: 6, title: "Long answers", count: LONGS.length, asked: "Q11, one question of two",
     about: "100 to 120 words, with an opinion and proof from all over the chapter.",
     make: (_r, k) => LONGS[k % LONGS.length],
     lesson: {
@@ -326,7 +355,7 @@ export const ENGLISH: Topic[] = [
   },
   {
     id: "trait", marks: 2, title: "A word and its proof", count: TRAITS.length,
-    about: "Describe a character in one word, and back it up. You need this for every character question.",
+    about: "Describe a character in one word, and back it up. The paper has no question like this. It trains you for the long answers.",
     make: (_r, k) => traitQ(TRAITS[k % TRAITS.length]),
     lesson: {
       ask: "Choose a word for the clergyman when he hears a thief in his study, and prove it.",
@@ -340,7 +369,7 @@ export const ENGLISH: Topic[] = [
   },
   {
     id: "one", marks: 1, title: "One-mark questions", count: ONES.length,
-    about: "Multiple choice, and assertion and reason.",
+    about: "A quick check of the facts. In the paper, choices like these come inside the extract question.",
     make: (_r, k) => ONES[k % ONES.length],
     lesson: {
       ask: "Assertion and reason. Which option is right?",
@@ -348,9 +377,9 @@ export const ENGLISH: Topic[] = [
       steps: [
         { say: "Cover R and judge A by itself. She did almost fall down the stairs, in hysterics.", ink: ["A is true."] },
         { say: "Now cover A and judge R. The chair charged at the Halls and pushed them out.", ink: ["R is true."] },
-        { say: "Last, put “because” between them: she almost fell because a chair had chased her out. That makes sense, so R explains A.", ink: ["(a) Both A and R are true, and R is the correct explanation of A."], marks: 1 },
+        { say: "Last, put “because” between them: she almost fell because a chair had chased her out. That makes sense, so R explains A.", ink: ["(A) Both A and R are true, and R is the correct explanation of A."], marks: 1 },
       ],
-      keep: "Judge A, judge R, then try “because”. Two true sentences with no link between them are option (b).",
+      keep: "Judge A, judge R, then try “because”. Two true sentences with no link between them are option (B).",
     },
   },
 ];

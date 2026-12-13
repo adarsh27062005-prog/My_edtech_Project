@@ -28,8 +28,25 @@ npx jiti scripts/check-exam.ts
 
 It makes every question hundreds of times, answers it, tries each known mistake and redoes the sums.
 
+## Compared with the CBSE sample papers for 2026-27
+
+Checked on 2026-12-13 against the four papers the user downloaded (`sample_question_paper/`, kept out of
+git): English 184, Mathematics Standard 041, Mathematics Basic 241 and Science 086. All are 80 marks in 3 hours.
+
+| Chapter | What the paper asks | Our topics |
+|---|---|---|
+| Linear equations | Standard: Q3 (1), Q36 case study (1 + 1 + 2). Basic: Q3 and Q4 (1 each), Q31 digits (3). 5 marks in each | `one`, `case`, `digits` |
+| Electricity | Q31 (1), Q34 in two parts (2), Q37 circuit from a figure (3). 6 marks | `one`, `apply`, `figure` |
+| Footprints without Feet | This chapter isn't in the paper. Its book is asked in Q6 extract (1 + 1 + 1 + 2), Q9 (3 marks, 40 to 50 words) and Q11 (6 marks, 100 to 120 words) | `extract`, `short`, `long` |
+
+- The other topics (graph, derivations, drawing circuits and so on) aren't in these papers, but they are in
+  the chapter, so they stay. The page says which kinds the sample paper has.
+- `trait` and `one` in English aren't board questions. The page says that they are training.
+- Where the paper prints "OR", practice gives the two versions in turn, so that both get learnt.
+- The passage of an extract question is NCERT's text. It loads from the private `public/story-text/`. Without that
+  file the page tells the student where to read in the book.
+
 ## Still open
 
-- The marks and kinds of question follow the usual board pattern. They have not been compared with the
-  current official CBSE sample papers. The page tells students to ask their teacher.
+- The folder has no marking schemes, so how a marker splits 3-mark and 6-mark English answers is our own estimate.
 - It has not been tried by real students yet.

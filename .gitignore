@@ -11,3 +11,5 @@ tools/*
 # NCERT chapter text: on this computer only, never uploaded (see memory: NCERT text during development)
 curio/private/
 curio/public/story-text/
+# CBSE sample papers: on this computer only, for reference
+sample_question_paper/
