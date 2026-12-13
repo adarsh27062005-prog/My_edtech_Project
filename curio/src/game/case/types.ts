@@ -267,6 +267,8 @@ export interface CaseFile {
     /** Correct order of moment ids. */
     order: string[];
     wrong: string;
+    /** For each moment, why it comes before the next one. Shown when the two are the wrong way round. */
+    clues?: Record<string, string>;
     solved: Line[];
     effects: Effect[];
     /** Wait for the scene's haunting replay before the solved lines. */

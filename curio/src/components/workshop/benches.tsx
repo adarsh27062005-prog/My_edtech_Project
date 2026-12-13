@@ -333,7 +333,7 @@ export function OhmBench({ beat, onDone }: { beat: OhmBeat; onDone: () => void }
   const [keyIn, setKeyIn] = useState(false);
   const [rows, setRows] = useState<number[]>([]);
   const [phase, setPhase] = useState<"read" | "ratio" | "predict" | "done">("read");
-  const board = setKeys(ohmBoard(cells), keyIn);
+  const board = setKeys(ohmBoard(cells, phase === "predict" || phase === "done"), keyIn);
   const s = solve(board);
   const V = (n: number) => n * beat.cellVolts;
   const I = (n: number) => V(n) / beat.ohms;

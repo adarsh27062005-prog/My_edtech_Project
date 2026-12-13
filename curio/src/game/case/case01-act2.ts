@@ -677,12 +677,12 @@ export const case01act2: CaseFile = {
           reply: [{ who: "wren", text: "Think about what happened just before the fire. Who was trying to get rid of him?" }],
         },
         {
-          text: "To burn his notes, so nobody could copy his discovery.",
+          text: "To burn all his notes, so that nobody else could copy his discovery.",
           correct: false,
           reply: [{ who: "wren", text: "Nothing we found says that. Who did the reporter say couldn't stand him?" }],
         },
         {
-          text: "Revenge. His landlord disliked him and tried to throw him out.",
+          text: "Revenge. His landlord had tried to throw him out.",
           correct: true,
           reply: [{ who: "wren", text: "Revenge. Someone crossed him, so he burned the house down." }],
         },
@@ -695,7 +695,7 @@ export const case01act2: CaseFile = {
       prompt: "The house is burning and people are coming. How does he get away without being seen?",
       options: [
         {
-          text: "He runs out with a scarf over his face.",
+          text: "He runs out into the street with a scarf over his face.",
           correct: false,
           reply: [{ who: "wren", text: "Then people would have seen a man running. What can't anyone see?" }],
         },
@@ -705,7 +705,7 @@ export const case01act2: CaseFile = {
           reply: [{ who: "wren", text: "In a burning house? And nobody saw him leave. How?" }],
         },
         {
-          text: "He takes off all his clothes, so nobody can see him at all.",
+          text: "He takes off all his clothes.",
           correct: true,
           reply: [
             { who: "wren", text: "His body is invisible, but his clothes aren't. So off they come." },
@@ -726,12 +726,12 @@ export const case01act2: CaseFile = {
           reply: [{ who: "wren", text: "That's not what the witnesses saw. The assistant said they found him in the store." }],
         },
         {
-          text: "He hides behind a counter until the shop is busy.",
+          text: "He hides behind a counter until the shop is full of people.",
           correct: false,
           reply: [{ who: "wren", text: "No. The assistants walked right up to him. Why was he still out in the open?" }],
         },
         {
-          text: "He oversleeps. The assistants arrive, two come near him, and he panics and runs.",
+          text: "He oversleeps, and the assistants find him.",
           correct: true,
           reply: [{ who: "narration", text: "He has overslept, and the assistants are arriving. When two of them come near, he panics and runs. They chase him." }],
         },
@@ -744,7 +744,7 @@ export const case01act2: CaseFile = {
       prompt: "They're right behind him. How does he get away?",
       options: [
         {
-          text: "He fights them off.",
+          text: "He fights them off with his bare hands, one by one.",
           correct: false,
           reply: [{ who: "wren", text: "Then they'd have caught a man in a coat and hat. What makes him impossible to catch?" }],
         },
@@ -754,7 +754,7 @@ export const case01act2: CaseFile = {
           reply: [{ who: "wren", text: "The assistant said there was nobody left to chase. Not that they lost him."}],
         },
         {
-          text: "He tears off the clothes he found, and vanishes.",
+          text: "He tears off his new clothes.",
           correct: true,
           reply: [{ who: "narration", text: "Invisible again, and naked again, out in the chill January air." }],
         },
@@ -814,6 +814,17 @@ export const case01act2: CaseFile = {
     ],
     order: ["drugs", "landlord", "fire", "strip", "boys", "store", "chased", "drury", "train", "iping"],
     wrong: "Not quite. The chapter opens with the boys, but that isn't where his story starts. What had to happen before he could leave invisible footprints?",
+    clues: {
+      drugs: "The drugs come before the landlord. The chapter tells us he made himself invisible first. The trouble at the house comes after that.",
+      landlord: "The fire was his revenge. What had to happen first, for him to want revenge?",
+      fire: "He took off his clothes to get away unseen. Get away from what?",
+      strip: "The boys saw footprints and nobody above them. So his clothes were already off by then.",
+      boys: "He was wandering the streets without clothes when he stepped in that mud. He went into the store afterwards, to get warm.",
+      store: "He can't oversleep in the store before he has spent the night there.",
+      chased: "In Drury Lane he was looking for clothes again. How had he lost the ones from the store?",
+      drury: "Mrs Hall's stranger arrived in bandages and dark glasses. So where had he been before the train?",
+      train: "He can't rob anybody in Iping before he gets there.",
+    },
     solved: [
       { who: "wren", text: "The chapter starts with the footprints. But they come fifth in his story." },
       { who: "wren", text: "First the drugs and the fire. Then a freezing winter in London, and a train to Iping." },
@@ -946,7 +957,7 @@ export const case01act2: CaseFile = {
   resume: [{ when: { flags: ["board-solved"], notFlags: ["timeline-done"] }, open: "reenact" }],
 
   intro: [
-    { who: "wren", text: "London. Smoke, mud and a million people. Somewhere in this city, his story started." },
+    { who: "wren", text: "London. Smoke, mud and a million people. Somewhere in this city, Griffin's story started." },
     { who: "wren", text: "We'll follow his trail backwards. Those two boys over there look like they've seen something." },
     { who: "wren", text: "If you get stuck, click me." },
   ],
@@ -1001,6 +1012,8 @@ export const case01act2: CaseFile = {
   ],
 
   boardNeeds: [
+    { evidence: "naked-escape", hint: "At the burnt house, work out how he got away from the fire without being seen." },
+    { evidence: "clothes-and-face", hint: "Ask the Drury Lane shopkeeper what was taken, then look at the stock book in the shop." },
     { evidence: "footprints", hint: "Ask the two boys what they saw, then follow the footprints from the steps." },
     { evidence: "rare-drugs", hint: "The burnt house is down the alley on the left of the street. Look at the papers on the ground." },
     { evidence: "landlords-fire", hint: "Ask the reporter at the burnt house who lived there, and how the fire started." },

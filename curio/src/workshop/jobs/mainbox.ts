@@ -93,9 +93,9 @@ export const mainbox: Stall = {
       prompt: "7 A flows through the main box. What goes in the holder?",
       remember: "the next rating above the current you really need.",
       options: [
+        { text: "A 3 A fuse, to be extra safe", reply: "It would melt the moment you closed the switch. A fuse has to carry the normal current. 7 is more than 3." },
         { text: "A 5 A fuse", reply: "That's what was in there, and that's why it melted: 7 is more than 5. It was doing its job. But tonight we really need 7." },
         { text: "A 10 A fuse", right: true, reply: "Yes. It carries 7 A all night, and it still melts if something goes wrong and the current passes 10." },
-        { text: "A 3 A fuse, to be extra safe", reply: "It would melt the moment you closed the switch. A fuse has to carry the normal current. 7 is more than 3." },
         { text: "Babu's thick copper wire", reply: "It will never melt, and that's exactly the trouble. Then the wires in the tents become the fuse." },
       ],
       hints: ["The fuse has to carry 7 A without melting. Which ones can?", "Ratings are 1, 2, 3, 5 and 10 A. Choose the first one above 7."],
@@ -163,9 +163,9 @@ export const mainbox: Stall = {
       prompt: "The man from the committee asks: “So for ₹77 we have used up all those electrons?” What do you tell him?",
       remember: "current is the same all the way round. Nothing is eaten.",
       options: [
-        { text: "Yes, that's why the company has to send new ones", reply: "Think of the ammeters at the gate: the same current went in and came out. No electron was used up." },
-        { text: "No. The electrons go round and round. You pay for the energy that moves them", right: true, reply: "Exactly. The same electrons are still in the wires. The energy became light, sound and hot jalebi." },
-        { text: "Only half of them, because some come back", reply: "All of them come back. A circuit is a closed path. What did the electrons carry round, and leave behind?" },
+        { text: "No. They go round and round, and you pay for energy", right: true, reply: "Exactly. The same electrons are still in the wires. The energy became light, sound and hot jalebi." },
+        { text: "Yes, and that's why the company has to keep sending new ones", reply: "Think of the ammeters at the gate: the same current went in and came out. No electron was used up." },
+        { text: "Only half of them, because the other half come back", reply: "All of them come back. A circuit is a closed path. What did the electrons carry round, and leave behind?" },
       ],
       hints: ["At the gate, did the ammeter after the lamps read less than the one before?", "The current was the same, so no charge was lost. What did the lamps take, then?"],
       show: ["The ammeters read the same before and after the lamps, so no electrons are used up.", "What the lamps take from them is energy.", "So the bill is for energy, in kilowatt hours."],

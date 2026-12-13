@@ -3,12 +3,13 @@
 import { useId, useRef, useState } from "react";
 import { beamEnds, type Point } from "@/heist/check";
 import type { Equation } from "@/heist/math/linear";
+import { parseQ, toNumber } from "@/heist/math/rational";
 import type { Grid } from "@/heist/types";
 
 export interface Beam {
   eq: Equation;
   slot: 0 | 1;
-  /** Drawn dashed and a hair apart, so two beams on top of each other both show. */
+  /** Lies on top of the other beam: drawn as dashes along it, so both colours show on one line. */
   ghost?: boolean;
 }
 
@@ -35,6 +36,7 @@ export function Graph({
   marks = [],
   onPick,
   size = 34,
+  decimals = false,
 }: {
   grid: Grid;
   letters: [string, string];
@@ -44,6 +46,8 @@ export function Graph({
   onPick?: (p: Point) => void;
   /** Width in cqw. */
   size?: number;
+  /** Typed points may fall between the grid lines. */
+  decimals?: boolean;
 }) {
   const [hover, setHover] = useState<Point | null>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -114,18 +118,19 @@ export function Graph({
         {beams.map((b, i) => {
           const ends = beamEnds(b.eq, letters, grid);
           if (!ends) return null;
-          const off = b.ghost ? 3 : 0;
+          // Two beams on one line: the first is drawn wide and the second as dashes inside it.
+          const under = !b.ghost && beams.some((o) => o.ghost);
           const [p, q] = ends;
-          const line = { x1: X(p.x) + off, y1: Y(p.y) + off, x2: X(q.x) + off, y2: Y(q.y) + off };
+          const line = { x1: X(p.x), y1: Y(p.y), x2: X(q.x), y2: Y(q.y) };
           return (
             <g key={`${i}-${b.slot}-${b.ghost ? "g" : ""}`}>
-              <line {...line} stroke={COLORS[b.slot]} strokeWidth="9" opacity="0.5" filter="url(#glow)" pathLength={1} className="beam-draw" />
+              {!b.ghost && <line {...line} stroke={COLORS[b.slot]} strokeWidth="9" opacity="0.5" filter="url(#glow)" pathLength={1} className="beam-draw" />}
               <line
                 {...line}
                 stroke={COLORS[b.slot]}
-                strokeWidth="2.6"
-                strokeLinecap="round"
-                strokeDasharray={b.ghost ? "8 7" : undefined}
+                strokeWidth={under ? 7 : b.ghost ? 4 : 2.6}
+                strokeLinecap={b.ghost ? "butt" : "round"}
+                strokeDasharray={b.ghost ? "13 13" : undefined}
                 pathLength={b.ghost ? undefined : 1}
                 className={b.ghost ? "" : "beam-draw"}
               />
@@ -188,22 +193,22 @@ export function Graph({
           </text>
         )}
       </svg>
-      {onPick && <PointTyper grid={grid} letters={letters} onPick={onPick} />}
+      {onPick && <PointTyper grid={grid} letters={letters} onPick={onPick} decimals={decimals} />}
     </div>
   );
 }
 
 /** Type a point instead of clicking it: same rules, same `onPick`. */
-function PointTyper({ grid, letters, onPick }: { grid: Grid; letters: [string, string]; onPick: (p: Point) => void }) {
+function PointTyper({ grid, letters, onPick, decimals }: { grid: Grid; letters: [string, string]; onPick: (p: Point) => void; decimals: boolean }) {
   const id = useId();
   const [x, setX] = useState("");
   const [y, setY] = useState("");
   const [err, setErr] = useState("");
   const range = `${grid.x[0]} to ${grid.x[1]}`;
   const read = (s: string, r: [number, number]) => {
-    const t = s.trim().replace("−", "-");
-    if (!/^-?\d+$/.test(t)) return null;
-    const n = Number(t);
+    const v = parseQ(s);
+    if (!v || (v.d !== 1 && !decimals)) return null;
+    const n = toNumber(v);
     return n >= r[0] && n <= r[1] ? n : null;
   };
   const box =
@@ -216,7 +221,7 @@ function PointTyper({ grid, letters, onPick }: { grid: Grid; letters: [string, s
         const px = read(x, grid.x);
         const py = read(y, grid.y);
         if (px === null || py === null) {
-          setErr(`Type whole numbers: ${letters[0]} from ${range}, ${letters[1]} from ${grid.y[0]} to ${grid.y[1]}.`);
+          setErr(`Type ${decimals ? "numbers" : "whole numbers"}: ${letters[0]} from ${range}, ${letters[1]} from ${grid.y[0]} to ${grid.y[1]}.`);
           return;
         }
         setErr("");

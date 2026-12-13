@@ -18,6 +18,8 @@ export default function ActDone() {
   const finale = !next;
   const learned = finale ? Object.values(ACTS).map((a) => ({ act: a.act, items: a.learned })) : [{ act: CASE.act, items: CASE.learned }];
   const back = useGame((s) => s.backToTitle);
+  const replayAct = useGame((s) => s.replayAct);
+  const act = useGame((s) => s.act);
   const startedAt = useGame((s) => s.startedAt);
   // Read the clock once, when the screen opens.
   const [minutes] = useState(() => (startedAt ? Math.max(1, Math.round((Date.now() - startedAt) / 60000)) : null));
@@ -65,14 +67,21 @@ export default function ActDone() {
           {finale && (
             <p className="mt-[1.4cqw] text-[1.1cqw] leading-relaxed text-[#bdb4a5]">
               The case will be reopened tomorrow for a 3-minute review, and again on day 3 and day 7. That is how it stays in your memory for the exam.{" "}
+              Use exam practice to write it the way an exam wants it, and keep the{" "}
               <Link href="/footprints/revise" className="text-lamp-soft underline decoration-dotted underline-offset-4">
-                Revision sheet
-              </Link>
+                revision sheet
+              </Link>{" "}
+              for the night before.
             </p>
           )}
-          <div className="mt-[2.4cqw] flex gap-[0.8cqw]">
-            <Button tone="quiet" onClick={() => begin(true)}>
-              {finale ? "Play the case again" : "Play Act 1 again"}
+          <div className="mt-[2.4cqw] flex flex-wrap gap-[0.8cqw]">
+            {finale && (
+              <Link href="/footprints/exam" className="lamp-focus rounded-[0.35cqw] bg-lamp px-[1.5cqw] py-[0.6cqw] text-[1.15cqw] font-medium text-[#21170c] transition-colors hover:bg-lamp-soft">
+                Exam practice
+              </Link>
+            )}
+            <Button tone="quiet" onClick={() => (finale || act === 1 ? begin(true) : replayAct())}>
+              {finale ? "Play the case again" : `Play Act ${act} again`}
             </Button>
             {/* Not "Play again": tapping Enter past the last line must not restart the case. */}
             <Button tone="quiet" first onClick={back}>

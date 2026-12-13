@@ -14,7 +14,8 @@ import { Bench, Btn, Eq, Rich, useJudge } from "./ui";
 type Props<B> = { beat: B; onDone: () => void };
 
 const useBind = () => useHeist((s) => s.bind);
-const pt = (p: Point) => `(${p.x}, ${p.y})`;
+const short = (n: number) => String(Math.round(n * 100) / 100).replace("-", "−");
+const pt = (p: Point) => `(${short(p.x)}, ${short(p.y)})`;
 
 /** Axis captions from the player's own choice of letters. */
 function axisNames(bind: Record<string, string>, letters: [string, string], things?: Record<string, string>) {
@@ -90,12 +91,21 @@ export function WriteBench({ beat, onDone }: Props<WriteBeat>) {
   const j = useJudge();
   const [found, setFound] = useState<number[]>([]);
   const [shown, setShown] = useState<string[]>([]);
+  const meaning = (l: string) => beat.means?.[l] ?? `guards ${axisNames(bind, beat.letters, GATE_THINGS)![beat.letters.indexOf(l)]}`;
 
   return (
     <Bench prompt={<Rich text={fill(beat.prompt, bind)} letters={beat.letters} />} say={j.say} hints={beat.hints} show={beat.show} bind={bind} solved={j.solved} onDone={onDone}>
       <blockquote className="note mb-[1.2cqw] -rotate-[0.6deg] self-start rounded-[0.3cqw] px-[1.6cqw] py-[0.9cqw] text-[1.2em] shadow-lg">
         {fill(beat.clue, bind)}
       </blockquote>
+      <p className="mb-[1cqw] text-[var(--chalk-dim)]">
+        {beat.letters.map((l, i) => (
+          <span key={l}>
+            {i > 0 && ", "}
+            <i className="math text-[1.1em] text-[var(--brass)]">{l}</i> = {meaning(l)}
+          </span>
+        ))}
+      </p>
       {shown.length > 0 && (
         <div className="mb-[1cqw] flex flex-wrap gap-[1.2cqw]">
           {shown.map((s) => (
@@ -303,14 +313,19 @@ export function BlurBench({ beat, onDone }: Props<BlurBeat>) {
           ]}
           marks={marks}
           size={36}
+          decimals
           onPick={
             tried
               ? undefined
               : (p) => {
                   // A first try here is the lesson, not a mistake: no alarm.
                   setTried(p);
+                  const off = cross ? Math.hypot(p.x - cross.x, p.y - cross.y) : 9;
+                  if (off < 1e-9) return j.tell(`${pt(p)} is exact. You can't have read that off the screen, so you worked it out. Good.`);
+                  if (off < 0.25) return j.tell(`${pt(p)} is a good guess, and a guess is all the screen can give. The lock wants the exact numbers.`);
+                  if (!Number.isInteger(p.x) || !Number.isInteger(p.y)) return j.tell(`${pt(p)} isn't where they cross. And look: the crossing isn't on a grid point at all.`);
                   const on = eqs.map((e) => checkPoint(e, p, beat.letters).ok);
-                  j.note(
+                  j.tell(
                     on[0] || on[1]
                       ? `${pt(p)} is on the ${on[0] ? "red" : "amber"} beam only. Look at the crossing: it isn't on a grid point at all.`
                       : `${pt(p)} isn't on either beam. Look at the crossing: it isn't on a grid point at all.`,
@@ -375,6 +390,13 @@ export function HallBench({ beat, onDone }: Props<HallBeat>) {
   const door = doors[at];
   const needsCut = read[at] === "unique" && !cut;
 
+  /** Another door, another question: what Nani said about the last one goes. */
+  const turnTo = (i: number) => {
+    setAt(i);
+    setBad(null);
+    j.clear();
+  };
+
   const finish = (r: (Kind | null)[], c: Point | null) => {
     if (r.every(Boolean) && c) j.done("All three doors read. Door C is the way through: Bunty cuts at (2, 3).");
   };
@@ -419,8 +441,7 @@ export function HallBench({ beat, onDone }: Props<HallBeat>) {
                 aria-selected={i === at}
                 onClick={() => {
                   sfx.select();
-                  setAt(i);
-                  setBad(null);
+                  turnTo(i);
                 }}
                 className={`heist-focus font-rozha rounded-t-[0.5cqw] border-b-[0.25cqw] px-[1.4cqw] py-[0.4cqw] text-[1.2em] ${i === at ? "border-[var(--brass)] bg-white/10" : "border-transparent text-[var(--chalk-dim)] hover:bg-white/5"}`}
               >
@@ -466,12 +487,12 @@ export function HallBench({ beat, onDone }: Props<HallBeat>) {
             })}
           </div>
           {read[at] && at < doors.length - 1 && !needsCut && (
-            <Btn tone="ghost" className="self-start" onClick={() => setAt(at + 1)}>
+            <Btn tone="ghost" className="self-start" onClick={() => turnTo(at + 1)}>
               Next door
             </Btn>
           )}
           {read[at] && at === doors.length - 1 && read.some((r) => !r) && (
-            <Btn tone="ghost" className="self-start" onClick={() => setAt(read.findIndex((r) => !r))}>
+            <Btn tone="ghost" className="self-start" onClick={() => turnTo(read.findIndex((r) => !r))}>
               Back to the door you skipped
             </Btn>
           )}
@@ -580,6 +601,7 @@ export function RatioBench({ beat, onDone }: Props<RatioBeat>) {
                 <div className="font-rozha text-[0.9em] text-[var(--brass)]">{row.label}</div>
                 <div className="text-[1.08em] leading-tight">
                   <Eq>{row.equations[0]}</Eq>
+                  <span className="sr-only"> and </span>
                   <br />
                   <Eq>{row.equations[1]}</Eq>
                 </div>
@@ -589,7 +611,10 @@ export function RatioBench({ beat, onDone }: Props<RatioBeat>) {
                   <RatioCell
                     label={`${row.label}, ${k}1 over ${k}2`}
                     real={row.r[k]}
-                    onRight={() => setRight((rt) => rt.map((n, m) => (m === i ? n + 1 : n)))}
+                    onRight={() => {
+                      setRight((rt) => rt.map((n, m) => (m === i ? n + 1 : n)));
+                      j.good(right[i] === 2 ? "Right. All three are in: so what do its lines do?" : "Right.");
+                    }}
                     onWrong={j.miss}
                     onNote={j.note}
                   />
@@ -641,6 +666,16 @@ export function RatioBench({ beat, onDone }: Props<RatioBeat>) {
           ))}
         </tbody>
       </table>
+      {!allRead && (
+        <p className="mt-[0.9cqw] flex flex-wrap gap-x-[2cqw] text-[0.95em] text-[var(--chalk-dim)]">
+          <span className="text-[var(--brass)]">Remember</span>
+          {beat.remember.map((r) => (
+            <span key={r}>
+              <Eq>{r.split(": ")[0]}</Eq>: {r.split(": ")[1]}
+            </span>
+          ))}
+        </p>
+      )}
       {allRead && !j.solved && (
         <div className="mt-[1cqw]">
           <Btn

@@ -31,6 +31,32 @@ export type Hints = [string, string];
  */
 export type ShowMe = string[];
 
+/** One step of a lesson: Nani says one thing, and may write it down, draw it or ask about it. */
+export interface LessonStep {
+  say: string;
+  /** Lines added to the slate. */
+  write?: string[];
+  /** Add those lines only once the step's question is answered. */
+  after?: boolean;
+  /** Start the slate clean from here, graph and all. */
+  wipe?: boolean;
+  /** Stays up until another step draws a new one or wipes the slate. */
+  graph?: { equations: string[]; points?: [number, number][]; grid: Grid };
+  /** Practice, with no alarm: the lesson goes on once it's right. */
+  ask?: { q: string; options: { text: string; right?: boolean; reply: string }[] };
+}
+
+/** A worked example, taught before the puzzle that needs it (and with different numbers). */
+export interface LessonBeat {
+  kind: "lesson";
+  id: string;
+  title: string;
+  letters?: [string, string];
+  steps: LessonStep[];
+  /** What to keep, in one or two lines. */
+  rule: string;
+}
+
 export interface VarsBeat {
   kind: "vars";
   id: string;
@@ -48,6 +74,8 @@ export interface WriteBeat {
   clue: string;
   prompt: string;
   letters: [string, string];
+  /** What each letter stands for, shown as a reminder. Left out when the player named them. */
+  means?: Record<string, string>;
   /** Accepted answers (any equivalent form). With `needAll`, each must be written once. */
   answers: string[];
   needAll?: boolean;
@@ -117,6 +145,8 @@ export interface RatioBeat {
   pairs: { id: string; label: string; equations: [string, string] }[];
   /** The last question: which pairs are live (consistent)? */
   pullPrompt: string;
+  /** The rule from the lesson, kept on show. */
+  remember: string[];
   hints: Hints;
   show: ShowMe;
 }
@@ -186,8 +216,8 @@ export interface IntelBeat {
   from: Speaker;
 }
 
-export type Beat = SayBeat | IntelBeat | VarsBeat | WriteBeat | PlotBeat | CrossBeat | HallBeat | RatioBeat | SolveBeat | AnswerBeat | ChoiceBeat | BlurBeat;
-export type PuzzleBeat = Exclude<Beat, SayBeat | IntelBeat>;
+export type Beat = SayBeat | IntelBeat | LessonBeat | VarsBeat | WriteBeat | PlotBeat | CrossBeat | HallBeat | RatioBeat | SolveBeat | AnswerBeat | ChoiceBeat | BlurBeat;
+export type PuzzleBeat = Exclude<Beat, SayBeat | IntelBeat | LessonBeat>;
 
 export interface Room {
   id: string;

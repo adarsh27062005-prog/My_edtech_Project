@@ -154,9 +154,9 @@ const CONCEPTS: Question[] = [
     kind: "choice", id: "heist-graph-limit", asker: N, ref: "3.3, p. 30",
     ask: "Two beams cross at (3/2, 5/3). Can you read that point exactly off a graph?",
     options: [
-      { text: "No. A graph can't show non-whole numbers exactly, so we use algebra", right: true, why: "Right. That's why we have substitution and elimination." },
-      { text: "Yes, if you draw carefully", why: "However carefully you draw, 5/3 can only be guessed on a graph. Algebra gives it exactly." },
-      { text: "Yes, if you zoom in", why: "Zooming helps you guess, not know. Algebra gives the exact answer." },
+      { text: "No. A graph only lets you guess it", right: true, why: "Right. That's why we have substitution and elimination." },
+      { text: "Yes, if you draw both lines with a sharp pencil", why: "However carefully you draw, 5/3 can only be guessed on a graph. Algebra gives it exactly." },
+      { text: "Yes, if you use bigger squares and zoom in", why: "Zooming helps you guess, not know. Algebra gives the exact answer." },
     ],
   },
   {
@@ -164,7 +164,7 @@ const CONCEPTS: Question[] = [
     ask: "You eliminate a variable and the working ends in 0 = 3. What does that tell you?",
     options: [
       { text: "No solution: the lines are parallel", right: true, why: "Right. A false statement means the equations can never both be true." },
-      { text: "The answer is 3", why: "Both variables vanished and left something false. There is no solution at all." },
+      { text: "The answer is 3, so x = 0 and y = 3", why: "Both variables vanished and left something false. There is no solution at all." },
       { text: "Infinitely many solutions", why: "That's when it leaves a true statement, like 80 = 80. A false one means none." },
     ],
   },
@@ -173,7 +173,7 @@ const CONCEPTS: Question[] = [
     ask: "You substitute, and the working ends in 80 = 80. What does that tell you?",
     options: [
       { text: "Infinitely many solutions: it's the same line", right: true, why: "Right. A statement that's always true means every point on the line works." },
-      { text: "No solution", why: "No solution is when it leaves something false, like 0 = 3." },
+      { text: "No solution: the lines never meet each other", why: "No solution is when it leaves something false, like 0 = 3." },
       { text: "x = 80", why: "The variables vanished. A true statement left behind means infinitely many solutions." },
     ],
   },

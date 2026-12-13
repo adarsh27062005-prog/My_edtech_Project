@@ -41,6 +41,35 @@ function checkJob(job: Job, bind: Record<string, string>) {
         case "say":
           for (const l of beat.lines) ok(l.who === "narration" || l.who in job.characters, `${where}: speaker ${l.who}`);
           break;
+        case "lesson": {
+          for (const s of beat.steps) {
+            if (s.ask) ok(s.ask.options.filter((o) => o.right).length === 1, `${where}: one right option for "${s.ask.q}"`);
+            for (const e of s.graph?.equations ?? []) {
+              const line = own(e, beat.letters ?? ["x", "y"]);
+              ok(!!beamEnds(line, beat.letters ?? ["x", "y"], s.graph!.grid), `${where}: ${e} on the grid`);
+              for (const [x, y] of s.graph!.points ?? []) ok(checkPoint(line, { x, y }, beat.letters ?? ["x", "y"]).ok, `${where}: (${x}, ${y}) on ${e}`);
+            }
+          }
+          const worked: Record<string, { eqs: string[]; at?: [number, number]; kind?: string }> = {
+            "learn-substitute": { eqs: ["2x + y = 11", "3x + 4y = 24", "y = 11 - 2x", "-5x = -20"], at: [4, 3] },
+            "learn-eliminate": { eqs: ["4x + 3y = 18", "2x - y = 4", "4x - 2y = 8", "5y = 10"], at: [3, 2] },
+            "learn-ages": { eqs: ["m - 3 = 6(k - 3)", "m + 3 = 4(k + 3)"], at: [57, 12] },
+            "learn-meet": { eqs: ["x + y = 6", "x - y = 2"], at: [4, 2] },
+            "learn-ratios": { eqs: ["2x + 3y = 7", "4x + 6y = 20"], kind: "none" },
+          };
+          const w = worked[beat.id];
+          if (w) {
+            const L = beat.letters ?? (["x", "y"] as [string, string]);
+            const es = w.eqs.map((e) => own(e, L));
+            const at = w.at;
+            if (at) for (const e of es) ok(isZero(evalLin(e.form, { [L[0]]: q(at[0]), [L[1]]: q(at[1]) })), `${where}: worked example holds at ${at}`);
+            if (w.kind) ok(kindOf([es[0], es[1]], L) === w.kind, `${where}: worked pair is ${w.kind}`);
+          }
+          // A lesson never gives away the numbers of a puzzle in its own room.
+          const text = JSON.stringify(beat);
+          for (const b of room.beats) if (b.kind === "solve") for (const e of b.equations) ok(!text.includes(e), `${where}: doesn't reuse ${e}`);
+          break;
+        }
         case "vars":
           ok(Object.keys(beat.things).length === 2, `${where}: two things`);
           break;
@@ -223,7 +252,7 @@ const ANSWERS: Record<string, Record<string, number>> = {
   getaway: { f: 16, k: 8 },
 };
 /** Puzzles with no single answer (or none at all): their maths must restate one of their own equations. */
-const NO_SINGLE = new Set(["study-drawer", "vault-decoy", "box-sum", "box-diff", "hall-doors", "fuse-ratios", "study-door", "gate-plot-1", "gate-plot-2"]);
+const NO_SINGLE = new Set(["study-drawer", "vault-decoy", "box-sum", "box-diff", "box-reverse", "hall-doors", "fuse-ratios", "study-door", "gate-plot-1", "gate-plot-2"]);
 
 function ownEquations(beat: PuzzleBeat): string[] {
   switch (beat.kind) {
@@ -249,7 +278,7 @@ function checkShow(job: Job, bind: Record<string, string>) {
   let n = 0;
   for (const room of job.rooms)
     for (const beat of room.beats as Beat[]) {
-      if (beat.kind === "say" || beat.kind === "intel" || beat.kind === "vars") continue;
+      if (beat.kind === "say" || beat.kind === "intel" || beat.kind === "vars" || beat.kind === "lesson") continue;
       const where = `${room.id}/${beat.id} show ${tag}`;
       ok(beat.show.length >= 2 && beat.show.length <= 6, `${where}: 2 to 6 steps`);
       for (const line of beat.show) ok(line.split(" ").length <= 26, `${where}: short step "${line.slice(0, 40)}..."`);

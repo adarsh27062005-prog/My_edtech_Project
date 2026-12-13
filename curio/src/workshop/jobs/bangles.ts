@@ -91,8 +91,8 @@ export const bangles: Stall = {
       remember: "resistance goes down as the area goes up. Double the diameter, and the area is 4 times as big.",
       options: [
         { text: "It becomes half", reply: "That would be twice the area. Twice the diameter makes a circle twice as wide and twice as tall. How many times the area is that?" },
-        { text: "It becomes one quarter", right: true, reply: "Yes. Twice the diameter is four times the area, so a quarter of the resistance. That one catches a lot of people." },
         { text: "It becomes four times as much", reply: "Four is the right number, but the wrong way. A thicker wire is a wider road. Does that hold charge back more, or less?" },
+        { text: "It becomes one quarter", right: true, reply: "Yes. Twice the diameter is four times the area, so a quarter of the resistance. That one catches a lot of people." },
       ],
       hints: ["Think of the round cut end of the wire. Double its width. How much bigger is the circle?", "The area is 4 times as big. And more area means less resistance."],
       show: ["The area of a circle goes with the diameter times itself.", "Double the diameter, and the area becomes `2 × 2 = 4` times as big.", "Four times the area means the resistance is divided by 4."],

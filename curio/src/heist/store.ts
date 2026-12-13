@@ -112,7 +112,9 @@ export const useHeist = create<State>()(
     }),
     {
       name: `curio-heist-${JOB.id}`,
-      version: 1,
+      version: 2,
+      // Version 2 added Nani's lessons, so a saved place in a room no longer points at the same beat.
+      migrate: (old) => ({ ...(old as Saved), beat: 0, alarm: 0 }),
       storage: createJSONStorage(() => localStorage),
       partialize: (s): Saved => ({
         screen: s.screen === "debrief" ? "debrief" : "title",

@@ -137,13 +137,20 @@ export const notes01: Note[] = [
     ],
   },
   {
-    id: "fuse-ratios",
-    after: "fuse-ratios",
+    id: "learn-ratios",
+    after: "learn-ratios",
     blocks: [
       {
         k: "box",
         text: "a₁/a₂ ≠ b₁/b₂: lines cross, one solution.\na₁/a₂ = b₁/b₂ = c₁/c₂: same line, infinitely many.\na₁/a₂ = b₁/b₂ ≠ c₁/c₂: parallel, no solution.",
       },
+      { k: "steps", lines: ["Nani's example: 2x + 3y − 7 = 0 and 4x + 6y − 20 = 0", "2/4 = 3/6 = 1/2, but (−7)/(−20) = 7/20", "∴ parallel, no solution"] },
+    ],
+  },
+  {
+    id: "fuse-ratios",
+    after: "fuse-ratios",
+    blocks: [
       {
         k: "steps",
         lines: [
@@ -171,6 +178,11 @@ export const notes01: Note[] = [
       { k: "p", text: "They cross at x = 3/2, y = 5/3. Not on any grid point!" },
       { k: "box", text: "A graph can't give exact answers like 5/3. Algebra can." },
     ],
+  },
+  {
+    id: "learn-ages",
+    after: "learn-ages",
+    blocks: [{ k: "box", text: "Years ago: subtract from both ages. Years from now: add to both.\n“n times as old”: n multiplies the whole bracket." }],
   },
   {
     id: "study-past",
@@ -264,7 +276,7 @@ export const notes01: Note[] = [
     id: "box-sum",
     after: "box-sum",
     blocks: [
-      { k: "p", text: "Tens digit x, units digit y. The number is 10x + y." },
+      { k: "p", text: "Tens digit x, units digit y. The number is 10x + y. Turned round: 10y + x." },
       { k: "eq", text: "x + y = 9", tag: "(1)" },
     ],
   },
@@ -289,7 +301,7 @@ export const notes01: Note[] = [
   {
     id: "box-pick",
     after: "box-pick",
-    blocks: [{ k: "p", text: "“Reverse me and I grow”: 36 reversed is 63. Lock = 36 ✓" }],
+    blocks: [{ k: "steps", lines: ["“Reverse me and I grow by 27”:", "10y + x = 10x + y + 27", "9y − 9x = 27  ∴ y − x = 3", "So 36: reversed 63, and 63 − 36 = 27 ✓"] }],
   },
 
   // ---------------------------------------------------------------- The Getaway

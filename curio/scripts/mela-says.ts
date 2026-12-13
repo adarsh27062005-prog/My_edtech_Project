@@ -5,6 +5,7 @@
  */
 import { burn, solve, type Board, type Gap } from "../src/workshop/circuit";
 import { burnText, judge, plain, show, wireOhms, wireText } from "../src/workshop/check";
+import { countSay, SAYS, type Drawn } from "../src/workshop/drawing";
 import type { Beat, BuildBeat, Job, Question } from "../src/workshop/types";
 
 const asked = (q: Question) => [q.wrong, ...q.fields.flatMap((f) => (f.mistakes ?? []).map((m) => m.say))];
@@ -83,6 +84,12 @@ function beatSays(b: Beat): string[] {
             ? [`Lamp ${i + 1}: ${b.volts} V!`]
             : [`Lamp ${i + 1}: 0 V.`, `You changed lamp ${i + 1}, and nothing happened. It read 0 V, so it was a good one all along. That's a spare wasted.`],
         ),
+      ];
+    case "draw":
+      return [
+        ...Object.values(SAYS),
+        ...(Object.entries(b.spec.parts) as [Drawn, number][]).flatMap(([k, n]) => Array.from({ length: n + 2 }, (_, have) => have).filter((have) => have !== n).map((have) => countSay(k, n, have))),
+        ...b.tools.filter((t) => t !== "wire" && !b.spec.parts[t]).map((t) => countSay(t, 0, 1)),
       ];
     default:
       return [];

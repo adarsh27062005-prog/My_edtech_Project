@@ -74,7 +74,16 @@ for (const act of [case01, case01act2, case01act3] as CaseFile[]) {
 
 // The heist: every dialogue line in every room.
 chapter = "heist";
-for (const job of [job01]) walk(job.rooms);
+for (const job of [job01]) {
+  walk(job.rooms);
+  // Nani's lessons: what she says at each step, and the rule at the end.
+  for (const room of job.rooms)
+    for (const b of room.beats) {
+      if (b.kind !== "lesson") continue;
+      b.steps.forEach((s) => add("nani", s.say));
+      add("nani", b.rule);
+    }
+}
 
 // The workshop: the scenes, every lesson, and what Bua says about each answer.
 chapter = "mela";

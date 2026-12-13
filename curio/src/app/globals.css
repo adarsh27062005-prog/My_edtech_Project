@@ -1340,3 +1340,18 @@ body {
     transition: none;
   }
 }
+
+/* The answer sheet in exam practice: ruled paper with a red margin, lines 2rem apart. */
+.exam-ruled {
+  background:
+    linear-gradient(to right, transparent 3.2rem, rgba(192, 57, 43, 0.55) 3.2rem, rgba(192, 57, 43, 0.55) calc(3.2rem + 1.5px), transparent calc(3.2rem + 1.5px)),
+    repeating-linear-gradient(to bottom, transparent 0, transparent calc(2rem - 1px), rgba(45, 95, 154, 0.22) calc(2rem - 1px), rgba(45, 95, 154, 0.22) 2rem);
+}
+.exam-in {
+  animation: rise 320ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .exam-in {
+    animation: none;
+  }
+}

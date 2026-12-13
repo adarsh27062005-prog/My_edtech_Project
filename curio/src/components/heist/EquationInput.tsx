@@ -60,9 +60,16 @@ export function EquationInput({
     onSubmit(text);
   };
 
-  const keys = numberOnly
-    ? ["7", "8", "9", "4", "5", "6", "1", "2", "3", "−", "0", "/"]
-    : ["7", "8", "9", ...letters, "4", "5", "6", "+", "−", "1", "2", "3", "(", ")", "0", "/", "="];
+  // Digits in counting order on their own row, then the letters and signs.
+  const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
+  const signs = numberOnly ? ["−", "/"] : [...letters, "+", "−", "=", "(", ")", "/"];
+  const cap =
+    "math heist-focus h-[2.9cqw] min-w-[2.9cqw] rounded-[0.4cqw] border border-[var(--chalk-dim)]/30 px-[0.5cqw] text-[1.1em] hover:bg-white/15 pointer-coarse:h-[5.3cqw] pointer-coarse:min-w-[5.3cqw] pointer-coarse:text-[1.5em]";
+  const keycap = (k: string) => (
+    <button key={k} type="button" disabled={disabled} onClick={() => insert(k === "−" ? "-" : k)} className={`${cap} ${letters.includes(k) ? "bg-[var(--brass)]/20" : "bg-white/5"}`}>
+      {/^[a-z]$/.test(k) ? <Eq>{k}</Eq> : k}
+    </button>
+  );
 
   return (
     <div className={`flex ${small ? "items-center gap-[1cqw]" : "flex-col gap-[0.8cqw]"}`}>
@@ -93,27 +100,14 @@ export function EquationInput({
         </button>
       </div>
       {!small && (
-        <div className="flex flex-wrap gap-[0.4cqw] pointer-coarse:gap-[0.7cqw]" aria-label="Keypad">
-          {keys.map((k) => (
-            <button
-              key={k}
-              type="button"
-              disabled={disabled}
-              onClick={() => insert(k === "−" ? "-" : k)}
-              className="math heist-focus h-[2.9cqw] min-w-[2.9cqw] rounded-[0.4cqw] border border-[var(--chalk-dim)]/30 bg-white/5 px-[0.5cqw] text-[1.1em] hover:bg-white/15 pointer-coarse:h-[6cqw] pointer-coarse:min-w-[6cqw] pointer-coarse:text-[1.5em]"
-            >
-              {/^[a-z]$/.test(k) ? <Eq>{k}</Eq> : k}
+        <div className="flex flex-col gap-[0.4cqw] pointer-coarse:gap-[0.6cqw]" aria-label="Keypad">
+          <div className="flex flex-wrap gap-[0.4cqw] pointer-coarse:gap-[0.6cqw]">{digits.map(keycap)}</div>
+          <div className="flex flex-wrap gap-[0.4cqw] pointer-coarse:gap-[0.6cqw]">
+            {signs.map(keycap)}
+            <button type="button" disabled={disabled} onClick={back} aria-label="Delete" className={`${cap} bg-white/5 px-[0.9cqw] pointer-coarse:px-[1.8cqw]`}>
+              ⌫
             </button>
-          ))}
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={back}
-            aria-label="Delete"
-            className="heist-focus h-[2.9cqw] rounded-[0.4cqw] border border-[var(--chalk-dim)]/30 bg-white/5 px-[0.9cqw] hover:bg-white/15 pointer-coarse:h-[6cqw] pointer-coarse:px-[1.8cqw] pointer-coarse:text-[1.5em]"
-          >
-            ⌫
-          </button>
+          </div>
         </div>
       )}
     </div>

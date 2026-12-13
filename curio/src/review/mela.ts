@@ -202,7 +202,7 @@ const CONCEPTS: Question[] = [
     ask: "Three lamps in series. Doesn't the first lamp use up some of the current, so the last one gets less?",
     options: [
       { text: "No. The current is the same all the way round", right: true, why: "Right. In one single path, what goes into a lamp comes out of it. Only energy is given up, not charge." },
-      { text: "Yes, so the last lamp is the dimmest", why: "Put an ammeter before and after: it reads the same. Charge isn't used up." },
+      { text: "Yes, so the last lamp in the row is the dimmest", why: "Put an ammeter before and after: it reads the same. Charge isn't used up." },
       { text: "No. The last lamp gets the most", why: "Every part of a series path carries exactly the same current." },
     ],
   },
@@ -211,8 +211,8 @@ const CONCEPTS: Question[] = [
     ask: "How do you connect an ammeter and a voltmeter to measure one resistor?",
     options: [
       { text: "Ammeter in series with it, voltmeter in parallel across it", right: true, why: "Right. The ammeter counts the charge on the path. The voltmeter compares the two ends." },
-      { text: "Both in series with it", why: "A voltmeter lets almost nothing through. In series it would stop the current." },
-      { text: "Ammeter across it, voltmeter in series", why: "Exactly the wrong way round. An ammeter across a part makes a shortcut." },
+      { text: "Both in series with it, one on each side", why: "A voltmeter lets almost nothing through. In series it would stop the current." },
+      { text: "Ammeter in parallel across it, voltmeter in series with it", why: "Exactly the wrong way round. An ammeter across a part makes a shortcut." },
     ],
   },
   {
@@ -221,7 +221,7 @@ const CONCEPTS: Question[] = [
     options: [
       { text: "The temperature of the wire", right: true, why: "Right. Heat the wire and its resistance changes, so the straight line bends." },
       { text: "The current", why: "The current changes with the voltage. That's the whole law." },
-      { text: "The time the key is in", why: "Time doesn't come into V = IR. A hot wire, though, has a different resistance." },
+      { text: "The length of time the key is in", why: "Time doesn't come into V = IR. A hot wire, though, has a different resistance." },
     ],
   },
   {
@@ -229,7 +229,7 @@ const CONCEPTS: Question[] = [
     ask: "You cut a copper wire in half. What happens to its resistance, and to its resistivity?",
     options: [
       { text: "Resistance halves, resistivity stays the same", right: true, why: "Right. R depends on length. ρ belongs to copper, whatever its shape." },
-      { text: "Both halve", why: "ρ belongs to the material. It's still copper, so ρ hasn't changed." },
+      { text: "They both become half of what they were", why: "ρ belongs to the material. It's still copper, so ρ hasn't changed." },
       { text: "Resistance stays the same, resistivity halves", why: "Other way round. Half the length is half the resistance, and the material is the same." },
     ],
   },
@@ -237,18 +237,18 @@ const CONCEPTS: Question[] = [
     kind: "choice", id: "mela-alloy", asker: "Halwai Motilal", ref: "11.5",
     ask: "Why is the coil in my stove made of an alloy and not of pure copper?",
     options: [
-      { text: "An alloy has a higher resistivity, and doesn't burn easily when it's hot", right: true, why: "Right. More resistance in a short wire means more heat, and it lasts." },
+      { text: "It has a higher resistivity, and doesn't burn easily", right: true, why: "Right. More resistance in a short wire means more heat, and it lasts." },
       { text: "An alloy has a lower resistivity, so more current flows", why: "Alloys usually have a higher resistivity than their metals. That's what makes the heat." },
-      { text: "Copper doesn't conduct", why: "Copper conducts very well. Too well for a heater: hardly any resistance." },
+      { text: "Copper doesn't conduct electricity well enough to get hot", why: "Copper conducts very well. Too well for a heater: hardly any resistance." },
     ],
   },
   {
     kind: "choice", id: "mela-home", asker: "Pinky", ref: "11.6.2",
     ask: "Why are the lamps and fans in a house joined in parallel?",
     options: [
-      { text: "Each gets the full voltage and takes its own current, and one can be off while the rest work", right: true, why: "Right. In series they'd share the voltage, and switching one off would stop them all." },
+      { text: "Each gets the full voltage and can be switched off alone", right: true, why: "Right. In series they'd share the voltage, and switching one off would stop them all." },
       { text: "It uses less wire", why: "Parallel needs more wire, not less. It's worth it, because each gets the full voltage." },
-      { text: "It makes the total current smaller", why: "Branch currents add up, so the total is larger. Think about what each lamp gets." },
+      { text: "It makes the total current smaller, so the wires stay cool and safe", why: "Branch currents add up, so the total is larger. Think about what each lamp gets." },
     ],
   },
   {
@@ -256,7 +256,7 @@ const CONCEPTS: Question[] = [
     ask: "The current through a coil becomes 3 times as big. The heat it makes each second becomes…",
     options: [
       { text: "9 times as much", right: true, why: "Right. H = I²Rt, and 3 × 3 = 9." },
-      { text: "3 times as much", why: "The current is squared in H = I²Rt. So 3 × 3." },
+      { text: "3 times as much, like the current", why: "The current is squared in H = I²Rt. So 3 × 3." },
       { text: "6 times as much", why: "Squared means 3 × 3, and not 3 × 2." },
     ],
   },
@@ -265,7 +265,7 @@ const CONCEPTS: Question[] = [
     ask: "A string of lamps in series has gone dark. You put a voltmeter across one lamp, and it reads the full voltage of the battery. What does that tell you?",
     options: [
       { text: "That lamp is the broken one", right: true, why: "Right. The whole push of the battery stands across the break." },
-      { text: "That lamp is fine, and another one is broken", why: "Across a good lamp in a dead line you'd read 0 V, because no current flows through it." },
+      { text: "That lamp is fine, and another one in the string is broken", why: "Across a good lamp in a dead line you'd read 0 V, because no current flows through it." },
       { text: "The battery is dead", why: "The battery can't be dead: you've just read its full voltage." },
     ],
   },
@@ -274,8 +274,8 @@ const CONCEPTS: Question[] = [
     ask: "Which way do electrons move in a wire, and which way do we draw the current?",
     options: [
       { text: "Electrons go from − to +, and current is drawn from + to −", right: true, why: "Right. The rule was made before electrons were known, as the way positive charge would go." },
-      { text: "Both go from + to −", why: "Electrons are negative, so they go the opposite way to the arrow." },
-      { text: "Both go from − to +", why: "Electrons do. But the current arrow is drawn the other way, from + to −." },
+      { text: "Both go from + to −, because the current is the electrons moving", why: "Electrons are negative, so they go the opposite way to the arrow." },
+      { text: "Both go from − to +, because electrons carry the current", why: "Electrons do. But the current arrow is drawn the other way, from + to −." },
     ],
   },
   {
@@ -283,7 +283,7 @@ const CONCEPTS: Question[] = [
     ask: "Two bulbs for 220 V: one says 100 W, the other 25 W. Which one has the bigger resistance?",
     options: [
       { text: "The 25 W bulb", right: true, why: "Right. P = V²/R. On the same voltage, less power means more resistance." },
-      { text: "The 100 W bulb", why: "P = V²/R: V is the same for both, so the bigger power has the smaller resistance." },
+      { text: "The 100 W bulb, because it's brighter", why: "P = V²/R: V is the same for both, so the bigger power has the smaller resistance." },
       { text: "They have the same resistance", why: "Then on 220 V they would use the same power. P = V²/R." },
     ],
   },
@@ -303,7 +303,7 @@ const CONCEPTS: Question[] = [
     options: [
       { text: "Parallel gives 4 times as much", right: true, why: "Right. Two coils R: series is 2R, parallel is R/2. That's 4 times less resistance, and P = V²/R, so 4 times the heat." },
       { text: "Parallel gives twice as much", why: "Work out both totals: 2R in series and R/2 in parallel. 2R is 4 times R/2." },
-      { text: "Series gives 4 times as much", why: "The voltage is the same both times, so use P = V²/R. The bigger resistance, series, gives less heat." },
+      { text: "Series gives 4 times as much, because R is larger", why: "The voltage is the same both times, so use P = V²/R. The bigger resistance, series, gives less heat." },
       { text: "They give the same heat", why: "The coils are the same, but the total resistance isn't. Series is 2R, and parallel is R/2." },
     ],
   },

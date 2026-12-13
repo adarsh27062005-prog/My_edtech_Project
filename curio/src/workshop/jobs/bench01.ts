@@ -1,5 +1,6 @@
 /** Light Up the Mela. NCERT Class 10 Science, Chapter 11: Electricity. Facts: docs/bench-01-electricity.md. */
 import type { Board, Part } from "../circuit";
+import { drawn } from "../drawing";
 import type { Job, Stall } from "../types";
 import { bangles } from "./bangles";
 import { food } from "./food";
@@ -10,7 +11,8 @@ import { bet, proofsOf, withNight } from "./night";
 import { ammeter, battery, cell, key, smallLamp, strip, voltmeter, wire } from "./parts";
 
 const torchLamp = (): Part => ({ kind: "bulb", name: "lamp", tag: "lamp", ohms: 10, amps: 0.3, fixed: true });
-const dimmer = (): Part => ({ kind: "resistor", name: "dimmer wire", tag: "dimmer", ohms: 5, fixed: true });
+/** Its resistance stays "? Ω" on the bench until the player has worked it out. */
+const dimmer = (known = false): Part => ({ kind: "resistor", name: "dimmer wire", tag: "dimmer", ohms: 5, fixed: true, label: known ? undefined : "? Ω" });
 
 /** The torch, opened up: one cell is in backwards and a strip has snapped off. */
 const torch: Board = {
@@ -49,13 +51,13 @@ const meterDiagram = (inPath: "ammeter" | "voltmeter", across: "ammeter" | "volt
 });
 
 /** Bua's test bench: n cells along the bottom, the dimmer wire with both meters on it. */
-export const ohmBoard = (cells: number): Board => ({
+export const ohmBoard = (cells: number, known = false): Board => ({
   ...Object.fromEntries([0, 1, 2, 3].map((c) => [`h:${c}:2`, c < cells ? cell(false, true) : wire()])),
   "v:0:1": wire(),
   "v:4:1": wire(),
   "h:0:1": key(),
   "h:1:1": ammeter(true),
-  "h:2:1": dimmer(),
+  "h:2:1": dimmer(known),
   "h:3:1": wire(),
   "v:2:0": wire(),
   "h:2:0": voltmeter(true),
@@ -202,13 +204,13 @@ const taught: Stall[] = [
         remember: "the long line of a cell is its + end. The brackets are the key, the circle is the lamp.",
         options: [
           {
-            diagram: loop(cell(true)),
-            reply: "Look at the cells. The long line is the + end, and here the two long lines face each other. That's the torch before you turned the cell round.",
-          },
-          {
             diagram: loop(cell()),
             right: true,
             reply: "Yes. Two cells the same way round, the key, and the lamp, all in one loop. The long line of a cell is always its + end.",
+          },
+          {
+            diagram: loop(cell(true)),
+            reply: "Look at the cells. The long line is the + end, and here the two long lines face each other. That's the torch before you turned the cell round.",
           },
           {
             diagram: loop(cell(), { "h:0:1": wire(), "v:2:0": key() }),
@@ -690,17 +692,38 @@ const taught: Stall[] = [
             reply: "Here they've changed places. The voltmeter stands in the path and lets almost nothing through, and the ammeter lies across the resistor like a plain wire.",
           },
           {
-            diagram: meterDiagram("ammeter", "ammeter"),
-            reply: "Both circles say A. The one lying across the resistor is almost a plain wire, so it makes a shortcut. Something else belongs there.",
-          },
-          {
             diagram: meterDiagram("ammeter", "voltmeter"),
             right: true,
             reply: "Yes. The A stands in the one path that goes through the resistor. The V sits on a side road, joined to its two ends.",
           },
+          {
+            diagram: meterDiagram("ammeter", "ammeter"),
+            reply: "Both circles say A. The one lying across the resistor is almost a plain wire, so it makes a shortcut. Something else belongs there.",
+          },
         ],
         hints: ["Find the zigzag. Which circle is in the same line, and which is across it?", "The A must be in line with the zigzag. The V must be on the branch above it."],
         show: ["The zigzag is the resistor.", "The ammeter counts its current, so the A has to stand in the same path.", "The voltmeter compares its two ends, so the V has to be on a branch across it.", "Only one diagram has both."],
+      },
+      {
+        kind: "draw",
+        id: "draw-meter",
+        prompt: "Now draw it yourself: a cell, a key, an ammeter and a resistor in one loop, and a voltmeter across the resistor.",
+        remember: "the ammeter stands in the path, and the voltmeter goes across.",
+        size: { cols: 4, rows: 3 },
+        tools: ["wire", "cell", "key", "resistor", "ammeter", "voltmeter"],
+        spec: { parts: { cell: 1, key: 1, resistor: 1, ammeter: 1, voltmeter: 1 }, joined: "one", volts: "one" },
+        hints: [
+          "Draw the loop first. The cell, the key, the ammeter and the resistor, one after another, until you are back at the cell.",
+          "The voltmeter comes last. Put it above the resistor, then a wire down each side, to the resistor's two ends.",
+        ],
+        show: [
+          "Use the middle row and the bottom row for the loop. Put the cell in the bottom row.",
+          "Put the resistor in the middle row, with the ammeter beside it. Fill the rest of the loop with the key and wires.",
+          "Now the voltmeter: the top row, straight above the resistor.",
+          "Join it with one wire down on each side, to the two ends of the resistor.",
+        ],
+        done: "Anyone who knows the symbols can build from that. The loop first, the voltmeter last.",
+        answer: drawn({ "h:0:2": "wire", "h:1:2": "cell", "h:2:2": "key", "v:0:1": "wire", "v:3:1": "wire", "h:0:1": "ammeter", "h:1:1": "resistor", "h:2:1": "wire", "v:1:0": "wire", "h:1:0": "voltmeter", "v:2:0": "wire" }),
       },
       {
         kind: "say",

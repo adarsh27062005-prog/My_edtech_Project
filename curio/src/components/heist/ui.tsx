@@ -21,8 +21,8 @@ export function Eq({ children, className = "" }: { children: string; className?:
 
 /** Prose with maths in it: only the unknowns (standing alone) are set in italic, and minus signs fixed. */
 export function Rich({ text, letters = ["x", "y"] }: { text: string; letters?: string[] }) {
-  const re = new RegExp(`(?<![A-Za-z])([${letters.join("")}])(?![A-Za-z])`, "g");
-  const parts = text.replace(/(\d|\s)-(\s|\d|[a-z(])/g, "$1−$2").split(re);
+  const re = new RegExp(`(?<![A-Za-z'’])([${letters.join("")}])(?![A-Za-z])`, "g");
+  const parts = text.replace(/(^|\d|\s)-(\s|\d|[a-z(])/g, "$1−$2").split(re);
   return (
     <>
       {parts.map((p, i) =>
@@ -105,7 +105,7 @@ export function Face({ who, size = 6 }: { who: Speaker; size?: number }) {
 /** What Nani says about the player's last try. */
 export interface Say {
   /** "slip": not a maths mistake (a stray symbol, an empty box), so no alarm, but it must still be noticed. */
-  tone: "good" | "bad" | "slip";
+  tone: "good" | "bad" | "slip" | "tell";
   text: string;
   /** Counts every reply, so the same reply twice still shows up as new. */
   n: number;
@@ -113,9 +113,9 @@ export interface Say {
 
 export function Feedback({ say }: { say: Say | null }) {
   if (!say) return <div className="min-h-[3.4cqw]" />;
-  const color = say.tone === "good" ? "var(--go)" : say.tone === "bad" ? "#ff8a80" : "#f1c76a";
+  const color = say.tone === "good" ? "var(--go)" : say.tone === "bad" ? "#ff8a80" : say.tone === "tell" ? "var(--chalk)" : "#f1c76a";
   return (
-    <div key={say.n} role="status" aria-live="polite" className={`flex min-h-[3.4cqw] items-center gap-[1cqw] ${say.tone === "good" ? "" : "shake"}`}>
+    <div key={say.n} role="status" aria-live="polite" className={`flex min-h-[3.4cqw] items-center gap-[1cqw] ${say.tone === "bad" || say.tone === "slip" ? "shake" : ""}`}>
       <Face who="nani" size={3.2} />
       <p className="leading-snug" style={{ color }}>
         {say.tone === "slip" && <span className="font-semibold">Check what you typed. </span>}
@@ -288,6 +288,15 @@ export function useJudge() {
     verdict(v: { say: string; slip?: boolean }) {
       if (v.slip) this.note(v.say);
       else this.miss(v.say);
+    },
+    /** Neither right nor wrong: something to notice. */
+    tell(text: string) {
+      setSay({ tone: "tell", text });
+      sfx.select();
+    },
+    /** Forget the last reply, for example when the player turns to another door. */
+    clear() {
+      if (!solved) setSayState(null);
     },
     good(text: string) {
       setSay({ tone: "good", text });

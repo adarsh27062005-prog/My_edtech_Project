@@ -16,6 +16,7 @@ export default function DeductionBoard() {
   const board = CASE.board!;
   const evidence = useGame((s) => s.evidence);
   const many = evidence.length > 10;
+  const crowd = evidence.length > 18;
   const close = useGame((s) => s.closeModal);
   const wrong = useGame((s) => s.wrong);
   const solveBoard = useGame((s) => s.solveBoard);
@@ -141,7 +142,7 @@ export default function DeductionBoard() {
           return (
             <div
               key={c.id}
-              className={`relative flex flex-col items-center ${shaking === c.id ? "shake" : ""}`}
+              className={`relative flex flex-col items-center rounded-[0.6cqw] transition-colors ${held && !done ? "cursor-copy hover:bg-white/10" : ""} ${shaking === c.id ? "shake" : ""}`}
               onClick={(e) => pinTo(c.id, byKey(e))}
             >
               {/* While a card is in hand, each statement is a place to pin it: click, Enter, or 1 to 3. */}
@@ -171,6 +172,8 @@ export default function DeductionBoard() {
                     <button
                       key={id}
                       onClick={(ev) => {
+                        // With a card in hand, the whole column is a place to pin it.
+                        if (held) return;
                         ev.stopPropagation();
                         unpin(c.id, id);
                       }}
@@ -189,14 +192,11 @@ export default function DeductionBoard() {
               </div>
 
               {!done && (
-                <Button
-                  tone="paper"
-                  className="mt-[2.4cqh] !text-[1.02cqw]"
-                  disabled={pins[c.id].length === 0}
-                  onClick={() => checkClaim(c.id)}
-                >
-                  Does this prove it?
-                </Button>
+                <span onClick={(e) => e.stopPropagation()}>
+                  <Button tone="paper" className="mt-[2.4cqh] !text-[1.02cqw]" disabled={pins[c.id].length === 0} onClick={() => checkClaim(c.id)}>
+                    Does this prove it?
+                  </Button>
+                </span>
               )}
             </div>
           );
@@ -234,7 +234,7 @@ export default function DeductionBoard() {
                     if (byKey(ev) && !up) focusSoon("[data-claim]");
                   }}
                   aria-pressed={up}
-                  className={`paper lamp-focus ${many ? "w-[9.6cqw]" : "w-[8.2cqw]"} rounded-[2px] p-[0.35cqw] text-left shadow-[0_0.4cqw_0.9cqw_rgba(0,0,0,0.5)] transition-transform duration-200 ${
+                  className={`paper lamp-focus ${crowd ? "w-[8.6cqw]" : many ? "w-[9.6cqw]" : "w-[8.2cqw]"} rounded-[2px] p-[0.35cqw] text-left shadow-[0_0.4cqw_0.9cqw_rgba(0,0,0,0.5)] transition-transform duration-200 ${
                     up ? "-translate-y-[1.6cqw] rotate-[-2deg] ring-2 ring-lamp" : "hover:-translate-y-[0.5cqw]"
                   }`}
                 >

@@ -21,6 +21,9 @@ export default function RevisionSheet({ chapter }: { chapter: "footprints" | "he
           <Link href={`/${chapter}/review`} className="py-2 underline decoration-dotted underline-offset-4">
             Test yourself
           </Link>
+          <Link href={`/${chapter}/exam`} className="py-2 underline decoration-dotted underline-offset-4">
+            Exam practice
+          </Link>
           <PrintButton />
         </nav>
         {chapter === "footprints" ? <Footprints /> : chapter === "heist" ? <Heist /> : <Mela />}

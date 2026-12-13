@@ -5,6 +5,7 @@
  * scripts/check-heist-math.ts and scripts/check-heist-job.ts.
  */
 import type { Job } from "../types";
+import { agesLesson, clueLesson, digitsLesson, eliminateLesson, meetLesson, pointsLesson, ratioLesson, substituteLesson, vanishLesson } from "./lessons01";
 
 const XY: [string, string] = ["x", "y"];
 
@@ -70,6 +71,7 @@ export const job01: Job = {
           letters: XY,
           things: { house: "guards in the house", garden: "guards in the garden" },
         },
+        clueLesson,
         {
           kind: "write",
           id: "gate-total",
@@ -121,6 +123,7 @@ export const job01: Job = {
             { who: "nani", text: "To draw a beam you need two points that fit its equation. Find two, and the line draws itself." },
           ],
         },
+        pointsLesson,
         {
           kind: "plot",
           id: "gate-plot-1",
@@ -210,6 +213,7 @@ export const job01: Job = {
             { who: "nani", text: "So for each door, Brain: where can Bunty cut? At one point, nowhere, or anywhere along the beam?" },
           ],
         },
+        meetLesson,
         {
           kind: "hall",
           id: "hall-doors",
@@ -278,6 +282,7 @@ export const job01: Job = {
             { who: "nani", text: "a₁ over a₂, b₁ over b₂, c₁ over c₂. The ratios tell you what the lines would do." },
           ],
         },
+        ratioLesson,
         {
           kind: "ratio",
           id: "fuse-ratios",
@@ -289,6 +294,7 @@ export const job01: Job = {
             { id: "3", label: "Fuse pair 3", equations: ["5x + 10y = 12", "x + 2y = 3"] },
             { id: "4", label: "Fuse pair 4", equations: ["6x + 4y = 3", "9x + 6y = 2"] },
           ],
+          remember: ["a₁/a₂ ≠ b₁/b₂: they cross", "a₁/a₂ = b₁/b₂ = c₁/c₂: the same line", "a₁/a₂ = b₁/b₂ ≠ c₁/c₂: parallel"],
           pullPrompt: "Pull every live fuse: every pair with at least one common solution.",
           hints: [
             "Move everything to one side first: 4x + 3y = 7 becomes 4x + 3y − 7 = 0, so c is −7.",
@@ -370,12 +376,14 @@ export const job01: Job = {
             { who: "nani", text: "Old men love their ages as codes. Let s be Seth's age today, and g his grandson's." },
           ],
         },
+        agesLesson,
         {
           kind: "write",
           id: "study-past",
           clue: "“Four years ago, I was sixteen times as old as my grandson.”",
           prompt: "Write the first sentence as an equation in s and g.",
           letters: ["s", "g"],
+          means: { s: "Seth's age today", g: "his grandson's age today" },
           answers: ["s - 4 = 16(g - 4)"],
           mistakes: [
             { eq: "s = 16g", say: "That compares their ages today (it's the same as s = 16g). Four years ago the grandson was g − 4, and all of that is multiplied by sixteen: 16(g − 4)." },
@@ -397,6 +405,7 @@ export const job01: Job = {
           clue: "“Four years from now, I will be six times as old as he will be.”",
           prompt: "And the second sentence.",
           letters: ["s", "g"],
+          means: { s: "Seth's age today", g: "his grandson's age today" },
           answers: ["s + 4 = 6(g + 4)"],
           mistakes: [
             { eq: "s + 4 = 6g + 4", say: "In four years the grandson is g + 4, and all of that is multiplied by six: 6(g + 4)." },
@@ -416,6 +425,7 @@ export const job01: Job = {
             { who: "nani", text: "Now open it the substitution way. Get one letter on its own, put it into the other equation, and you're left with one unknown." },
           ],
         },
+        substituteLesson,
         {
           kind: "solve",
           id: "study-safe",
@@ -450,6 +460,7 @@ export const job01: Job = {
           text: "“3 gold coins and 2 silver coins weigh 40 g. 6 gold coins and 4 silver coins weigh 80 g. Set the dials to one gold coin and one silver coin.”",
           from: "bunty",
         },
+        vanishLesson,
         {
           kind: "solve",
           id: "study-drawer",
@@ -514,6 +525,7 @@ export const job01: Job = {
           clue: "“Monday: 3 big crates and 4 small crates, 190 kg in all.”",
           prompt: "Monday's delivery as an equation.",
           letters: XY,
+          means: { x: "weight of one big crate (kg)", y: "weight of one small crate (kg)" },
           answers: ["3x + 4y = 190"],
           mistakes: [{ eq: "4x + 3y = 190", say: "That's 4 big and 3 small. Monday was 3 big and 4 small." }],
           otherwise: "Three big crates weigh 3x. Four small ones weigh 4y. Together they make 190.",
@@ -530,6 +542,7 @@ export const job01: Job = {
           clue: "“Thursday: 5 big crates and 2 small crates, 200 kg in all.”",
           prompt: "And Thursday's.",
           letters: XY,
+          means: { x: "weight of one big crate (kg)", y: "weight of one small crate (kg)" },
           answers: ["5x + 2y = 200"],
           mistakes: [{ eq: "2x + 5y = 200", say: "That's 2 big and 5 small. Thursday was 5 big and 2 small." }],
           otherwise: "Five big crates and two small crates together weigh 200.",
@@ -545,6 +558,7 @@ export const job01: Job = {
             { who: "nani", text: "This door is built for elimination. Multiply so one letter has the same number in both, then add or subtract to knock it out." },
           ],
         },
+        eliminateLesson,
         {
           kind: "solve",
           id: "vault-door",
@@ -627,12 +641,14 @@ export const job01: Job = {
           kind: "say",
           lines: [{ who: "nani", text: "Let x be the tens digit and y the units digit. Then the number itself is 10x + y." }],
         },
+        digitsLesson,
         {
           kind: "write",
           id: "box-sum",
           clue: "“The two digits add up to 9.”",
           prompt: "Write the first clue.",
           letters: XY,
+          means: { x: "the tens digit", y: "the units digit" },
           answers: ["x + y = 9"],
           mistakes: [{ eq: "10x + y = 9", say: "That's the whole number. The clue is about the two digits." }],
           otherwise: "The tens digit plus the units digit is nine.",
@@ -649,6 +665,7 @@ export const job01: Job = {
           clue: "“They differ by 3.”",
           prompt: "Write the second clue. Careful: which digit is bigger?",
           letters: XY,
+          means: { x: "the tens digit", y: "the units digit" },
           answers: ["x - y = 3", "y - x = 3"],
           needAll: true,
           more: "Right. But the clue doesn't say which digit is bigger. Write the other possibility too.",
@@ -700,18 +717,47 @@ export const job01: Job = {
           ],
         },
         {
+          kind: "say",
+          lines: [
+            { who: "bunty", text: "So it's 63 or 36. Wait, there's one more scratch, right at the edge." },
+            { who: "nani", text: "Write it as an equation first. The number, and the same number turned round." },
+          ],
+        },
+        {
+          kind: "write",
+          id: "box-reverse",
+          clue: "“Reverse me and I grow by 27.”",
+          prompt: "Write the last clue. Use the whole number, not just its digits.",
+          letters: XY,
+          means: { x: "the tens digit", y: "the units digit" },
+          answers: ["10y + x = 10x + y + 27"],
+          mistakes: [
+            { eq: "10x + y = 10y + x + 27", say: "That says the number is 27 more than its reverse, so it would shrink. It grows when you reverse it." },
+            { eq: "x + y = 27", say: "That adds the two digits. The clue compares two whole numbers: 10x + y and its reverse, 10y + x." },
+            { eq: "y - x = 27", say: "That compares the digits. The clue compares whole numbers: the reversed one is 10y + x." },
+          ],
+          otherwise: "The number is 10x + y. Turned round it is 10y + x. Which one is 27 more than the other?",
+          hints: ["Number: 10x + y. Reversed: 10y + x. The reversed one is bigger by 27.", "10y + x = 10x + y + 27."],
+          show: [
+            "The number is 10x + y. Swap the digits and it becomes 10y + x.",
+            "“I grow by 27”: the reversed number is the old number plus 27.",
+            "So: `10y + x = 10x + y + 27`.",
+            "Tidied up that's 9y − 9x = 27, so `y - x = 3`: the units digit is the bigger one.",
+          ],
+        },
+        {
           kind: "choice",
           id: "box-pick",
-          prompt: "So the lock is 63 or 36. Bunty finds one more scratch: “Reverse me and I grow.” Which is it?",
+          prompt: "That tidies up to 9y − 9x = 27, so y − x = 3. Is the lock 63 or 36?",
           options: [
-            { text: "63", reply: "Reverse 63 and you get 36. It shrinks." },
-            { text: "36", correct: true, reply: "Reverse 36 and you get 63. It grows." },
+            { text: "63", reply: "In 63 the tens digit is the bigger one, so x − y = 3. Reverse it and you get 36: it shrinks." },
+            { text: "36", correct: true, reply: "Reverse 36 and you get 63, and 63 − 36 = 27. It grows by 27." },
           ],
-          hints: ["Reverse each number and compare.", "36 reversed is 63, which is bigger."],
+          hints: ["y − x = 3 means the units digit is bigger.", "36 reversed is 63, and 63 − 36 = 27."],
           show: [
             "“Reverse me” means swap the two digits.",
             "63 reversed is 36, which is smaller. 36 reversed is 63, which is bigger.",
-            "The lock is the number that grows when you reverse it.",
+            "The lock is the one that grows by 27: `63 - 36 = 27`.",
           ],
         },
         {
@@ -745,6 +791,7 @@ export const job01: Job = {
             { who: "bunty", text: "We did it, Nani. We actually did it!" },
             { who: "nani", text: "Not yet. Nothing is done until the deed is on the headmistress's desk." },
             { who: "bunty", text: "My cousin's taxi. He charges a fixed amount, plus so much for every kilometre." },
+            { who: "nani", text: "The fixed part is paid once. The rate is paid for every kilometre. At ₹20 fixed and ₹5 a kilometre, 3 km would cost 20 plus 15." },
           ],
         },
         {
@@ -765,6 +812,7 @@ export const job01: Job = {
           clue: "“6 km cost ₹64.”",
           prompt: "Write last week's fare as an equation.",
           letters: ["f", "k"],
+          means: { f: "fixed charge (₹)", k: "charge for one km (₹)" },
           answers: ["f + 6k = 64"],
           mistakes: [{ eq: "6f + k = 64", say: "The fixed charge is paid once. It's the per-kilometre charge that's paid six times." }],
           otherwise: "You pay the fixed charge once, plus the rate for each of the 6 kilometres.",
@@ -781,6 +829,7 @@ export const job01: Job = {
           clue: "“11 km cost ₹104.”",
           prompt: "And yesterday's.",
           letters: ["f", "k"],
+          means: { f: "fixed charge (₹)", k: "charge for one km (₹)" },
           answers: ["f + 11k = 104"],
           otherwise: "The fixed charge once, plus 11 times the rate.",
           hints: ["Fixed charge, plus 11 times the rate.", "f + 11k = 104."],

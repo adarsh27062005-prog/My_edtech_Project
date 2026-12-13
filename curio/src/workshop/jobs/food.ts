@@ -1,5 +1,6 @@
 /** Stall 5. NCERT 11.6.2: resistors in parallel, and the two kinds mixed. Facts E13, E14, E12. */
 import type { Board } from "../circuit";
+import { drawn } from "../drawing";
 import type { Stall } from "../types";
 import { ammeter, battery, coil, key, lamp, strip, wire } from "./parts";
 
@@ -297,16 +298,37 @@ export const food: Stall = {
       prompt: "Babu still says his single line was better. Which answer proves him wrong?",
       remember: "in parallel, every branch gets the full volts, and one can stop without the others.",
       options: [
-        { text: "Parallel uses less current from the battery", reply: "The other way round. Parallel takes more from the battery: 6 A here. Every extra branch adds its own current." },
+        { text: "Parallel uses less current from the battery, so it lasts longer", reply: "The other way round. Parallel takes more from the battery: 6 A here. Every extra branch adds its own current." },
+        { text: "Parallel makes the total resistance bigger, so it's safer", reply: "The total gets smaller, not bigger: 2 Ω for the whole lane, less than any one lamp. Think about what each stall gets." },
         {
-          text: "In parallel each stall gets the full 12 V and the current it needs, and one can switch off without the rest",
+          text: "Each stall gets the full 12 V, and can switch off alone",
           right: true,
           reply: "That's the whole case. It's also why the lamps and fans in a house are joined in parallel.",
         },
-        { text: "Parallel makes the total resistance bigger, so it's safer", reply: "The total gets smaller, not bigger: 2 Ω for the whole lane, less than any one lamp. Think about what each stall gets." },
       ],
       hints: ["What did every branch have in common, and what happened when the chaat lamp went home?", "Full volts for each, and each one on its own switch."],
       show: ["In parallel, each stall is joined straight to the battery, so it gets all 12 V.", "Each takes the current it needs: 3 A, 2 A or 1 A.", "Switch one off, and the other roads are still whole."],
+    },
+    {
+      kind: "draw",
+      id: "draw-lane",
+      prompt: "Draw it for Babu: two bulbs in parallel, with a cell, a key, and one ammeter for the whole current.",
+      remember: "in parallel, both bulbs are joined to the same two points.",
+      size: { cols: 4, rows: 3 },
+      tools: ["wire", "cell", "key", "bulb", "ammeter"],
+      spec: { parts: { cell: 1, key: 1, bulb: 2, ammeter: 1 }, joined: "parallel" },
+      hints: [
+        "Draw one loop first, with the cell, the key, the ammeter and one bulb.",
+        "Now the second bulb. Put it above the first one, with a wire down each side to the same two points.",
+      ],
+      show: [
+        "Bottom row: the cell, the key and a wire. Middle row: the ammeter, one bulb and a wire. Join the two rows at both sides.",
+        "Top row: the second bulb, straight above the first.",
+        "One wire down on each side, so both bulbs are joined to the same two points.",
+        "The ammeter stays outside the branches, so it counts all of the current.",
+      ],
+      done: "Two bulbs, two branches, and the ammeter on the main road where it counts them both. Pin that up, Babu.",
+      answer: drawn({ "h:0:2": "cell", "h:1:2": "key", "h:2:2": "wire", "v:0:1": "wire", "v:3:1": "wire", "h:0:1": "ammeter", "h:1:1": "bulb", "h:2:1": "wire", "v:1:0": "wire", "h:1:0": "bulb", "v:2:0": "wire" }),
     },
     {
       kind: "say",

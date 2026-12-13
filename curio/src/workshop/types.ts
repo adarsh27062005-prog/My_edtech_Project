@@ -4,6 +4,7 @@
  * that does the job passes.
  */
 import type { Board, Gap, Part, Size } from "./circuit";
+import type { DrawSpec, Drawn } from "./drawing";
 
 export type Speaker = "bua" | "pinky" | "babu" | "chachi" | "halwai" | "narration";
 
@@ -152,6 +153,20 @@ export interface ChoiceBeat extends Help {
   options: Option[];
 }
 
+/** Draw the circuit diagram on paper, in symbols. Any correct layout passes. */
+export interface DrawBeat extends Help {
+  kind: "draw";
+  id: string;
+  prompt: string;
+  remember?: string;
+  size: Size;
+  tools: Drawn[];
+  spec: DrawSpec;
+  done: string;
+  /** One right drawing, for the checker. */
+  answer: Board;
+}
+
 /** Choose a wire: each dial multiplies its resistance. The bench shows what it does. */
 export interface WireBeat extends Help {
   kind: "wire";
@@ -243,7 +258,7 @@ export interface ShowdownBeat {
   }[];
 }
 
-export type Beat = SayBeat | ProofBeat | SwitchBeat | ShowdownBeat | LessonBeat | BuildBeat | OhmBeat | NumberBeat | ChoiceBeat | WireBeat | MatchBeat | ProbeBeat;
+export type Beat = SayBeat | ProofBeat | SwitchBeat | ShowdownBeat | LessonBeat | BuildBeat | OhmBeat | NumberBeat | ChoiceBeat | DrawBeat | WireBeat | MatchBeat | ProbeBeat;
 
 export interface Stall {
   id: string;

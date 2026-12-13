@@ -104,7 +104,7 @@ export const useWorkshop = create<State>()(
     }),
     {
       name: `curio-workshop-${JOB.id}`,
-      version: 4,
+      version: 5,
       // New beats have been added inside the stalls. A finished stall stays lit; start the next one from its beginning.
       migrate: (old, from) => {
         const s = old as Partial<Saved>;

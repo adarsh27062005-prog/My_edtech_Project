@@ -13,6 +13,7 @@ import { ALARM_MAX, JOB, rank, useHeist } from "@/heist/store";
 import { markFinished } from "@/review/schedule";
 import type { Beat, IntelBeat, SayBeat } from "@/heist/types";
 import { AnswerBench, BlurBench, ChoiceBench, CrossBench, HallBench, PlotBench, RatioBench, VarsBench, WriteBench } from "./benches";
+import Lesson from "./Lesson";
 import { SolveBench } from "./SolveBench";
 import { Btn, Face, PAINTED_BG } from "./ui";
 import { BookButton } from "@/components/game/BookIcon";
@@ -21,14 +22,16 @@ import { MenuKeys } from "@/components/chapter/MenuKeys";
 import StoryLog, { EarlierLines, LogButton } from "@/components/chapter/StoryLog";
 import { logLine } from "@/components/chapter/logStore";
 
+/** Paintings whose unpainted paper shows at the rim: drawn a little larger, so the frame crops it. */
+const PAPER_EDGE = new Set(["heist-vault", "heist-getaway"]);
 const OUTDOOR = new Set(["heist-hideout", "heist-gate", "heist-getaway"]);
 
 function Backdrop({ place, dim = 0.55 }: { place: string; dim?: number }) {
   return (
-    <div className="absolute inset-0">
+    <div className="absolute inset-0 overflow-hidden">
       {PAINTED_BG.has(place) ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={`/game/bg/${place}.webp`} alt="" className="h-full w-full object-cover" />
+        <img src={`/game/bg/${place}.webp`} alt="" className={`h-full w-full object-cover ${PAPER_EDGE.has(place) ? "scale-[1.09]" : ""}`} />
       ) : (
         <div className="blueprint h-full w-full" />
       )}
@@ -55,7 +58,7 @@ function AlarmMeter() {
 function TopBar() {
   const room = JOB.rooms[useHeist((s) => s.room)];
   return (
-    <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between bg-gradient-to-b from-[rgba(6,14,24,0.8)] to-transparent px-[2cqw] pt-[1.4cqh] pb-[3cqh]">
+    <header className="absolute inset-x-0 top-0 z-10 flex items-start justify-between bg-gradient-to-b from-[rgba(6,14,24,0.8)] to-transparent px-[2cqw] pt-[1.4cqh] pb-[3cqh]">
       <div className="flex items-baseline gap-[1.2cqw]">
         <h1 className="font-rozha text-[1.9em] leading-none text-[var(--chalk)] drop-shadow">{room.name}</h1>
         <span className="text-[0.85em] text-[var(--chalk-dim)]">NCERT {room.teaches}</span>
@@ -74,16 +77,37 @@ function TopBar() {
   );
 }
 
+let tipPlayed = false;
+/** True for a few seconds, the first time `when` is. The tip should introduce the notebook, not follow the player around. */
+function useOnce(when: boolean) {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    if (!when || tipPlayed) return;
+    const show = setTimeout(() => {
+      tipPlayed = true;
+      setUp(true);
+    }, 0);
+    return () => clearTimeout(show);
+  }, [when]);
+  useEffect(() => {
+    if (!up) return;
+    const hide = setTimeout(() => setUp(false), 9000);
+    return () => clearTimeout(hide);
+  }, [up]);
+  return up && when;
+}
+
 /** The notebook icon: the Brain's notes, which fill as the job teaches. */
 function NotebookButton({ tip = "below" }: { tip?: "below" | "above" }) {
   const setNotebook = useHeist((s) => s.setNotebook);
   const neverOpened = useHeist((s) => s.notesSeen.length === 0);
   const { fresh } = useNotes();
+  const tipUp = useOnce(neverOpened && fresh.length > 0);
   return (
     <span className="relative">
       <BookButton glyph="notebook" name="Notebook" unit={["note", "notes"]} fresh={fresh.length} onOpen={() => setNotebook(true)} />
       {/* Until it is first opened, say what the notebook is. */}
-      {neverOpened && fresh.length > 0 && (
+      {tipUp && (
         <span
           className={`rise pointer-events-none absolute right-0 w-[19cqw] rounded-[0.5cqw] bg-[var(--brass)] px-[1cqw] py-[0.6cqw] text-left text-[0.95cqw] leading-snug text-[var(--bp-deep)] shadow-[0_0.6cqw_1.6cqw_rgba(0,0,0,0.45)] ${tip === "below" ? "top-full mt-[0.9cqw]" : "bottom-full mb-[0.9cqw]"}`}
         >
@@ -186,6 +210,8 @@ function BeatView({ beat, onDone }: { beat: Beat; onDone: () => void }) {
       return <Dialogue beat={beat} onDone={onDone} />;
     case "intel":
       return <Intel beat={beat} onDone={onDone} />;
+    case "lesson":
+      return <Lesson beat={beat} onDone={onDone} />;
     case "vars":
       return <VarsBench beat={beat} onDone={onDone} />;
     case "write":
@@ -212,15 +238,17 @@ function BeatView({ beat, onDone }: { beat: Beat; onDone: () => void }) {
 function SweepFlash() {
   const tick = useHeist((s) => s.sweepTick);
   const [shown, setShown] = useState(0);
+  // Each room mounts this afresh: a sweep from an earlier room must not play again.
+  const [seen] = useState(tick);
   useEffect(() => {
-    if (!tick) return;
+    if (tick === seen) return;
     const show = setTimeout(() => setShown(tick), 0);
     const hide = setTimeout(() => setShown(0), 2600);
     return () => {
       clearTimeout(show);
       clearTimeout(hide);
     };
-  }, [tick]);
+  }, [tick, seen]);
   if (!shown) return null;
   return (
     <div className="pointer-events-none absolute inset-0 z-20">
@@ -425,8 +453,13 @@ function Debrief() {
           <dt className="text-[var(--chalk-dim)]">Guard sweeps</dt>
           <dd className="math">{r.sweeps}</dd>
         </dl>
-        <div className="mt-auto flex items-center gap-[1.2cqw]">
-          <Btn onClick={restart}>Play again</Btn>
+        <div className="mt-auto flex flex-wrap items-center gap-x-[1.2cqw] gap-y-[0.8cqw]">
+          <Link href="/heist/exam" className="heist-focus brass-btn rounded-[0.5cqw] px-[1.5cqw] py-[0.6cqw] font-semibold">
+            Exam practice
+          </Link>
+          <Btn tone="ghost" onClick={restart}>
+            Play again
+          </Btn>
           <NotebookButton tip="above" />
           {/* Not "Play again": tapping Enter past the last line must not restart the job. */}
           <Link
@@ -443,9 +476,11 @@ function Debrief() {
         <h2 className="font-rozha text-[1.6em]">What you can now do</h2>
         <p className="mt-[0.4cqw] text-[0.95em] text-[var(--chalk-dim)]">
           Nani will check you still have it tomorrow, then on day 3 and day 7: three minutes each, on the chapters page.{" "}
+          Use exam practice to write it the way an exam wants it, and keep the{" "}
           <Link href="/heist/revise" className="heist-focus underline decoration-dotted underline-offset-4 hover:text-[var(--chalk)]">
-            Revision sheet
-          </Link>
+            revision sheet
+          </Link>{" "}
+          for the night before.
         </p>
         <ul className="mt-[1cqw] flex flex-col gap-[0.8cqw]">
           {JOB.learned.map((l) => (

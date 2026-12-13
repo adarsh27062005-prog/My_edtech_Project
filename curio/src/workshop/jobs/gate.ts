@@ -236,12 +236,12 @@ export const gate: Stall = {
       prompt: "Babu has another idea: put Halwai's big stove and the small gate lamps in series on one line, and save wire. Why is that a bad plan?",
       remember: "in series, every part gets the same current, and one break stops everything.",
       options: [
-        { text: "The stove would use up the current before it reached the lamps", reply: "Pinky's old idea! In series the current is the same everywhere. Nothing is used up on the way." },
         {
-          text: "A stove and a small lamp need very different currents, and in series they must share the same one",
+          text: "The stove and the lamps need very different currents",
           right: true,
           reply: "Right. Enough for the stove would burn the lamps, and enough for the lamps would leave the stove cold. And if one failed, both would stop.",
         },
+        { text: "The stove would use up the current before it reached the lamps", reply: "Pinky's old idea! In series the current is the same everywhere. Nothing is used up on the way." },
         { text: "The volts would add up to more than the battery gives", reply: "They can't. The shares always add up to exactly what the battery gives. Think about the current each one needs." },
       ],
       hints: ["What is the same for every part in a series line?", "The current is the same for all of them. Does a big stove need the same current as a small lamp?"],

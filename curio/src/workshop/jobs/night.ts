@@ -39,7 +39,7 @@ export const NIGHT: Record<string, Night> = {
         say: "Three readings, and they all say 5 ohms. Keep that one too. A wire doesn't change its mind.",
       },
     ],
-    light: { after: "meter-diagram", prompt: "The lamp has its half ampere. Light the stage.", sound: "stage" },
+    light: { after: "draw-meter", prompt: "The lamp has its half ampere. Light the stage.", sound: "stage" },
   },
   bangles: {
     time: [60, 76],
@@ -78,7 +78,7 @@ export const NIGHT: Record<string, Night> = {
         say: "More roads, more current, less resistance. Write it down now, before it starts to sound strange again.",
       },
     ],
-    light: { after: "why-parallel", prompt: "Every stall has its own road now. Open the lane.", sound: "crowd" },
+    light: { after: "draw-lane", prompt: "Every stall has its own road now. Open the lane.", sound: "crowd" },
   },
   jalebi: {
     time: [140, 185],

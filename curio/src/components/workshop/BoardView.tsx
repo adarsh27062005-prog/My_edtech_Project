@@ -362,7 +362,7 @@ export default function BoardView({
           const [x, y] = centre(g);
           const text = tagOf(p);
           return text ? (
-            <text key={g} x={isDown(g) ? x + 43 : x} y={isDown(g) ? y + 6 : y + (p.kind === "bulb" ? 50 : 36)} textAnchor="middle" fontSize="18" fontWeight="600" fill="#ffe9bd" stroke="#3a1d0c" strokeWidth="4" paintOrder="stroke">
+            <text key={g} x={isDown(g) ? x + (p.kind !== "bulb" ? 43 : x > W - PAD_X - 1 ? -64 : 64) : x} y={isDown(g) ? y + 6 : y + (p.kind === "bulb" ? 50 : 36)} textAnchor="middle" fontSize="18" fontWeight="600" fill="#ffe9bd" stroke="#3a1d0c" strokeWidth="4" paintOrder="stroke">
               {text}
             </text>
           ) : null;
@@ -469,7 +469,7 @@ export function SymbolIcon({ p, className = "" }: { p: Part | "joint" | "cross";
   );
 }
 
-function Symbol({ p, L, turn = 0 }: { p: Part; L: number; turn?: number }) {
+export function Symbol({ p, L, turn = 0 }: { p: Part; L: number; turn?: number }) {
   const m = L / 2;
   const gap = (d: number) => (
     <>

@@ -19,7 +19,7 @@ import { tinkerBench } from "@/workshop/jobs/tinker";
 import { JOB, useWorkshop } from "@/workshop/store";
 import type { Beat, SayBeat, Speaker } from "@/workshop/types";
 import { BuildBench, ChoiceBench, NumberBench, OhmBench } from "./benches";
-import { MatchBench, ProbeBench, WireBench } from "./benches2";
+import { DrawBench, MatchBench, ProbeBench, WireBench } from "./benches2";
 import Fair from "./Fair";
 import { Clock, ProofCard, Showdown, SwitchOn } from "./Night";
 import Lesson from "./Lesson";
@@ -149,6 +149,8 @@ function BeatView({ beat, onPull, onDone }: { beat: Beat; onPull: () => void; on
       return <NumberBench beat={beat} onDone={onDone} />;
     case "choice":
       return <ChoiceBench beat={beat} onDone={onDone} />;
+    case "draw":
+      return <DrawBench beat={beat} onDone={onDone} />;
     case "wire":
       return <WireBench beat={beat} onDone={onDone} />;
     case "match":
@@ -301,7 +303,12 @@ function End() {
             <b>At home:</b> cells and small batteries are safe to learn with. The wires in the wall carry 220 V. Those are only for a trained electrician.
           </p>
           <div className="mt-[1.8cqw] flex flex-wrap items-center gap-x-[1.4cqw] gap-y-[0.8cqw]">
-            <Btn onClick={restart}>Play again</Btn>
+            <Link href="/mela/exam" className="mela-focus mela-btn rounded-[0.5cqw] px-[1.3cqw] py-[0.55cqw] font-semibold leading-tight">
+              Exam practice
+            </Link>
+            <Btn tone="ghost" onClick={restart}>
+              Play again
+            </Btn>
             <Btn tone="ghost" onClick={() => tinker(true)}>
               Bua&rsquo;s own bench
             </Btn>
@@ -316,9 +323,11 @@ function End() {
           <h2 className="font-rozha text-[1.5em]">What you can now do</h2>
           <p className="mt-[0.2cqw] leading-snug text-[var(--cream-dim)]">
             Bua will ask you again tomorrow, then on day 3 and day 7: three minutes each, on the chapters page.{" "}
+            Use exam practice to write it the way an exam wants it, and keep the{" "}
             <Link href="/mela/revise" className="mela-focus text-[#dccdbb] underline decoration-dotted underline-offset-4 hover:text-[var(--cream)]">
-              Revision sheet
-            </Link>
+              revision sheet
+            </Link>{" "}
+            for the night before.
           </p>
           <ul className="mt-[0.7cqw] flex flex-col gap-[0.4cqw] text-[0.9em]">
             {JOB.learned.map((l) => (

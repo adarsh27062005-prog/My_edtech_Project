@@ -53,9 +53,9 @@ export const jalebi: Stall = {
       prompt: "So answer Pinky. Why does the coil glow, while the cord stays cool?",
       remember: "H = I²Rt. Coil and cord are in one path.",
       options: [
-        { text: "More current flows in the coil than in the cord", reply: "They're in series, one path. The ammeter said 2 A for both. So what else in I²Rt can be different?" },
-        { text: "The coil has a much bigger resistance, so the same current makes much more heat in it", right: true, reply: "That's it. Same I, same t, very different R. The cord is copper, with almost no resistance, so almost no heat." },
-        { text: "The cord is covered, so you can't see it glowing", reply: "The cover is there to keep the charge in. It isn't hiding a glow: the cord really does stay cool. So what is different about the coil?" },
+        { text: "More current flows in the coil than in the cord beside it", reply: "They're in series, one path. The ammeter said 2 A for both. So what else in I²Rt can be different?" },
+        { text: "The coil has a much bigger resistance than the cord", right: true, reply: "That's it. Same I, same t, very different R. The cord is copper, with almost no resistance, so almost no heat." },
+        { text: "The cord is covered, so you can't see that it glows too", reply: "The cover is there to keep the charge in. It isn't hiding a glow: the cord really does stay cool. So what is different about the coil?" },
       ],
       hints: ["H = I²Rt. Which of I, R and t are the same for both?", "The current is the same, and so is the time. Only R is left, and the coil has far more of it."],
       show: ["Coil and cord are in series, so the same current goes through both.", "They're on for the same time.", "So the heat depends only on R. The coil's R is large and the cord's is tiny."],
@@ -66,8 +66,8 @@ export const jalebi: Stall = {
       prompt: "Halwai asks: “What if I push twice the current through the same coil?” How much heat would it make each second?",
       remember: "H = I²Rt. The current counts twice.",
       options: [
-        { text: "Twice as much", reply: "It would, if I were in the rule only once. But it's I × I. Double both of them." },
         { text: "Four times as much", right: true, reply: "Yes. 2 × 2 is 4. That's why too much current is so dangerous: the heat runs away faster than the current does." },
+        { text: "Twice as much", reply: "It would, if I were in the rule only once. But it's I × I. Double both of them." },
         { text: "The same, because it's the same coil", reply: "The coil hasn't changed, but the current has. And H = I²Rt has the current in it twice." },
       ],
       hints: ["Try it with small numbers: 1 A and then 2 A, through 1 Ω.", "1 × 1 is 1. 2 × 2 is 4."],
@@ -209,8 +209,8 @@ export const jalebi: Stall = {
       prompt: "Why are bulbs filled with nitrogen and argon, and not with ordinary air?",
       remember: "a white-hot filament would burn away in air.",
       options: [
-        { text: "They don't react with the hot filament, so it lasts longer", right: true, reply: "Right. They're inactive gases. The filament can be white hot for months and not burn away." },
         { text: "They glow when current passes, and that makes the light", reply: "In a filament lamp the light comes from the hot tungsten thread. The gas is only there to protect it." },
+        { text: "They don't react with the hot filament", right: true, reply: "Right. They're inactive gases. The filament can be white hot for months and not burn away." },
         { text: "They carry the current across the bulb", reply: "The current goes through the filament itself. What would ordinary air do to something that hot?" },
       ],
       hints: ["What happens to very hot metal in air?", "It burns. Nitrogen and argon are inactive: they leave the metal alone."],

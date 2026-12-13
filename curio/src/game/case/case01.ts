@@ -409,6 +409,7 @@ export const case01: CaseFile = {
             { who: "mrs-hall", text: "He was a scientist, wasn't he? They're all a bit odd. And he'd paid me in advance, which is more than most do." },
             { who: "mrs-hall", text: "Strange habits and a nasty temper, mind. But money is money." },
           ],
+          effects: [{ give: "paid-in-advance" }],
         },
         {
           id: "money",
@@ -625,6 +626,14 @@ export const case01: CaseFile = {
       page: "p. 28",
       art: { bg: "village", x: 180, y: 90, w: 560, h: 520 },
     },
+    "paid-in-advance": {
+      id: "paid-in-advance",
+      title: "Paid in Advance",
+      summary: "Mrs Hall thought him an eccentric scientist, and he had paid her in advance. So she excused his strange habits and his irritable temper.",
+      facts: ["F24"],
+      page: "p. 28",
+      art: { bg: "inn-bar", x: 560, y: 60, w: 400, h: 250 },
+    },
     "promised-cheque": {
       id: "promised-cheque",
       title: "The Promised Cheque",
@@ -729,6 +738,7 @@ export const case01: CaseFile = {
           witchcraft: "That's what the village believes, not what happened. Spirits don't need housekeeping money.",
           warrant: "The warrant shows Jaffers had to arrest him. It doesn't show what he did.",
           "stranger-in-winter": "It shows he was hiding his face. Hiding isn't stealing.",
+          "paid-in-advance": "That's why Mrs Hall let him stay. It was his first money, before the burglary. What happened when it ran out?",
           "discarded-disguise": "It shows what he looks like underneath, not that he took the money.",
           "haunted-room": "That proves he can be in a room unseen. It doesn't link him to the money.",
           "shirt-that-flew": "That proves he can vanish. It doesn't link him to the money.",
@@ -747,6 +757,7 @@ export const case01: CaseFile = {
           "promised-cheque": "That shows he needed money, not how he went unseen.",
           warrant: "The warrant has nothing to do with being unseen.",
           "stranger-in-winter": "His disguise made him easy to notice, not hard to see.",
+          "paid-in-advance": "That's why Mrs Hall let him stay. It says nothing about going unseen.",
           "discarded-disguise": "Close, but that's about his head. What shows someone was in a room and nobody saw him?",
         },
         solved: "Money taken from a room that looked empty, and a room upstairs where the same thing happened. He was there, unseen.",
@@ -763,6 +774,7 @@ export const case01: CaseFile = {
           "promised-cheque": "The cheque tells us nothing about his clothes.",
           warrant: "The warrant tells us nothing about his clothes.",
           "stranger-in-winter": "That shows he covered himself up, but not that his body is invisible underneath.",
+          "paid-in-advance": "That's about his money and his temper, not his clothes.",
           "empty-study": "Nobody saw any clothes in the study. What showed clothes without a body?",
         },
         solved: "A shirt flying with nobody in it. A coat on the floor of an empty room. A face that's only bandages. To vanish, he has to take his clothes off.",
@@ -817,6 +829,7 @@ export const case01: CaseFile = {
     outro: [
       { who: "mrs-hall", text: "Not spirits. Not witchcraft. Just a wicked man nobody could see. I let him sleep under my roof!" },
       { who: "wren", text: "He steals. He lies. He hits people when he's cornered. And he's clever enough to make himself invisible." },
+      { who: "wren", text: "And he has a name: Griffin. Remember it. Griffin, the scientist." },
       { who: "wren", text: "But a man like that doesn't come from nowhere. He came to Iping by train, from London." },
       { who: "wren", text: "That's where we're going next." },
     ],
@@ -896,6 +909,9 @@ export const case01: CaseFile = {
 /** Evidence the board needs before it opens, with where to find each piece. */
 export const boardNeeds: { evidence: string; hint: string }[] = [
   { evidence: "sudden-cash", hint: "Someone at the inn noticed something odd about the stranger's money. Ask the landlord what he made of him." },
+  { evidence: "paid-in-advance", hint: "Ask Mrs Hall why she put up with the stranger." },
+  { evidence: "promised-cheque", hint: "Ask Mrs Hall whether the stranger ever ran out of money." },
+  { evidence: "witchcraft", hint: "Ask Mrs Hall what the village thinks." },
   { evidence: "empty-study", hint: "The clergyman's house is to the right along the street. Ask the clergyman what happened, then whether they searched the room." },
   { evidence: "shirt-that-flew", hint: "Constable Jaffers' cottage is the half-timbered house on the far left of the street. Ask him about the arrest, all the way to the end." },
   { evidence: "discarded-disguise", hint: "Ask Mrs Hall what happened in the bar." },

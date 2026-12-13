@@ -88,6 +88,8 @@ interface Live {
 interface Actions {
   begin: (fresh: boolean) => void;
   startAct: (n: number) => void;
+  /** This act again from its beginning, keeping what earlier acts found. */
+  replayAct: () => void;
   travel: (to: string, at: Point) => void;
   examine: (locationId: string, hotspotId: string) => void;
   talk: (npc: string) => void;
@@ -309,6 +311,21 @@ export const useGame = create<GameState>()(
             lastHint: null,
           });
           say(CASE.intro);
+        },
+
+        replayAct: () => {
+          const n = get().act;
+          const before = Object.entries(ACTS).filter(([k]) => Number(k) < n).map(([, c]) => JSON.stringify(c.conversations) + JSON.stringify([c.locations, c.board, c.confrontation, c.reenactment, c.choices, c.match]));
+          const known = (id: string) => before.some((t) => t.includes(`"${id}"`));
+          set((s) => ({
+            flags: s.flags.filter(known),
+            evidence: s.evidence.filter((id) => before.some((t) => t.includes(`{"give":"${id}"}`))),
+            heard: s.heard.filter((h) => !(h.split(":")[0] in CASE.conversations)),
+            met: s.met.filter((m) => !(m in CASE.conversations)),
+            examined: s.examined.filter((x) => !(x.split(":")[0] in CASE.locations)),
+            stats: { ...s.actStart },
+          }));
+          get().startAct(n);
         },
 
         travel: (to, at) => set({ location: to, spawn: at, hover: null }),

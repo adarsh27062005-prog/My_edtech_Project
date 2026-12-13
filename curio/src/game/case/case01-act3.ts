@@ -136,7 +136,7 @@ export const case01act3: CaseFile = {
           reply: [{ who: "wren", text: "His discovery wasn't the crime. What did he choose to do with it?" }],
         },
         {
-          text: "He was a brilliant man, but he used his brilliance only for himself, with no sense of right and wrong.",
+          text: "He was brilliant, but he had no sense of right and wrong.",
           correct: true,
           reply: [
             { who: "wren", text: "That's it. The book calls him a brilliant scientist, but rather a lawless person." },
@@ -144,7 +144,7 @@ export const case01act3: CaseFile = {
           ],
         },
         {
-          text: "He was a lonely man, and everyone treated him badly.",
+          text: "He was a lonely man, and he only did wrong because everyone treated him badly.",
           correct: false,
           reply: [{ who: "wren", text: "His landlord did try to throw him out. Did that make burning the house right? Who did he treat badly?" }],
         },

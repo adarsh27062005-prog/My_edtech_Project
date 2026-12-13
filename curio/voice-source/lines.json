@@ -708,6 +708,12 @@
   "chapter": "footprints"
  },
  {
+  "key": "7b1a47d0",
+  "who": "wren",
+  "text": "And he has a name: Griffin. Remember it. Griffin, the scientist.",
+  "chapter": "footprints"
+ },
+ {
   "key": "e8ec42b1",
   "who": "wren",
   "text": "But a man like that doesn't come from nowhere. He came to Iping by train, from London.",
@@ -840,6 +846,24 @@
   "chapter": "footprints"
  },
  {
+  "key": "3bec0f20",
+  "who": "wren",
+  "text": "Ask Mrs Hall why she put up with the stranger.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "af099585",
+  "who": "wren",
+  "text": "Ask Mrs Hall whether the stranger ever ran out of money.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "e157b333",
+  "who": "wren",
+  "text": "Ask Mrs Hall what the village thinks.",
+  "chapter": "footprints"
+ },
+ {
   "key": "9be28483",
   "who": "wren",
   "text": "The clergyman's house is to the right along the street. Ask the clergyman what happened, then whether they searched the room.",
@@ -879,6 +903,12 @@
   "key": "00a05edf",
   "who": "wren",
   "text": "Talk to Mrs Hall in the bar at the inn, and ask: “Who was the stranger?”",
+  "chapter": "footprints"
+ },
+ {
+  "key": "74cf1b85",
+  "who": "wren",
+  "text": "Talk to Mrs Hall in the bar at the inn, and ask: “Why did you put up with him?”",
   "chapter": "footprints"
  },
  {
@@ -1458,9 +1488,9 @@
   "chapter": "footprints"
  },
  {
-  "key": "e1901f84",
+  "key": "38cee2c7",
   "who": "wren",
-  "text": "London. Smoke, mud and a million people. Somewhere in this city, his story started.",
+  "text": "London. Smoke, mud and a million people. Somewhere in this city, Griffin's story started.",
   "chapter": "footprints"
  },
  {
@@ -1695,6 +1725,18 @@
   "key": "d92f98a9",
   "who": "wren",
   "text": "Answer each claim with the card that proves it wrong.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "77859253",
+  "who": "wren",
+  "text": "At the burnt house, work out how he got away from the fire without being seen.",
+  "chapter": "footprints"
+ },
+ {
+  "key": "fe8210e8",
+  "who": "wren",
+  "text": "Ask the Drury Lane shopkeeper what was taken, then look at the stock book in the shop.",
   "chapter": "footprints"
  },
  {
@@ -2664,6 +2706,18 @@
   "chapter": "heist"
  },
  {
+  "key": "da16223c",
+  "who": "bunty",
+  "text": "So it's 63 or 36. Wait, there's one more scratch, right at the edge.",
+  "chapter": "heist"
+ },
+ {
+  "key": "c023b7f3",
+  "who": "nani",
+  "text": "Write it as an equation first. The number, and the same number turned round.",
+  "chapter": "heist"
+ },
+ {
   "key": "2a30e095",
   "who": "bunty",
   "text": "Three. Six. It's open! The deed!",
@@ -2736,6 +2790,12 @@
   "chapter": "heist"
  },
  {
+  "key": "fd1d8a80",
+  "who": "nani",
+  "text": "The fixed part is paid once. The rate is paid for every kilometre. At ₹20 fixed and ₹5 a kilometre, 3 km would cost 20 plus 15.",
+  "chapter": "heist"
+ },
+ {
   "key": "3d3cf6a0",
   "who": "nani",
   "text": "The school is 15 km away, and we have ₹140 between us. Let f be the fixed charge and k the charge per kilometre.",
@@ -2763,6 +2823,324 @@
   "key": "7148e853",
   "who": "nani",
   "text": "Funny how that works. Good job, Brain. Same time next month?",
+  "chapter": "heist"
+ },
+ {
+  "key": "5992c2cf",
+  "who": "nani",
+  "text": "A basket has m mangoes and g guavas. Watch how I write down what I'm told.",
+  "chapter": "heist"
+ },
+ {
+  "key": "8e6714e6",
+  "who": "nani",
+  "text": "Nine fruits altogether. Altogether means add, so mangoes plus guavas make nine.",
+  "chapter": "heist"
+ },
+ {
+  "key": "394eb8d5",
+  "who": "nani",
+  "text": "Three more guavas than mangoes. Take the mangoes, add three, and you have the guavas.",
+  "chapter": "heist"
+ },
+ {
+  "key": "b1086513",
+  "who": "nani",
+  "text": "Now you. The basket has twice as many guavas as mangoes.",
+  "chapter": "heist"
+ },
+ {
+  "key": "efd0b044",
+  "who": "nani",
+  "text": "Altogether means add. Three more than means plus three. Twice as many means times two. Test it with a small number.",
+  "chapter": "heist"
+ },
+ {
+  "key": "79668538",
+  "who": "nani",
+  "text": "Take x + y = 6. You choose x, and the equation tells you y. I'll start with x = 0, because zero is easy.",
+  "chapter": "heist"
+ },
+ {
+  "key": "0dd7af98",
+  "who": "nani",
+  "text": "Choose another value. Say x = 4.",
+  "chapter": "heist"
+ },
+ {
+  "key": "ecfb19d2",
+  "who": "nani",
+  "text": "Two points: (0, 6) and (4, 2). Go across for x, then up for y. Join them, and that's the line.",
+  "chapter": "heist"
+ },
+ {
+  "key": "998d80a7",
+  "who": "nani",
+  "text": "Choose x, work out y. Two points fix a line. Across for x first, then up for y.",
+  "chapter": "heist"
+ },
+ {
+  "key": "9d0c6d59",
+  "who": "nani",
+  "text": "Two beams can do three things. Here they cross, and they cross only once, at (4, 2).",
+  "chapter": "heist"
+ },
+ {
+  "key": "f69016b3",
+  "who": "nani",
+  "text": "These two lean the same way, side by side. However far they go, they never meet.",
+  "chapter": "heist"
+ },
+ {
+  "key": "563b1ba2",
+  "who": "nani",
+  "text": "And here I doubled the first equation to get the second. It's the same line drawn twice, so they meet at every point.",
+  "chapter": "heist"
+ },
+ {
+  "key": "ade86c8e",
+  "who": "nani",
+  "text": "Cross: they meet once. Side by side: they never meet. One on top of the other: they meet everywhere.",
+  "chapter": "heist"
+ },
+ {
+  "key": "dcfff478",
+  "who": "nani",
+  "text": "First, bring everything to one side. 2x + 3y = 7 becomes 2x + 3y − 7 = 0. The 7 crosses over and turns negative.",
+  "chapter": "heist"
+ },
+ {
+  "key": "65bd28cc",
+  "who": "nani",
+  "text": "So the number on x is 2, the number on y is 3, and the one on its own is minus 7. Keep the minus sign.",
+  "chapter": "heist"
+ },
+ {
+  "key": "5b0b260c",
+  "who": "nani",
+  "text": "Do the same with the second equation.",
+  "chapter": "heist"
+ },
+ {
+  "key": "78b6ed8a",
+  "who": "nani",
+  "text": "Now divide, always the first equation's number over the second's. The x numbers: 2 over 4, which is a half.",
+  "chapter": "heist"
+ },
+ {
+  "key": "ead37b7f",
+  "who": "nani",
+  "text": "Now the y numbers.",
+  "chapter": "heist"
+ },
+ {
+  "key": "9b984005",
+  "who": "nani",
+  "text": "And the last ones: minus 7 over minus 20. Two minuses cancel, so it's 7 over 20.",
+  "chapter": "heist"
+ },
+ {
+  "key": "fbca76e6",
+  "who": "nani",
+  "text": "The first two ratios match, so the lines lean the same way. The third one doesn't match, so they aren't the same line. Side by side: parallel.",
+  "chapter": "heist"
+ },
+ {
+  "key": "75d2990c",
+  "who": "nani",
+  "text": "If all three ratios had matched, it would be one line written twice.",
+  "chapter": "heist"
+ },
+ {
+  "key": "ae0c18f2",
+  "who": "nani",
+  "text": "And if the first two are different, the lines lean differently. They must cross, so you needn't even look at the third.",
+  "chapter": "heist"
+ },
+ {
+  "key": "c18e75ba",
+  "who": "nani",
+  "text": "First two ratios different: the lines cross. All three equal: the same line. Only the first two equal: parallel.",
+  "chapter": "heist"
+ },
+ {
+  "key": "7146884f",
+  "who": "nani",
+  "text": "Bunty is 14 and his cousin is 9. Five years ago, both of them were five years younger. Nine, and four.",
+  "chapter": "heist"
+ },
+ {
+  "key": "8e8c9dc8",
+  "who": "nani",
+  "text": "With letters it's the same. A mother is m years old and her child is k. Three years ago they were m − 3 and k − 3.",
+  "chapter": "heist"
+ },
+ {
+  "key": "0b201a49",
+  "who": "nani",
+  "text": "Three years ago she was six times as old as the child. Six times the child's age then, so k − 3 goes in a bracket and the 6 multiplies all of it.",
+  "chapter": "heist"
+ },
+ {
+  "key": "8f9c5482",
+  "who": "nani",
+  "text": "Three years from now, she'll be four times as old as the child will be.",
+  "chapter": "heist"
+ },
+ {
+  "key": "8f4501bd",
+  "who": "nani",
+  "text": "Years ago: take away from both ages. Years from now: add to both ages. The times number multiplies the whole bracket.",
+  "chapter": "heist"
+ },
+ {
+  "key": "ac9cacd0",
+  "who": "nani",
+  "text": "Here's a pair to practise on. Which letter is easiest to get alone? The y in the first one. It has no number stuck to it.",
+  "chapter": "heist"
+ },
+ {
+  "key": "a87d35d8",
+  "who": "nani",
+  "text": "Move the 2x across, and y stands alone.",
+  "chapter": "heist"
+ },
+ {
+  "key": "3720070e",
+  "who": "nani",
+  "text": "Now go to the other equation. Wherever it says y, write 11 − 2x instead, in a bracket.",
+  "chapter": "heist"
+ },
+ {
+  "key": "db66ce66",
+  "who": "nani",
+  "text": "Open the bracket. The 4 multiplies both parts.",
+  "chapter": "heist"
+ },
+ {
+  "key": "040b66fa",
+  "who": "nani",
+  "text": "One unknown left. 3x take away 8x is −5x, so −5x = −20, and x is 4.",
+  "chapter": "heist"
+ },
+ {
+  "key": "cff6ac03",
+  "who": "nani",
+  "text": "Put 4 back into y = 11 − 2x, and y is 3. Then check both equations: 8 + 3 is 11, and 12 + 12 is 24.",
+  "chapter": "heist"
+ },
+ {
+  "key": "95f38a71",
+  "who": "nani",
+  "text": "Get one letter alone. Put it into the other equation. Solve. Put the answer back, and check both.",
+  "chapter": "heist"
+ },
+ {
+  "key": "eb826c79",
+  "who": "nani",
+  "text": "Sometimes you substitute and every letter goes. Watch. From the first equation, y is 6 − x.",
+  "chapter": "heist"
+ },
+ {
+  "key": "2dcd1b8f",
+  "who": "nani",
+  "text": "Put it into the second. The x cancels, and what's left says 12 = 12.",
+  "chapter": "heist"
+ },
+ {
+  "key": "a44e4c9c",
+  "who": "nani",
+  "text": "That's true whatever x is. So every point on the line is an answer. Infinitely many.",
+  "chapter": "heist"
+ },
+ {
+  "key": "381fc45f",
+  "who": "nani",
+  "text": "Now change one number: the second equation ends in 15. The letters go again, but this time 12 = 15 is left.",
+  "chapter": "heist"
+ },
+ {
+  "key": "e30d3f9d",
+  "who": "nani",
+  "text": "That's false whatever x is. So nothing fits both. No solution.",
+  "chapter": "heist"
+ },
+ {
+  "key": "a7eb4dd1",
+  "who": "nani",
+  "text": "Letters gone and a true statement left: infinitely many solutions. Letters gone and a false one left: no solution.",
+  "chapter": "heist"
+ },
+ {
+  "key": "ee84faaf",
+  "who": "nani",
+  "text": "In this pair, x has 4 in the first and 2 in the second. Double the second, and both will have 4x.",
+  "chapter": "heist"
+ },
+ {
+  "key": "d51fb034",
+  "who": "nani",
+  "text": "Double everything in it: both letters and the number on the right.",
+  "chapter": "heist"
+ },
+ {
+  "key": "e879c582",
+  "who": "nani",
+  "text": "Both 4x's have the same sign, so subtract, and x is gone. Take care with y: it's 3y take away −2y.",
+  "chapter": "heist"
+ },
+ {
+  "key": "10474a79",
+  "who": "nani",
+  "text": "Taking away a minus is adding.",
+  "chapter": "heist"
+ },
+ {
+  "key": "4de24b5a",
+  "who": "nani",
+  "text": "5y = 10, so y is 2. Put it back into the second equation: 2x − 2 = 4, so x is 3.",
+  "chapter": "heist"
+ },
+ {
+  "key": "9969f731",
+  "who": "nani",
+  "text": "If the matching numbers have opposite signs, like +3y and −3y, add the equations instead. They cancel.",
+  "chapter": "heist"
+ },
+ {
+  "key": "621eb339",
+  "who": "nani",
+  "text": "Make one letter's numbers match. Same signs: subtract. Opposite signs: add. Solve, then put the answer back.",
+  "chapter": "heist"
+ },
+ {
+  "key": "0cb1de83",
+  "who": "nani",
+  "text": "Take 47. The 4 isn't worth four. It's four tens. So 47 is 10 times 4, plus 7.",
+  "chapter": "heist"
+ },
+ {
+  "key": "a586d285",
+  "who": "nani",
+  "text": "With letters: tens digit x, units digit y. The number is 10x + y. Never write xy, because that means x times y.",
+  "chapter": "heist"
+ },
+ {
+  "key": "201af20c",
+  "who": "nani",
+  "text": "Turn 47 round and you get 74. The digits have changed places, so now the 7 is worth seven tens.",
+  "chapter": "heist"
+ },
+ {
+  "key": "178b7453",
+  "who": "nani",
+  "text": "One more thing a lock might ask about.",
+  "chapter": "heist"
+ },
+ {
+  "key": "b96938cb",
+  "who": "nani",
+  "text": "The number is 10x + y. Turned round, it's 10y + x. The sum of its digits is x + y.",
   "chapter": "heist"
  },
  {
@@ -3024,15 +3402,15 @@
   "chapter": "mela"
  },
  {
-  "key": "6226a32d",
-  "who": "bua",
-  "text": "Look at the cells. The long line is the + end, and here the two long lines face each other. That's the torch before you turned the cell round.",
-  "chapter": "mela"
- },
- {
   "key": "5ddfca1d",
   "who": "bua",
   "text": "Yes. Two cells the same way round, the key, and the lamp, all in one loop. The long line of a cell is always its + end.",
+  "chapter": "mela"
+ },
+ {
+  "key": "6226a32d",
+  "who": "bua",
+  "text": "Look at the cells. The long line is the + end, and here the two long lines face each other. That's the torch before you turned the cell round.",
   "chapter": "mela"
  },
  {
@@ -3690,15 +4068,33 @@
   "chapter": "mela"
  },
  {
+  "key": "460d13bf",
+  "who": "bua",
+  "text": "Yes. The A stands in the one path that goes through the resistor. The V sits on a side road, joined to its two ends.",
+  "chapter": "mela"
+ },
+ {
   "key": "3ae3b88a",
   "who": "bua",
   "text": "Both circles say A. The one lying across the resistor is almost a plain wire, so it makes a shortcut. Something else belongs there.",
   "chapter": "mela"
  },
  {
-  "key": "460d13bf",
+  "key": "34b41a5f",
   "who": "bua",
-  "text": "Yes. The A stands in the one path that goes through the resistor. The V sits on a side road, joined to its two ends.",
+  "text": "Draw the loop first. The cell, the key, the ammeter and the resistor, one after another, until you are back at the cell.",
+  "chapter": "mela"
+ },
+ {
+  "key": "227d8ec4",
+  "who": "bua",
+  "text": "The voltmeter comes last. Put it above the resistor, then a wire down each side, to the resistor's two ends.",
+  "chapter": "mela"
+ },
+ {
+  "key": "234c2a9a",
+  "who": "bua",
+  "text": "Anyone who knows the symbols can build from that. The loop first, the voltmeter last.",
   "chapter": "mela"
  },
  {
@@ -3864,15 +4260,15 @@
   "chapter": "mela"
  },
  {
-  "key": "54d04f9a",
-  "who": "bua",
-  "text": "Yes. Twice the diameter is four times the area, so a quarter of the resistance. That one catches a lot of people.",
-  "chapter": "mela"
- },
- {
   "key": "226049d7",
   "who": "bua",
   "text": "Four is the right number, but the wrong way. A thicker wire is a wider road. Does that hold charge back more, or less?",
+  "chapter": "mela"
+ },
+ {
+  "key": "54d04f9a",
+  "who": "bua",
+  "text": "Yes. Twice the diameter is four times the area, so a quarter of the resistance. That one catches a lot of people.",
   "chapter": "mela"
  },
  {
@@ -4344,15 +4740,15 @@
   "chapter": "mela"
  },
  {
-  "key": "f7347d80",
-  "who": "bua",
-  "text": "Pinky's old idea! In series the current is the same everywhere. Nothing is used up on the way.",
-  "chapter": "mela"
- },
- {
   "key": "fa679f7d",
   "who": "bua",
   "text": "Right. Enough for the stove would burn the lamps, and enough for the lamps would leave the stove cold. And if one failed, both would stop.",
+  "chapter": "mela"
+ },
+ {
+  "key": "f7347d80",
+  "who": "bua",
+  "text": "Pinky's old idea! In series the current is the same everywhere. Nothing is used up on the way.",
   "chapter": "mela"
  },
  {
@@ -4692,15 +5088,33 @@
   "chapter": "mela"
  },
  {
+  "key": "10d23fd9",
+  "who": "bua",
+  "text": "The total gets smaller, not bigger: 2 Ω for the whole lane, less than any one lamp. Think about what each stall gets.",
+  "chapter": "mela"
+ },
+ {
   "key": "667e5492",
   "who": "bua",
   "text": "That's the whole case. It's also why the lamps and fans in a house are joined in parallel.",
   "chapter": "mela"
  },
  {
-  "key": "10d23fd9",
+  "key": "b3aff1a0",
   "who": "bua",
-  "text": "The total gets smaller, not bigger: 2 Ω for the whole lane, less than any one lamp. Think about what each stall gets.",
+  "text": "Draw one loop first, with the cell, the key, the ammeter and one bulb.",
+  "chapter": "mela"
+ },
+ {
+  "key": "63459426",
+  "who": "bua",
+  "text": "Now the second bulb. Put it above the first one, with a wire down each side to the same two points.",
+  "chapter": "mela"
+ },
+ {
+  "key": "f9949d75",
+  "who": "bua",
+  "text": "Two bulbs, two branches, and the ammeter on the main road where it counts them both. Pin that up, Babu.",
   "chapter": "mela"
  },
  {
@@ -4836,15 +5250,15 @@
   "chapter": "mela"
  },
  {
-  "key": "8da0cfa1",
-  "who": "bua",
-  "text": "It would, if I were in the rule only once. But it's I × I. Double both of them.",
-  "chapter": "mela"
- },
- {
   "key": "1501a404",
   "who": "bua",
   "text": "Yes. 2 × 2 is 4. That's why too much current is so dangerous: the heat runs away faster than the current does.",
+  "chapter": "mela"
+ },
+ {
+  "key": "8da0cfa1",
+  "who": "bua",
+  "text": "It would, if I were in the rule only once. But it's I × I. Double both of them.",
   "chapter": "mela"
  },
  {
@@ -5016,15 +5430,15 @@
   "chapter": "mela"
  },
  {
-  "key": "c5d1fa62",
-  "who": "bua",
-  "text": "Right. They're inactive gases. The filament can be white hot for months and not burn away.",
-  "chapter": "mela"
- },
- {
   "key": "942e990a",
   "who": "bua",
   "text": "In a filament lamp the light comes from the hot tungsten thread. The gas is only there to protect it.",
+  "chapter": "mela"
+ },
+ {
+  "key": "c5d1fa62",
+  "who": "bua",
+  "text": "Right. They're inactive gases. The filament can be white hot for months and not burn away.",
   "chapter": "mela"
  },
  {
@@ -5202,6 +5616,12 @@
   "chapter": "mela"
  },
  {
+  "key": "75ee2487",
+  "who": "bua",
+  "text": "It would melt the moment you closed the switch. A fuse has to carry the normal current. 7 is more than 3.",
+  "chapter": "mela"
+ },
+ {
   "key": "f32d1f00",
   "who": "bua",
   "text": "That's what was in there, and that's why it melted: 7 is more than 5. It was doing its job. But tonight we really need 7.",
@@ -5211,12 +5631,6 @@
   "key": "3e39da5f",
   "who": "bua",
   "text": "Yes. It carries 7 A all night, and it still melts if something goes wrong and the current passes 10.",
-  "chapter": "mela"
- },
- {
-  "key": "75ee2487",
-  "who": "bua",
-  "text": "It would melt the moment you closed the switch. A fuse has to carry the normal current. 7 is more than 3.",
   "chapter": "mela"
  },
  {
@@ -5334,15 +5748,15 @@
   "chapter": "mela"
  },
  {
-  "key": "f3a617de",
-  "who": "bua",
-  "text": "Think of the ammeters at the gate: the same current went in and came out. No electron was used up.",
-  "chapter": "mela"
- },
- {
   "key": "5cbf2699",
   "who": "bua",
   "text": "Exactly. The same electrons are still in the wires. The energy became light, sound and hot jalebi.",
+  "chapter": "mela"
+ },
+ {
+  "key": "f3a617de",
+  "who": "bua",
+  "text": "Think of the ammeters at the gate: the same current went in and came out. No electron was used up.",
   "chapter": "mela"
  },
  {
@@ -5988,6 +6402,138 @@
   "chapter": "mela"
  },
  {
+  "key": "e4418ca8",
+  "who": "bua",
+  "text": "The current has an empty wire to run round: a short circuit. Every way from one end of the cells to the other must pass through a resistor or a bulb.",
+  "chapter": "mela"
+ },
+ {
+  "key": "8275da1e",
+  "who": "bua",
+  "text": "Nothing would flow in this one. Start at a cell and follow the line with your finger: it must come back to the cell with no gaps.",
+  "chapter": "mela"
+ },
+ {
+  "key": "58bea396",
+  "who": "bua",
+  "text": "Your cells are facing each other. Draw them the same way round: the long line of one next to the short line of the next.",
+  "chapter": "mela"
+ },
+ {
+  "key": "e4811da8",
+  "who": "bua",
+  "text": "Take the key out and the current still flows. The key must stand in the one path that all the current uses.",
+  "chapter": "mela"
+ },
+ {
+  "key": "cc1a4120",
+  "who": "bua",
+  "text": "A line stops in the middle of nowhere. Join it up, or rub it out.",
+  "chapter": "mela"
+ },
+ {
+  "key": "eee9aa80",
+  "who": "bua",
+  "text": "The ammeter isn't in the main path. All the current has to go through it, so put it in series, next to the cells.",
+  "chapter": "mela"
+ },
+ {
+  "key": "489d503a",
+  "who": "bua",
+  "text": "The voltmeter is standing in the path, and it lets almost nothing through. It goes across: a side road joined to the two ends.",
+  "chapter": "mela"
+ },
+ {
+  "key": "b988ecf5",
+  "who": "bua",
+  "text": "The voltmeter isn't across the right thing. Its two wires should meet the circuit at the two ends of one resistor or bulb.",
+  "chapter": "mela"
+ },
+ {
+  "key": "5f7f8964",
+  "who": "bua",
+  "text": "The voltmeter should be across all of them together: one wire before the first, the other after the last.",
+  "chapter": "mela"
+ },
+ {
+  "key": "6943009a",
+  "who": "bua",
+  "text": "These aren't in series yet. In series there is only one path, and it goes through them one after another.",
+  "chapter": "mela"
+ },
+ {
+  "key": "e433d357",
+  "who": "bua",
+  "text": "These aren't in parallel yet. Each one should have its own branch, joined to the same two points.",
+  "chapter": "mela"
+ },
+ {
+  "key": "98c2408d",
+  "who": "bua",
+  "text": "Two of them should be side by side, joined to the same two points. The third stands in the main path, so all the current goes through it.",
+  "chapter": "mela"
+ },
+ {
+  "key": "906d3326",
+  "who": "bua",
+  "text": "You need 1 cell. There are none so far.",
+  "chapter": "mela"
+ },
+ {
+  "key": "855c5b74",
+  "who": "bua",
+  "text": "There are 2 cells here, and the question asks for 1.",
+  "chapter": "mela"
+ },
+ {
+  "key": "3bdec15b",
+  "who": "bua",
+  "text": "You need 1 key. There are none so far.",
+  "chapter": "mela"
+ },
+ {
+  "key": "7a6251b9",
+  "who": "bua",
+  "text": "There are 2 keys here, and the question asks for 1.",
+  "chapter": "mela"
+ },
+ {
+  "key": "89dc2171",
+  "who": "bua",
+  "text": "You need 1 resistor. There are none so far.",
+  "chapter": "mela"
+ },
+ {
+  "key": "74322f8b",
+  "who": "bua",
+  "text": "There are 2 resistors here, and the question asks for 1.",
+  "chapter": "mela"
+ },
+ {
+  "key": "739e37c7",
+  "who": "bua",
+  "text": "You need 1 ammeter. There are none so far.",
+  "chapter": "mela"
+ },
+ {
+  "key": "70a6a97d",
+  "who": "bua",
+  "text": "There are 2 ammeters here, and the question asks for 1.",
+  "chapter": "mela"
+ },
+ {
+  "key": "c5e6b018",
+  "who": "bua",
+  "text": "You need 1 voltmeter. There are none so far.",
+  "chapter": "mela"
+ },
+ {
+  "key": "7dc6370a",
+  "who": "bua",
+  "text": "There are 2 voltmeters here, and the question asks for 1.",
+  "chapter": "mela"
+ },
+ {
   "key": "6a6ea246",
   "who": "bua",
   "text": "Take one change at a time. First make it half as long. Then give it twice the area.",
@@ -6459,6 +7005,24 @@
   "key": "530bed09",
   "who": "bua",
   "text": "That's the highest one. Which way of joining gives the least?",
+  "chapter": "mela"
+ },
+ {
+  "key": "29c9ac1d",
+  "who": "bua",
+  "text": "You need 2 bulbs. There are none so far.",
+  "chapter": "mela"
+ },
+ {
+  "key": "2b1a18ba",
+  "who": "bua",
+  "text": "You need 2 bulbs. There is 1 so far.",
+  "chapter": "mela"
+ },
+ {
+  "key": "b5940d35",
+  "who": "bua",
+  "text": "There are 3 bulbs here, and the question asks for 2.",
   "chapter": "mela"
  },
  {

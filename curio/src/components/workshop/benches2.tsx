@@ -6,11 +6,59 @@ import { sfx } from "@/game/audio/sound";
 import { solve, type Board, type Gap } from "@/workshop/circuit";
 import { plain, probeBoard, show, wireOhms, wireText } from "@/workshop/check";
 import { useWorkshop } from "@/workshop/store";
-import type { MatchBeat, ProbeBeat, WireBeat } from "@/workshop/types";
+import { judgeDrawing } from "@/workshop/drawing";
+import type { DrawBeat, MatchBeat, ProbeBeat, WireBeat } from "@/workshop/types";
+import CircuitPad from "@/components/exam/CircuitPad";
 import BoardView from "./BoardView";
 import { Btn, Table, useSay } from "./ui";
 
 const METAL = { nichrome: "#a9b0b5", iron: "#85878f", copper: "#d0803f" };
+
+/** Draw it on paper: symbols between dots, marked by what the drawn circuit would do. */
+export function DrawBench({ beat, onDone }: { beat: DrawBeat; onDone: () => void }) {
+  const judge = useSay();
+  const [board, setBoard] = useState<Board>({});
+  const [look, setLook] = useState<string[]>([]);
+  return (
+    <Table prompt={beat.prompt} remember={beat.remember} judge={judge} help={beat} onDone={onDone}>
+      <div className="flex h-full items-center justify-center gap-[2.4cqw]">
+        <div className="rounded-[0.6cqw] bg-[#f6ecd6] p-[1cqw]">
+          <CircuitPad
+            size={beat.size}
+            tools={beat.tools}
+            board={board}
+            look={look}
+            locked={judge.solved}
+            onChange={(b) => {
+              setBoard(b);
+              setLook([]);
+            }}
+            side
+            className="w-[54cqw]"
+          />
+        </div>
+        <div className="flex w-[22cqw] flex-col gap-[1.2cqw]">
+          <p className="leading-snug text-[var(--cream-dim)]">Choose a symbol, then click between two dots to draw it there. Click a cell again to turn it round.</p>
+          {!judge.solved && (
+            <Btn
+              primary
+              className="self-start"
+              disabled={Object.keys(board).length === 0}
+              onClick={() => {
+                const r = judgeDrawing(board, beat.spec);
+                if (r.ok) return judge.done(beat.done);
+                setLook(r.look ?? []);
+                judge.miss(r.say);
+              }}
+            >
+              Check my diagram
+            </Btn>
+          )}
+        </div>
+      </div>
+    </Table>
+  );
+}
 
 /** Choose a wire: its length, its thickness, its metal. Then see what it does. */
 export function WireBench({ beat, onDone }: { beat: WireBeat; onDone: () => void }) {

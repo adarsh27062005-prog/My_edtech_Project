@@ -5,6 +5,7 @@
 import { allGaps, burn, solve, type Board, type Gap, type Part } from "../src/workshop/circuit";
 import { burnText, checkField, findTag, judge, parseNumber, probeBoard, wireOhms } from "../src/workshop/check";
 import { bench01, ohmBoard } from "../src/workshop/jobs/bench01";
+import { drawn, judgeDrawing, SAYS, type DrawSpec } from "../src/workshop/drawing";
 import { MIDNIGHT, minutesAt, MOST_LATE } from "../src/workshop/clock";
 import { notes01 } from "../src/workshop/notes";
 import type { BuildBeat, Question } from "../src/workshop/types";
@@ -184,6 +185,18 @@ for (const stall of bench01.stalls)
       ok(`${b.id}: mended line carries the right current`, close(s.amps["h:0:1"], b.volts / b.ohms / b.lamps), s.amps["h:0:1"]);
     }
     if (b.kind === "choice") ok(`${b.id} has one right option`, b.options.filter((o) => o.right).length === 1);
+    if (b.kind === "draw") {
+      const r = judgeDrawing(b.answer, b.spec);
+      ok(`${b.id}: its answer passes`, r.ok, r);
+      const spots = new Set(allGaps(b.size));
+      ok(`${b.id}: its answer fits the paper`, Object.keys(b.answer).every((g) => spots.has(g)));
+      // Leave out any one line and it must fail, with something to say.
+      for (const g of Object.keys(b.answer)) {
+        const less = Object.fromEntries(Object.entries(b.answer).filter(([k]) => k !== g));
+        const v = judgeDrawing(less, b.spec);
+        ok(`${b.id}: fails without ${g}`, !v.ok && v.say.length > 20);
+      }
+    }
     if (b.kind === "ohm") {
       question(b.id, b.ratio);
       question(b.id, b.predict);
@@ -254,6 +267,33 @@ const RINGS: [Gap, number][] = [["v:2:0", 0], ["v:3:0", 1], ["v:4:0", 2]];
 const RAIL: [Gap, number][] = [["h:2:0", 6], ["h:3:0", 6], ["h:1:1", 6], ["h:2:1", 6], ["h:3:1", 6]];
 says("wheel-panel", p(["h:0:0", 3], ["h:1:0", 4], ...RAIL, ...RINGS), /fuse melted/);
 says("wheel-panel", p(["h:0:0", 3], ["h:1:0", 6], ["h:2:0", 5], ["h:3:0", 6], ["h:1:1", 6], ["h:2:1", 6], ["h:3:1", 6], ["v:1:0", 0], ["v:3:0", 1], ["v:4:0", 2]), /fuse is on a side road/);
+
+// Circuits drawn on paper: right layouts pass whatever their shape, and each mistake gets its own reply.
+{
+  const base = { "h:0:3": "cell", "h:1:3": "key", "h:2:3": "wire", "v:0:2": "wire", "v:3:2": "wire" } as const;
+  const pair: DrawSpec = { parts: { cell: 1, key: 1, resistor: 2, ammeter: 1 }, joined: "parallel" };
+  const line: DrawSpec = { parts: { cell: 2, key: 1, resistor: 2, ammeter: 1, voltmeter: 1 }, joined: "series", volts: "all" };
+  const mix: DrawSpec = { parts: { cell: 1, key: 1, resistor: 3 }, joined: "mixed" };
+  const draws = (name: string, b: Parameters<typeof drawn>[0], spec: DrawSpec, want: true | string) => {
+    const v = judgeDrawing(drawn(b), spec);
+    ok(`drawing: ${name}`, want === true ? v.ok : !v.ok && v.say === want, v);
+  };
+  const rungs = { ...base, "h:0:2": "ammeter", "h:1:2": "resistor", "h:2:2": "wire", "v:1:1": "wire", "v:2:1": "wire", "h:1:1": "resistor" } as const;
+  draws("parallel", rungs, pair, true);
+  draws("parallel, as rungs of a ladder", { "v:0:0": "cell", "h:0:0": "key", "h:1:0": "wire", "v:1:0": "resistor", "v:2:0": "resistor", "h:0:1": "ammeter", "h:1:1": "wire" }, pair, true);
+  draws("series in place of parallel", { ...base, "h:0:2": "ammeter", "h:1:2": "resistor", "h:2:2": "resistor" }, pair, SAYS.parallel);
+  draws("ammeter on one branch", { ...rungs, "h:0:2": "wire", "v:1:1": "ammeter" }, pair, SAYS.ammeter);
+  draws("key on one branch", { ...rungs, "h:1:3": "wire", "v:1:1": "key" }, pair, SAYS.key);
+  draws("a wire past both", { ...rungs, "h:1:0": "wire", "v:1:0": "wire", "v:2:0": "wire" }, pair, SAYS.short);
+  const row = { "h:0:3": "cell", "h:1:3": "cell", "h:2:3": "key", "v:0:2": "wire", "v:3:2": "ammeter", "h:0:2": "resistor", "h:1:2": "resistor", "h:2:2": "wire", "v:0:1": "wire", "h:0:1": "voltmeter", "h:1:1": "wire", "v:2:1": "wire" } as const;
+  draws("series with a voltmeter over both", row, line, true);
+  draws("voltmeter over one of two", { ...row, "v:1:1": "wire", ...{ "h:1:1": undefined, "v:2:1": undefined } } as never, line, SAYS.voltAll);
+  draws("cells facing", { ...row, "h:1:3": "cell-flip" }, line, SAYS.cells);
+  draws("voltmeter in the path", { ...base, "h:0:3": "cell", "h:1:3": "cell", "h:2:3": "key", "v:3:2": "ammeter", "h:0:2": "resistor", "h:1:2": "voltmeter", "h:2:2": "resistor" }, line, SAYS.voltIn);
+  draws("two side by side, one in line", { ...base, "h:0:2": "resistor", "h:1:2": "resistor", "h:2:2": "wire", "v:1:1": "wire", "v:2:1": "wire", "h:1:1": "resistor" }, mix, true);
+  draws("all three in line", { ...base, "h:0:2": "resistor", "h:1:2": "resistor", "h:2:2": "resistor" }, mix, SAYS.mixed);
+  draws("a loose end", { ...rungs, "h:2:1": "wire" }, pair, SAYS.loose);
+}
 
 // The night that ties the stalls together.
 {
