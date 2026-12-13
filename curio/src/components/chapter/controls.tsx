@@ -41,7 +41,7 @@ export function ToolButton({
 
 /** Music and sound switches: in a chapter's top bar, and on its opening screen (framed). */
 export function AudioSwitches({ framed = false }: { framed?: boolean }) {
-  const ring = framed ? "ring-1 ring-white/20" : "";
+  const ring = framed ? "ring-1 ring-white/20 pointer-coarse:px-[1.4cqw] pointer-coarse:py-[1cqw] pointer-coarse:text-[1.4cqw]" : "";
   const [muted, setM] = useState(isMuted());
   const [music, setMu] = useState(isMusicOn());
   useEffect(() => {
@@ -82,7 +82,7 @@ export function TitleButton({
       onClick={onClick}
       disabled={disabled}
       data-primary={primary || undefined}
-      className={`lamp-focus rounded-[0.35cqw] px-[1.5cqw] py-[0.6cqw] text-[1.15cqw] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${look}`}
+      className={`lamp-focus rounded-[0.35cqw] px-[1.5cqw] py-[0.6cqw] text-[1.15cqw] pointer-coarse:px-[2cqw] pointer-coarse:py-[1.1cqw] pointer-coarse:text-[1.7cqw] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${look}`}
     >
       {children}
     </button>

@@ -5,6 +5,7 @@
 import { allGaps, burn, solve, type Board, type Gap, type Part } from "../src/workshop/circuit";
 import { burnText, checkField, findTag, judge, parseNumber, probeBoard, wireOhms } from "../src/workshop/check";
 import { bench01, ohmBoard } from "../src/workshop/jobs/bench01";
+import { MIDNIGHT, minutesAt, MOST_LATE } from "../src/workshop/clock";
 import { notes01 } from "../src/workshop/notes";
 import type { BuildBeat, Question } from "../src/workshop/types";
 
@@ -158,6 +159,7 @@ for (const stall of bench01.stalls)
       for (const st of b.steps) if (st.write) sumsIn(b.id, st.write.replace(/^[^=]*[A-Za-zΩ₀-₉]\w* ?= ?(?=[\d(])/, "").replace(/^in \d+ s: |^\d+ C get /, ""));
       continue;
     }
+    if (b.kind === "proof" || b.kind === "switch" || b.kind === "showdown") continue;
     ok(`${b.id} has help`, b.hints.length === 2 && b.show.length >= 3);
     // Sums written out in "Show me how" must be right.
     for (const line of b.show) for (const m of line.matchAll(/`([^`]*)`/g)) sumsIn(b.id, m[1]);
@@ -252,6 +254,30 @@ const RINGS: [Gap, number][] = [["v:2:0", 0], ["v:3:0", 1], ["v:4:0", 2]];
 const RAIL: [Gap, number][] = [["h:2:0", 6], ["h:3:0", 6], ["h:1:1", 6], ["h:2:1", 6], ["h:3:1", 6]];
 says("wheel-panel", p(["h:0:0", 3], ["h:1:0", 4], ...RAIL, ...RINGS), /fuse melted/);
 says("wheel-panel", p(["h:0:0", 3], ["h:1:0", 6], ["h:2:0", 5], ["h:3:0", 6], ["h:1:1", 6], ["h:2:1", 6], ["h:3:1", 6], ["v:1:0", 0], ["v:3:0", 1], ["v:4:0", 2]), /fuse is on a side road/);
+
+// The night that ties the stalls together.
+{
+  const kept: string[] = [];
+  let was = -1;
+  bench01.stalls.forEach((s, i) => {
+    const at = s.beats.map((b) => b.kind);
+    ok(`${s.id} has one switch, then its closing scene`, at.filter((k) => k === "switch").length === 1 && at[at.indexOf("switch") + 1] === "say", at);
+    s.beats.forEach((b, j) => {
+      const m = minutesAt(bench01.stalls, i, j, 0);
+      ok(`clock at ${s.id} ${j}`, m >= was && m + MOST_LATE < MIDNIGHT, m);
+      was = m;
+      if (b.kind === "proof") kept.push(b.card);
+      if (b.kind === "showdown")
+        for (const r of b.rounds) ok(`showdown: ${r.answer} can be answered`, r.answer.length > 0 && r.answer.every((a) => kept.includes(a)), r.says);
+    });
+  });
+  ok("every card is found once", kept.join() === bench01.proofs.map((p) => p.id).join(), kept);
+  // The cards say what the bench really reads.
+  const read = (id: string) => bench01.proofs.find((p) => p.id === id)!.reading.join(" | ");
+  for (const [v, a] of [...read("ohm").matchAll(/([\d.]+) V, ([\d.]+) A/g)].map((m) => [+m[1], +m[2]])) ok(`card: ${v} V on 5 Ω`, close(v / 5, a), a);
+  ok("card: branches", close(12 / 4 + 12 / 6 + 12 / 12, 6) && close(1 / (1 / 4 + 1 / 6 + 1 / 12), 2) && read("parallel").includes("= 6 A") && read("parallel").endsWith("2 Ω"));
+  ok("card: bill", close(1.54 * 5, 7.7) && close(7.7 * 10, 77) && read("bill").startsWith("7.7 kW h, ₹77"));
+}
 
 // The notebook: every note hangs on a beat that exists, and its working is right.
 for (const note of notes01) {

@@ -219,7 +219,7 @@ export const jalebi: Stall = {
     {
       kind: "say",
       lines: [
-        { who: "narration", text: "Bua signs the plan, checks the new coil twice, and nods at the main switch. For a few seconds nothing happens. Then the coil turns from grey to cherry red, and the oil begins to whisper." },
+        { who: "narration", text: "For a few seconds nothing happens. Then the coil turns from grey to cherry red, and the oil begins to whisper." },
         { who: "halwai", text: "Listen to that! That's the best song at this mela! First plate for the apprentice!" },
         { who: "pinky", text: "It's after ten, and everything's working! The gate, the food, the puppets, the..." },
         { who: "narration", text: "Somewhere behind the tents, there is a small sharp snap. And every light in the mela goes out." },

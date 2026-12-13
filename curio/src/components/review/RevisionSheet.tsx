@@ -15,10 +15,10 @@ export default function RevisionSheet({ chapter }: { chapter: "footprints" | "he
     <main className="min-h-dvh w-full self-start bg-[#f4efe6] px-5 py-10 text-[#231d18] print:bg-white print:p-0">
       <article className="mx-auto max-w-3xl">
         <nav className="mb-8 flex flex-wrap items-center gap-5 text-sm print:hidden">
-          <Link href="/chapters" transitionTypes={["step-out"]} className="underline decoration-dotted underline-offset-4">
+          <Link href="/chapters" transitionTypes={["step-out"]} className="py-2 underline decoration-dotted underline-offset-4">
             All chapters
           </Link>
-          <Link href={`/${chapter}/review`} className="underline decoration-dotted underline-offset-4">
+          <Link href={`/${chapter}/review`} className="py-2 underline decoration-dotted underline-offset-4">
             Test yourself
           </Link>
           <PrintButton />
@@ -178,7 +178,7 @@ function Mela() {
         <tbody>
           {FORMULAS.map(([f, what, ref]) => (
             <tr key={f} className="break-inside-avoid border-b border-[#231d18]/10 align-baseline">
-              <td className="math whitespace-nowrap py-1.5 pr-5 text-lg font-semibold">{f}</td>
+              <td className="math py-1.5 pr-3 font-semibold sm:whitespace-nowrap sm:pr-5 sm:text-lg">{f}</td>
               <td className="py-1.5 pr-3">{what}</td>
               <td className="whitespace-nowrap py-1.5 text-right">
                 <Ref>{ref}</Ref>

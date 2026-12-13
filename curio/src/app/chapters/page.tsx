@@ -15,7 +15,7 @@ export default function ChaptersPage() {
           <Link href="/" transitionTypes={["nav-back"]} className="font-fell text-3xl text-[#f2ead9]" style={{ viewTransitionName: "curio-mark" }}>
             Curio
           </Link>
-          <Link href="/#how" transitionTypes={["nav-back"]} className="text-[0.95rem] text-[#d8cfbf] hover:text-white">
+          <Link href="/#how" transitionTypes={["nav-back"]} className="py-2 text-[0.95rem] text-[#d8cfbf] hover:text-white">
             How it works
           </Link>
         </nav>

@@ -196,6 +196,7 @@ Estimates assume steady daily work together. Each milestone ends with something 
 | **M10** | Pilot study | Real students, real results | Pilot report with numbers (section 10) |
 | **M11** 🟡 | Show-ready | Landing page, demo video, pitch deck | Ready to show investors, schools, competitions. **Landing page done 10 Dec 2026: `/` speaks for Curio as a whole (no chapter cards; those live at `/chapters`), with a living hero painting (lamp, laser beams, snow, footprints, steam from the chai) and smooth page-to-page transitions. Demo video and pitch deck not started** |
 | **H1** ✅ | Heist framework, first job (brought forward from Phase 3) | “The Two-Line Job”: NCERT Class 10 Maths Ch. 3, *Pair of Linear Equations in Two Variables*, at `/heist`. Library home at `/`, detective case moved to `/footprints` | **Playable start to finish, 10 Dec 2026.** Design and fact sheet in `docs/job-01-pair-of-linear-equations.md`. Exact maths engine (any equivalent equation accepted; `scripts/check-heist-math.ts`, 71 checks) and every puzzle replayed by `scripts/check-heist-job.ts` (432 checks). Rooms: writing equations, plotting laser beams, consistent/inconsistent/dependent pairs, the ratio test, substitution and elimination machines, two-case digits problem, a word-problem getaway. **Complete, 10 Dec 2026:** painted art for all six rooms and Nani, Bunty and Seth; a 1970s Bombay caper score with calm and tense moods; every line voiced in Indian-accented acted voices; cold cases at `/heist/review` and a revision sheet at `/heist/revise` |
+| **W1** ✅ | Workshop framework, first chapter | “Light Up the Mela”: NCERT Class 10 Science Ch. 11, *Electricity*, at `/mela`. Design in `docs/bench-01-electricity.md` | Every idea in the chapter taught before it is tested; plays from start to end on laptop and phone. **Done 13 Dec 2026.** Still to come: the founder's own play-through, then real students |
 
 ---
 
@@ -295,7 +296,7 @@ Estimates assume steady daily work together. Each milestone ends with something 
 - **Phase 2:** More of CBSE English: Class 9 and Class 12 stories, then Classes 6–8 with a younger art style and simpler cases; go online (Vercel + Supabase); upload-your-own-notes; teacher dashboard
 - **Phase 2b:** A **grammar and writing** framework for CBSE English (e.g. an "editor's desk" or "forger" game where you fix tampered documents)
 - **Phase 3:** More **Heist** jobs (the first, Class 10 Maths Ch. 3, is built: see H1); Play Store app; payments; school licences
-- **Phase 4:** **Workshop** simulations (physics, chemistry), **Code Robot**, multiplayer detective teams, 3D world
+- **Phase 4:** More **Workshop** chapters (the first, Class 10 *Electricity*, is built: see W1), **Code Robot**, multiplayer detective teams, 3D world
 
 ---
 

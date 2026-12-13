@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useStoryLog } from "../components/chapter/logStore";
 import { bench01 } from "./jobs/bench01";
+import { taunts } from "./jobs/night";
 import type { Job } from "./types";
 
 export const JOB: Job = bench01;
@@ -26,11 +27,16 @@ interface Saved {
   /** Predictions made before the key went in, and how many came true. */
   calls: number;
   called: number;
+  /** Times Babu has come to look at his watch. */
+  peeks: number;
   /** Notebook notes already looked at. */
   notesSeen: string[];
 }
 
 interface State extends Saved {
+  /** Babu has looked in, and this is what he says (not saved). */
+  taunt: number | null;
+  tauntOver: () => void;
   /** The notebook is open (not saved). */
   notebook: boolean;
   setNotebook: (open: boolean) => void;
@@ -50,12 +56,14 @@ interface State extends Saved {
   restart: () => void;
 }
 
-const fresh = (): Saved => ({ screen: "title", stall: 0, beat: 0, lit: 0, burnt: 0, wrong: 0, hints: 0, calls: 0, called: 0, notesSeen: [] });
+const fresh = (): Saved => ({ screen: "title", stall: 0, beat: 0, lit: 0, burnt: 0, wrong: 0, hints: 0, calls: 0, called: 0, peeks: 0, notesSeen: [] });
 
 export const useWorkshop = create<State>()(
   persist(
     (set, get) => ({
       ...fresh(),
+      taunt: null,
+      tauntOver: () => set({ taunt: null }),
       log: false,
       setLog: (log) => set({ log }),
       notebook: false,
@@ -73,8 +81,14 @@ export const useWorkshop = create<State>()(
       },
       enter: () => set({ screen: "stall" }),
       next: () => {
-        const { stall, beat } = get();
-        if (beat + 1 < JOB.stalls[stall].beats.length) return set({ beat: beat + 1 });
+        const { stall, beat, wrong, burnt, peeks } = get();
+        const coming = JOB.stalls[stall].beats[beat + 1];
+        if (coming) {
+          // After every few slips Babu looks in, between two beats, from the bet until he's met his match.
+          const due = stall >= 1 && stall <= 5 && peeks < Math.min(stall, taunts.length) && wrong + burnt >= (peeks + 1) * 4;
+          const free = !["say", "proof", "switch"].includes(coming.kind);
+          return set({ beat: beat + 1, ...(due && free ? { taunt: peeks, peeks: peeks + 1 } : {}) });
+        }
         const lit = Math.max(get().lit, stall + 1);
         if (stall + 1 >= JOB.stalls.length) return set({ lit, screen: "end" });
         set({ stall: stall + 1, beat: 0, lit, screen: "map" });
@@ -85,17 +99,17 @@ export const useWorkshop = create<State>()(
       call: (right) => set({ calls: get().calls + 1, called: get().called + (right ? 1 : 0) }),
       restart: () => {
         useStoryLog.getState().clear("mela");
-        set({ ...fresh(), screen: "stall" });
+        set({ ...fresh(), taunt: null, screen: "stall" });
       },
     }),
     {
       name: `curio-workshop-${JOB.id}`,
-      version: 3,
-      // New beats were added inside the first two stalls. A finished stall stays lit; start the next one from its beginning.
+      version: 4,
+      // New beats have been added inside the stalls. A finished stall stays lit; start the next one from its beginning.
       migrate: (old, from) => {
         const s = old as Partial<Saved>;
-        const lit = from === 2 ? (s.lit ?? 0) : 0;
-        return (lit ? { ...fresh(), ...s, stall: lit, beat: 0, lit } : fresh()) as unknown as State;
+        const lit = from >= 2 ? (s.lit ?? 0) : 0;
+        return (lit ? { ...fresh(), ...s, stall: Math.min(lit, JOB.stalls.length - 1), beat: 0, lit } : fresh()) as unknown as State;
       },
       storage: createJSONStorage(() => localStorage),
       partialize: (s): Saved => ({
@@ -108,6 +122,7 @@ export const useWorkshop = create<State>()(
         hints: s.hints,
         calls: s.calls,
         called: s.called,
+        peeks: s.peeks,
         notesSeen: s.notesSeen,
       }),
     },

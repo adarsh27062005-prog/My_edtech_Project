@@ -86,6 +86,10 @@ export interface Say {
   n: number;
 }
 
+/** Spoken for any empty box; the screen names the box. */
+const EMPTY = "One box is still empty.";
+const NOT_A_NUMBER = "Type just a number in that box, like 2.5.";
+
 /** What Bua says about the last try, and whether the puzzle is done. */
 export function useSay() {
   const [say, setSay] = useState<Say | null>(null);
@@ -93,7 +97,7 @@ export function useSay() {
   const tell = (tone: Say["tone"], text: string) => {
     setSay((old) => ({ tone, text, n: (old?.n ?? 0) + 1 }));
     // Spoken if it has been recorded; silent, and cutting off the line before it, if not.
-    speak("bua", text.replace(/^(Not what you expected!|You called it\.) /, ""));
+    speak("bua", text.replace(/^(Not what you expected!|You called it\.) /, "").replace(/^The box “.*” is still empty\.$/, EMPTY));
   };
   const miss = useWorkshop((s) => s.miss);
   return {
@@ -247,7 +251,7 @@ export function Ask({ q, judge, onRight, showPrompt = true }: { q: Question; jud
   const check = () => {
     for (const [i, f] of q.fields.entries()) {
       const v = parseNumber(values[i]);
-      if (v === null) return judge.note(values[i].trim() ? "Type just a number in that box, like 2.5." : `The box “${f.label}” is still empty.`);
+      if (v === null) return judge.note(values[i].trim() ? NOT_A_NUMBER : `The box “${f.label}” is still empty.`);
       const r = checkField(f, v, q.wrong);
       if (!r.ok) return judge.miss(r.say);
     }

@@ -13,12 +13,15 @@ import { playMusic, setMood } from "@/game/audio/music";
 import { setAmbience, sfx, unlockAudio } from "@/game/audio/sound";
 import { speak, stopVoice } from "@/game/audio/voice";
 import { markFinished } from "@/review/schedule";
+import { clockText, MIDNIGHT, minutesAt } from "@/workshop/clock";
+import { taunts } from "@/workshop/jobs/night";
 import { tinkerBench } from "@/workshop/jobs/tinker";
 import { JOB, useWorkshop } from "@/workshop/store";
 import type { Beat, SayBeat, Speaker } from "@/workshop/types";
 import { BuildBench, ChoiceBench, NumberBench, OhmBench } from "./benches";
 import { MatchBench, ProbeBench, WireBench } from "./benches2";
 import Fair from "./Fair";
+import { Clock, ProofCard, Showdown, SwitchOn } from "./Night";
 import Lesson from "./Lesson";
 import Notebook, { useNotes } from "./Notebook";
 import { Btn } from "./ui";
@@ -126,10 +129,16 @@ function Dialogue({ beat, onDone }: { beat: SayBeat; onDone: () => void }) {
   );
 }
 
-function BeatView({ beat, onDone }: { beat: Beat; onDone: () => void }) {
+function BeatView({ beat, onPull, onDone }: { beat: Beat; onPull: () => void; onDone: () => void }) {
   switch (beat.kind) {
     case "say":
       return <Dialogue beat={beat} onDone={onDone} />;
+    case "proof":
+      return <ProofCard beat={beat} onDone={onDone} />;
+    case "switch":
+      return <SwitchOn beat={beat} onPull={onPull} onDone={onDone} />;
+    case "showdown":
+      return <Showdown beat={beat} onDone={onDone} />;
     case "lesson":
       return <Lesson beat={beat} onDone={onDone} />;
     case "build":
@@ -150,32 +159,43 @@ function BeatView({ beat, onDone }: { beat: Beat; onDone: () => void }) {
 }
 
 function StallScreen() {
-  const { stall, beat, lit, next } = useWorkshop();
+  const { stall, beat, lit, next, taunt, tauntOver } = useWorkshop();
+  /** The switch that has just been pulled, as "stall-beat". */
+  const [pulled, setPulled] = useState("");
   const s = JOB.stalls[stall];
   const b = s.beats[beat];
   // A layout effect, so the stall's heading lands in the log before its first line does.
   useLayoutEffect(() => logLine("mela", { kind: "place", text: s.name }), [s.name]);
-  // The stall lights up for its closing scene.
-  const closing = beat === s.beats.length - 1;
+  // The stall stays dark until the player pulls its switch.
+  const closing = pulled === `${stall}-${beat}` || beat > s.beats.findIndex((x) => x.kind === "switch");
+  const ride = b.kind === "say" && b.place === "ride";
   // Lively when a stall lights up, thin and quiet at the bench.
-  useEffect(() => setMood(closing ? "tense" : "calm"), [closing]);
+  useEffect(() => setMood(closing || b.kind === "showdown" ? "tense" : "calm"), [closing, b.kind]);
+  // Wind in the dark; people, and hot oil, once there's light. Under the wheel the crowd is already waiting.
+  const sound = closing ? (s.id === "jalebi" ? "sizzle" : s.id === "torch" ? "wind" : "fair") : s.id === "wheel" ? "fair" : "wind";
+  useEffect(() => setAmbience(sound), [sound]);
   // Nobody goes on talking about a puzzle that's finished.
   useEffect(() => stopVoice, [stall, beat]);
   return (
     <>
-      <Fair lit={Math.max(lit, closing ? stall + 1 : 0)} at={stall} dim={b.kind === "say" ? 0 : 0.55} />
+      <Fair lit={Math.max(lit, closing ? stall + 1 : 0)} at={stall} ride={ride} dim={["say", "switch", "showdown"].includes(b.kind) && taunt === null ? 0 : 0.55} />
       <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between bg-gradient-to-b from-[rgba(20,13,32,0.85)] to-transparent px-[2.4cqw] pb-[3cqh] pt-[1.4cqh]">
         <div className="flex items-baseline gap-[1.2cqw]">
           <h1 className="font-rozha text-[1.9em] leading-none">{s.name}</h1>
           <span className="text-[0.85em] text-[var(--cream-dim)]">NCERT {s.teaches}</span>
         </div>
         <div className="flex items-center gap-[1.6cqw]">
+          <Clock />
           <AudioSwitches />
           <LogButton onOpen={openLog} />
-          <NotebookButton tip={b.kind === "say"} />
+          <NotebookButton tip={b.kind === "say" && stall === 0} />
         </div>
       </header>
-      <BeatView key={`${stall}-${beat}`} beat={b} onDone={next} />
+      {taunt !== null ? (
+        <Dialogue key={`taunt-${taunt}`} beat={taunts[taunt]} onDone={tauntOver} />
+      ) : (
+        <BeatView key={`${stall}-${beat}`} beat={b} onPull={() => setPulled(`${stall}-${beat}`)} onDone={next} />
+      )}
     </>
   );
 }
@@ -183,13 +203,16 @@ function StallScreen() {
 function FairMap() {
   const { stall, lit, enter, tinker } = useWorkshop();
   useEffect(() => setMood("calm"), []);
+  // The fair finds its voice again as the lights come back. After the main fuse goes, it's dark once more.
+  useEffect(() => setAmbience(lit >= 2 && JOB.stalls[stall].id !== "mainbox" ? "fair" : "wind"), [lit, stall]);
   const s = JOB.stalls[stall];
+  const out = s.id === "mainbox";
   return (
     <div data-menu className="absolute inset-0">
-      <Fair lit={lit} names />
+      <Fair lit={lit} names out={out} />
       <div className="absolute left-[3.4cqw] top-[4.5cqh] max-w-[46cqw]">
         <p className="text-[var(--cream-dim)]">
-          {lit === 0 ? "Nothing lit yet" : lit === 1 ? "One light is back" : `${lit} stalls lit`}
+          {out ? "Every light is out" : lit === 0 ? "Nothing lit yet" : lit === 1 ? "One light is back" : `${lit} stalls lit`}
         </p>
         <h2 className="font-rozha mt-[0.1cqw] whitespace-nowrap text-[2.6em] leading-tight">Next: {s.name}</h2>
         <p className="mt-[0.4cqw] text-[1.15em] leading-snug text-[#dccdbb]">{s.blurb}</p>
@@ -205,6 +228,7 @@ function FairMap() {
         </div>
       </div>
       <div className="absolute right-[2.4cqw] top-[3cqh] flex items-center gap-[1.2cqw]">
+        <Clock framed />
         <AudioSwitches framed />
         <LogButton onOpen={openLog} />
         <NotebookButton />
@@ -242,18 +266,23 @@ function verdict(wrong: number, hints: number, burnt: number) {
 function End() {
   const { lit, burnt, calls, called, wrong, hints, restart, tinker } = useWorkshop();
   const v = verdict(wrong, hints, burnt);
+  const wheel = JOB.stalls.length - 1;
+  const at = minutesAt(JOB.stalls, wheel, JOB.stalls[wheel].beats.length - 1, wrong + burnt);
   useEffect(() => {
     sfx.solved();
     setMood("tense");
+    setAmbience("fair");
     markFinished("mela");
   }, []);
   return (
     <div data-menu className="absolute inset-0">
-      <Fair lit={lit} dim={0.55} ended />
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[var(--night)]/80 via-[var(--night)]/35 to-transparent" />
+      <Fair lit={lit} dim={0.15} ended />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[var(--night)]/90 via-[var(--night)]/65 to-[var(--night)]/10" />
       <div className="absolute inset-0 flex items-center justify-center gap-[3cqw] px-[4cqw]">
         <div className="w-[35cqw]">
-          <p className="text-[1.05em] text-[var(--cream-dim)]">The whole mela is lit. Tonight you were</p>
+          <p className="text-[1.05em] text-[#dccdbb]">
+            The wheel turned at {clockText(at)}, with {MIDNIGHT - at} minutes to spare. Tonight you were
+          </p>
           <h1 className="font-rozha mt-[0.3cqw] text-[3em] leading-[1.05] text-[var(--marigold)]">{v.title}</h1>
           <p className="mt-[0.9cqw] text-[1.12em] leading-snug">{v.line}</p>
           <dl className="mt-[1.5cqw] grid grid-cols-[auto_auto] justify-start gap-x-[2cqw] gap-y-[0.35cqw] text-[1.05em]">

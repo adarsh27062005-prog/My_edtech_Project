@@ -1,6 +1,7 @@
 /** Stall 7 and the giant wheel. NCERT 11.7.1 (fuses), 11.8 (energy and its price). Facts E17 to E19, then everything. */
 import type { Board } from "../circuit";
 import type { Stall } from "../types";
+import { showdown } from "./night";
 import { ammeter, battery, fuse, key, lamp, strip, wire } from "./parts";
 
 /** Two lamps on, room for a third, and a thin fuse in the main path. */
@@ -172,7 +173,7 @@ export const mainbox: Stall = {
     {
       kind: "say",
       lines: [
-        { who: "narration", text: "Bua fits the 10 ampere fuse with her good hand, shuts the rusty door, and pulls the big switch. One after another, the lights of the mela run back along the lanes." },
+        { who: "narration", text: "The big switch drops home with a clunk. One after another, the lights of the mela run back along the lanes." },
         { who: "pinky", text: "Gate! Puppets! Bangles! Food! Bua, everything's back!" },
         { who: "bua", text: "Not everything. Look up." },
         { who: "narration", text: "High over the tents, black against the stars, the giant wheel has not moved. Faint and cheerful, somebody up there is singing." },
@@ -190,6 +191,17 @@ export const wheel: Stall = {
     {
       kind: "say",
       lines: [
+        { who: "narration", text: "The whole mela is standing under the giant wheel, looking up. Only one man is looking at his watch." },
+        { who: "babu", text: "My fuse I will mend, Bijli, you were right. But a bet is a bet! Nearly midnight, and that wheel isn't moving. I have brought the committee, so that they can hear a real expert." },
+        { who: "bua", text: "Let them hear. Apprentice, he's going to say five wrong things, one after another. You don't need to shout. Show them what you measured." },
+      ],
+    },
+    showdown,
+    {
+      kind: "say",
+      lines: [
+        { who: "narration", text: "Nobody on the committee is looking at Babu any more. They are all looking at the cards in your hand." },
+        { who: "babu", text: "Hm. Good cards. Very good cards. But the wheel is still dead, and I can still read a clock." },
         { who: "pinky", text: "Papa says the motor is fine. It's the safety panel. If the lamps on the wheel are dead, the motor won't start. And the panel is empty!" },
         { who: "bua", text: "Three rings of lamps, a fuse and an ammeter, on a 12 volt battery. You've done every piece of it tonight." },
         { who: "bua", text: "So I'm going to sit on this box and eat a jalebi. Key out before you touch, apprentice. The rest is yours." },
@@ -278,9 +290,22 @@ export const wheel: Stall = {
         { who: "babu", text: "I came to say something. I've put a proper fuse on my generator. 5 amperes. I worked it out myself." },
         { who: "bua", text: "Did you divide the watts by the volts?" },
         { who: "babu", text: "The first time, no." },
+        { who: "bua", text: "An honest man, at last. My toolbox is by the main box, Babu. Mind your back." },
+        { who: "babu", text: "I know. I have been looking at it for an hour." },
         { who: "bua", text: "My hand will be well in a week. But I don't think I'll be needing it so much. Here. These are my second-best pliers. Rubber grips. You know why." },
         { who: "pinky", text: "What about me?" },
         { who: "bua", text: "You will ask the questions. That's the harder job. Now both of you, up on that wheel, before the lights go off again." },
+      ],
+    },
+    {
+      kind: "say",
+      place: "ride",
+      lines: [
+        { who: "narration", text: "From the top you can see all of it. The gate, the food lane, the puppets taking their bow, and one pan of jalebis, glowing like a small orange moon." },
+        { who: "pinky", text: "Look! All the lights join up. The whole mela is one big circuit!" },
+        { who: "pinky", text: "It goes out, and it comes home again. Just like Bua said." },
+        { who: "narration", text: "Midnight. Far below, Generator Babu is carrying a very heavy toolbox across the fair, and everybody has come out to watch." },
+        { who: "pinky", text: "Bua! Make him go round twice!" },
       ],
     },
   ],

@@ -99,6 +99,8 @@ export default function Fair({
   names = false,
   dim = 0,
   ended = false,
+  ride = false,
+  out = false,
 }: {
   lit: number;
   /** The stall we're standing at; without it, the whole fairground. */
@@ -106,18 +108,31 @@ export default function Fair({
   names?: boolean;
   /** How far to darken the picture, when something else matters more. */
   dim?: number;
-  /** The last scene of all: the wheel, turning. */
+  /** The whole night is over: the mela from the top of the wheel. */
   ended?: boolean;
+  /** The main fuse has gone: everything that was lit is dark again. */
+  out?: boolean;
+  /** Up on the giant wheel. */
+  ride?: boolean;
 }) {
+  if (ended || ride)
+    return (
+      <div className="absolute inset-0 overflow-hidden bg-[#0c0817]">
+        <div className={ride ? "ride-in absolute inset-0" : "absolute inset-0"}>
+          <Scene src="ride" />
+        </div>
+        {dim > 0 && <div className="absolute inset-0 bg-[#140d20]" style={{ opacity: dim }} />}
+      </div>
+    );
   const all = lit >= SPOTS.length;
-  const close = ended ? JOB.stalls.length - 1 : at;
+  const close = at;
   const src = close === null ? "fair" : JOB.stalls[close].id;
-  const on = ended || (close !== null && close < lit);
+  const on = close !== null && close < lit;
   return (
     <div className="absolute inset-0 overflow-hidden bg-[#0c0817]">
       <div key={src} className="fair-in absolute inset-0">
         <Scene src={src} className="fair-dark" />
-        {close === null && (all ? <Scene src={src} /> : SPOTS.slice(0, lit).map((s, i) => <Scene key={i} src={src} className={i === lit - 1 ? "fair-lit" : ""} style={masked(pool(s))} />))}
+        {close === null && !out && (all ? <Scene src={src} /> : SPOTS.slice(0, lit).map((s, i) => <Scene key={i} src={src} className={i === lit - 1 ? "fair-lit" : ""} style={masked(pool(s))} />))}
         {close !== null && (on ? <Scene src={src} className="fair-lit" /> : close > 0 && dim === 0 && <Torch src={src} />)}
         {(close === null ? all : close === SPOTS.length - 1 && on) && <Chase big={close !== null} />}
       </div>
@@ -129,11 +144,11 @@ export default function Fair({
               <div
                 key={i}
                 className="absolute flex w-[13cqw] -translate-x-1/2 flex-col items-center text-center"
-                style={{ left: pc(s.x, W), top: wheel ? "3.2%" : "75.5%" }}
+                style={{ left: pc(s.x, W), top: wheel ? "10.5%" : "75.5%" }}
               >
                 {i === lit && !wheel && <span className="ring-post absolute -top-[3.4cqh] text-[1.5cqw] leading-none text-[var(--marigold)]">▲</span>}
                 <span
-                  className={`rounded-[0.35cqw] px-[0.6cqw] py-[0.15cqw] text-[1.02cqw] font-semibold leading-tight [text-shadow:0_0.1cqw_0.4cqw_#000] ${i < lit ? "text-[#ffd98a]" : i === lit ? "bg-[var(--night)]/80 text-[var(--cream)]" : "text-[#b7a8c6]"}`}
+                  className={`rounded-[0.35cqw] px-[0.6cqw] py-[0.15cqw] text-[1.02cqw] font-semibold leading-tight [text-shadow:0_0.1cqw_0.4cqw_#000] ${i < lit && !out ? "text-[#ffd98a]" : i === lit ? "bg-[var(--night)]/80 text-[var(--cream)]" : "text-[#b7a8c6]"}`}
                 >
                   {JOB.stalls[i].name.replace(/^The /, "").replace(/^./, (c) => c.toUpperCase())}
                 </span>

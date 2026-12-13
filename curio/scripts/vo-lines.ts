@@ -9,6 +9,7 @@ import { case01act3 } from "../src/game/case/case01-act3";
 import type { CaseFile } from "../src/game/case/types";
 import { job01 } from "../src/heist/jobs/job01";
 import { bench01 } from "../src/workshop/jobs/bench01";
+import { taunts } from "../src/workshop/jobs/night";
 import { corrections } from "./mela-says";
 import { allPlainHints } from "../src/game/state/lead";
 import { BOARD_READY } from "../src/game/state/store";
@@ -88,12 +89,29 @@ for (const stall of bench01.stalls) {
       add("bua", b.rule);
       continue;
     }
+    if (b.kind === "switch") continue;
+    if (b.kind === "proof") {
+      add("bua", b.say);
+      continue;
+    }
+    if (b.kind === "showdown") {
+      for (const r of b.rounds) {
+        add("babu", r.says);
+        add("babu", r.rebut);
+        add("bua", r.hint);
+        walk([r.breaks]);
+      }
+      continue;
+    }
     b.hints.forEach((h) => add("bua", h));
     if ("done" in b) add("bua", b.done);
     if (b.kind === "choice") b.options.forEach((o) => add("bua", o.reply));
   }
 }
 // What she says about wrong answers comes last: if recording is cut short, the story is done first.
+taunts.forEach((t) => walk(t.lines));
+// What she says when a box is empty or holds something that isn't a number (see workshop/ui.tsx).
+["One box is still empty.", "Type just a number in that box, like 2.5."].forEach((t) => add("bua", t));
 corrections(bench01).forEach((text) => add("bua", text));
 
 const lines = [...out.values()];

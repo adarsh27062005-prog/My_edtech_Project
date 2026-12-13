@@ -199,9 +199,51 @@ export interface ProbeBeat extends Help {
 export interface SayBeat {
   kind: "say";
   lines: Line[];
+  /** Somewhere other than the stall: up on the giant wheel. */
+  place?: "ride";
 }
 
-export type Beat = SayBeat | LessonBeat | BuildBeat | OhmBeat | NumberBeat | ChoiceBeat | WireBeat | MatchBeat | ProbeBeat;
+/** Something the player measured tonight, kept to settle an argument later. */
+export interface Proof {
+  id: string;
+  title: string;
+  reading: string[];
+}
+
+/** A reading goes into the player's pocket. */
+export interface ProofBeat {
+  kind: "proof";
+  id: string;
+  card: string;
+  say: string;
+}
+
+/** The stall is mended, and the player pulls the switch that lights it. */
+export interface SwitchBeat {
+  kind: "switch";
+  id: string;
+  prompt: string;
+  sound: "lamp" | "stage" | "glass" | "crowd" | "sizzle" | "wheel";
+}
+
+/** The rival says something wrong; the player shows the reading that proves it. */
+export interface ShowdownBeat {
+  kind: "showdown";
+  id: string;
+  title: string;
+  rounds: {
+    says: string;
+    /** Cards that settle it. */
+    answer: string[];
+    /** What he says to any other card. */
+    rebut: string;
+    hint: string;
+    /** Said when the right card is shown, by somebody who saw it happen. */
+    breaks: Line;
+  }[];
+}
+
+export type Beat = SayBeat | ProofBeat | SwitchBeat | ShowdownBeat | LessonBeat | BuildBeat | OhmBeat | NumberBeat | ChoiceBeat | WireBeat | MatchBeat | ProbeBeat;
 
 export interface Stall {
   id: string;
@@ -209,6 +251,8 @@ export interface Stall {
   blurb: string;
   /** NCERT sections this stall teaches. */
   teaches: string;
+  /** Story time when it begins and ends, in minutes after seven o'clock. */
+  time?: [number, number];
   beats: Beat[];
 }
 
@@ -220,6 +264,8 @@ export interface Job {
   chapter: string;
   characters: Record<Exclude<Speaker, "narration">, Character>;
   stalls: Stall[];
+  /** The readings kept through the night, in order. */
+  proofs: Proof[];
   /** What the player can now do, with the NCERT section. */
   learned: { text: string; ref: string }[];
 }

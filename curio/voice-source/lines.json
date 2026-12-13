@@ -2952,6 +2952,12 @@
   "chapter": "mela"
  },
  {
+  "key": "ddd1b5e3",
+  "who": "bua",
+  "text": "Keep that. One gap anywhere, and nothing flows. Tonight we write down what we see, because somebody is sure to argue with it.",
+  "chapter": "mela"
+ },
+ {
   "key": "1ac5914a",
   "who": "pinky",
   "text": "So the electricity comes out of the cell, goes to the lamp, and that's the end of it?",
@@ -3288,6 +3294,30 @@
   "chapter": "mela"
  },
  {
+  "key": "c2e2057d",
+  "who": "babu",
+  "text": "Laugh, Bijli, laugh. But I have spoken to the mela committee. If that wheel isn't turning by midnight, next year the whole fair runs on my generator.",
+  "chapter": "mela"
+ },
+ {
+  "key": "57239db4",
+  "who": "bua",
+  "text": "And if it is turning?",
+  "chapter": "mela"
+ },
+ {
+  "key": "2b46dd65",
+  "who": "babu",
+  "text": "Ha! Then I'll carry your toolbox home for you. In front of everybody!",
+  "chapter": "mela"
+ },
+ {
+  "key": "dc3a410d",
+  "who": "bua",
+  "text": "Apprentice, you heard him. Midnight. Every slip costs us a minute, so think first, and touch second.",
+  "chapter": "mela"
+ },
+ {
   "key": "d70dfa8e",
   "who": "bua",
   "text": "This lamp is worked through a dimmer wire. Before you trust any wire, measure it. For that you need two meters, and each one has its own place.",
@@ -3459,6 +3489,12 @@
   "key": "889e4744",
   "who": "bua",
   "text": "1.2 A, as you said. A straight line through zero: double the push, double the current. That's Ohm's law, and it holds for this wire as long as its temperature stays the same.",
+  "chapter": "mela"
+ },
+ {
+  "key": "94d9426b",
+  "who": "bua",
+  "text": "Three readings, and they all say 5 ohms. Keep that one too. A wire doesn't change its mind.",
   "chapter": "mela"
  },
  {
@@ -3876,6 +3912,12 @@
   "chapter": "mela"
  },
  {
+  "key": "0299303a",
+  "who": "bua",
+  "text": "8 ohms before, 2 ohms after. Keep the numbers. Anybody can tell a story, but nobody can argue with a reading.",
+  "chapter": "mela"
+ },
+ {
   "key": "974f64e3",
   "who": "chachi",
   "text": "Red! Green! I can see them! And this one was blue all along?",
@@ -4143,6 +4185,12 @@
   "key": "6849efa2",
   "who": "bua",
   "text": "1 ampere, as you said. And slide that ammeter anywhere you like in this loop: it will tell you the same thing.",
+  "chapter": "mela"
+ },
+ {
+  "key": "7f1e75da",
+  "who": "bua",
+  "text": "1 ampere before the lamps, between them, and after them. Keep that one safe. You won't believe how many people will tell you something else.",
   "chapter": "mela"
  },
  {
@@ -4524,6 +4572,12 @@
   "chapter": "mela"
  },
  {
+  "key": "54c3e8b2",
+  "who": "bua",
+  "text": "More roads, more current, less resistance. Write it down now, before it starts to sound strange again.",
+  "chapter": "mela"
+ },
+ {
   "key": "396ab5bb",
   "who": "halwai",
   "text": "Very good, very good. But my lassi machine! It's fussy. 2 amperes, no more and no less. And I have only these three old coils.",
@@ -4800,6 +4854,12 @@
   "chapter": "mela"
  },
  {
+  "key": "b94f3a19",
+  "who": "bua",
+  "text": "Twice the current, four times the heat. Remember that one, whenever a plug feels warm.",
+  "chapter": "mela"
+ },
+ {
   "key": "02f6d1aa",
   "who": "halwai",
   "text": "Wait, I have the old plate from the stove. It says 220 volts, 880 W. What is W? Weight?",
@@ -4974,9 +5034,9 @@
   "chapter": "mela"
  },
  {
-  "key": "cc570b2b",
+  "key": "eccc5086",
   "who": "narration",
-  "text": "Bua signs the plan, checks the new coil twice, and nods at the main switch. For a few seconds nothing happens. Then the coil turns from grey to cherry red, and the oil begins to whisper.",
+  "text": "For a few seconds nothing happens. Then the coil turns from grey to cherry red, and the oil begins to whisper.",
   "chapter": "mela"
  },
  {
@@ -5166,6 +5226,12 @@
   "chapter": "mela"
  },
  {
+  "key": "d8d5a619",
+  "who": "bua",
+  "text": "7 amperes, so a 10 ampere fuse. That little card can save a whole street.",
+  "chapter": "mela"
+ },
+ {
   "key": "5d940084",
   "who": "babu",
   "text": "Hm. And if a child had pulled a cable, with my copper wire in the box?",
@@ -5286,9 +5352,15 @@
   "chapter": "mela"
  },
  {
-  "key": "4afad303",
+  "key": "14d912b6",
+  "who": "bua",
+  "text": "That's the last one. Eight cards, and every one is something you found out yourself. Nobody can say you guessed.",
+  "chapter": "mela"
+ },
+ {
+  "key": "aacea242",
   "who": "narration",
-  "text": "Bua fits the 10 ampere fuse with her good hand, shuts the rusty door, and pulls the big switch. One after another, the lights of the mela run back along the lanes.",
+  "text": "The big switch drops home with a clunk. One after another, the lights of the mela run back along the lanes.",
   "chapter": "mela"
  },
  {
@@ -5307,6 +5379,156 @@
   "key": "c7a1556e",
   "who": "narration",
   "text": "High over the tents, black against the stars, the giant wheel has not moved. Faint and cheerful, somebody up there is singing.",
+  "chapter": "mela"
+ },
+ {
+  "key": "e456e4fc",
+  "who": "narration",
+  "text": "The whole mela is standing under the giant wheel, looking up. Only one man is looking at his watch.",
+  "chapter": "mela"
+ },
+ {
+  "key": "9920281a",
+  "who": "babu",
+  "text": "My fuse I will mend, Bijli, you were right. But a bet is a bet! Nearly midnight, and that wheel isn't moving. I have brought the committee, so that they can hear a real expert.",
+  "chapter": "mela"
+ },
+ {
+  "key": "6d90355c",
+  "who": "bua",
+  "text": "Let them hear. Apprentice, he's going to say five wrong things, one after another. You don't need to shout. Show them what you measured.",
+  "chapter": "mela"
+ },
+ {
+  "key": "00361fab",
+  "who": "babu",
+  "text": "Lamps in a line, it's very simple! The first lamp eats most of the current, and the last one gets only crumbs.",
+  "chapter": "mela"
+ },
+ {
+  "key": "b36d7852",
+  "who": "babu",
+  "text": "Very nice card. But I was talking about lamps in one line! Who gets more current, the first or the last?",
+  "chapter": "mela"
+ },
+ {
+  "key": "46e9ef89",
+  "who": "bua",
+  "text": "He's talking about series. Where did you put an ammeter before, between and after the lamps?",
+  "chapter": "mela"
+ },
+ {
+  "key": "76f1a615",
+  "who": "pinky",
+  "text": "That's what I used to say, and I was wrong! 1 ampere before the lamps, 1 between them, 1 after. Nobody eats it, and nobody gets crumbs!",
+  "chapter": "mela"
+ },
+ {
+  "key": "b2882ed8",
+  "who": "babu",
+  "text": "And every stall you join on is one more load! Side by side, the resistance goes up and up, until no current comes at all.",
+  "chapter": "mela"
+ },
+ {
+  "key": "cbdf5f3e",
+  "who": "babu",
+  "text": "That is something else. I said stalls side by side, each on its own branch! Show me that.",
+  "chapter": "mela"
+ },
+ {
+  "key": "cdc48a7a",
+  "who": "bua",
+  "text": "Side by side means parallel. Where did three branches share one battery?",
+  "chapter": "mela"
+ },
+ {
+  "key": "6dfb6e05",
+  "who": "bua",
+  "text": "Side by side, every stall is one more road. 4, 6 and 12 ohms together made only 2. And the battery gave more current, not less: 6 amperes.",
+  "chapter": "mela"
+ },
+ {
+  "key": "9f486239",
+  "who": "babu",
+  "text": "Wire is wire! Long, short, thick, thin, what does it matter? Copper is copper, iron is iron!",
+  "chapter": "mela"
+ },
+ {
+  "key": "1bce0031",
+  "who": "babu",
+  "text": "I asked about the wire itself. What happens when it's shorter, or thicker? You have nothing on that, I think!",
+  "chapter": "mela"
+ },
+ {
+  "key": "8478a6db",
+  "who": "bua",
+  "text": "Whose stall was dim because of a long, thin wire?",
+  "chapter": "mela"
+ },
+ {
+  "key": "f91fbb3a",
+  "who": "chachi",
+  "text": "Wire is wire? My line was 8 ohms, Babu! They made it half as long, with twice the area, and now it's 2. Come and look at my bangles!",
+  "chapter": "mela"
+ },
+ {
+  "key": "28e16862",
+  "who": "babu",
+  "text": "So the stove is slow? Send it twice the current! Twice the current, twice the heat. A child can work that out!",
+  "chapter": "mela"
+ },
+ {
+  "key": "a9ce7394",
+  "who": "babu",
+  "text": "And where is the heat on that card? I said twice the current. How much heat? Tell me that!",
+  "chapter": "mela"
+ },
+ {
+  "key": "a7c23941",
+  "who": "bua",
+  "text": "You need Joule's law, H = I²Rt. Which card has the heat of a coil on it?",
+  "chapter": "mela"
+ },
+ {
+  "key": "219ac589",
+  "who": "halwai",
+  "text": "Not twice, four times! The current counts two times over. With your twice, Babu, I would be frying the tent!",
+  "chapter": "mela"
+ },
+ {
+  "key": "a8c389c4",
+  "who": "babu",
+  "text": "Last thing! Somebody has to pay for all the electrons this mela has eaten tonight. That's a very big number!",
+  "chapter": "mela"
+ },
+ {
+  "key": "ada49449",
+  "who": "babu",
+  "text": "That says nothing about who ate the electrons, or who pays!",
+  "chapter": "mela"
+ },
+ {
+  "key": "3830301a",
+  "who": "bua",
+  "text": "What did the mela really pay for tonight? Look for the price.",
+  "chapter": "mela"
+ },
+ {
+  "key": "33838f5f",
+  "who": "bua",
+  "text": "Nobody ate any. Every electron came home again. What we pay for is the energy, 7.7 units of it. 77 rupees for a whole night of light.",
+  "chapter": "mela"
+ },
+ {
+  "key": "fd87880c",
+  "who": "narration",
+  "text": "Nobody on the committee is looking at Babu any more. They are all looking at the cards in your hand.",
+  "chapter": "mela"
+ },
+ {
+  "key": "2e36ffc0",
+  "who": "babu",
+  "text": "Hm. Good cards. Very good cards. But the wheel is still dead, and I can still read a clock.",
   "chapter": "mela"
  },
  {
@@ -5388,6 +5610,18 @@
   "chapter": "mela"
  },
  {
+  "key": "2f63d60b",
+  "who": "bua",
+  "text": "An honest man, at last. My toolbox is by the main box, Babu. Mind your back.",
+  "chapter": "mela"
+ },
+ {
+  "key": "e306041d",
+  "who": "babu",
+  "text": "I know. I have been looking at it for an hour.",
+  "chapter": "mela"
+ },
+ {
   "key": "c1c63034",
   "who": "bua",
   "text": "My hand will be well in a week. But I don't think I'll be needing it so much. Here. These are my second-best pliers. Rubber grips. You know why.",
@@ -5403,6 +5637,84 @@
   "key": "82bad27f",
   "who": "bua",
   "text": "You will ask the questions. That's the harder job. Now both of you, up on that wheel, before the lights go off again.",
+  "chapter": "mela"
+ },
+ {
+  "key": "ce4a808b",
+  "who": "narration",
+  "text": "From the top you can see all of it. The gate, the food lane, the puppets taking their bow, and one pan of jalebis, glowing like a small orange moon.",
+  "chapter": "mela"
+ },
+ {
+  "key": "4af3a345",
+  "who": "pinky",
+  "text": "Look! All the lights join up. The whole mela is one big circuit!",
+  "chapter": "mela"
+ },
+ {
+  "key": "01a4b3a1",
+  "who": "pinky",
+  "text": "It goes out, and it comes home again. Just like Bua said.",
+  "chapter": "mela"
+ },
+ {
+  "key": "037c082c",
+  "who": "narration",
+  "text": "Midnight. Far below, Generator Babu is carrying a very heavy toolbox across the fair, and everybody has come out to watch.",
+  "chapter": "mela"
+ },
+ {
+  "key": "56fa9ca4",
+  "who": "pinky",
+  "text": "Bua! Make him go round twice!",
+  "chapter": "mela"
+ },
+ {
+  "key": "0491d805",
+  "who": "babu",
+  "text": "Tick, tock, apprentice! My generator is already warm.",
+  "chapter": "mela"
+ },
+ {
+  "key": "dbba3856",
+  "who": "bua",
+  "text": "Don't look at him. Look at the board. A mistake you understand is worth the minute it costs.",
+  "chapter": "mela"
+ },
+ {
+  "key": "706cfadc",
+  "who": "babu",
+  "text": "Still here? Please, take your time. I charge by the hour.",
+  "chapter": "mela"
+ },
+ {
+  "key": "7ce4b90d",
+  "who": "pinky",
+  "text": "We can't hear you, Babu! We're busy learning!",
+  "chapter": "mela"
+ },
+ {
+  "key": "03b67b32",
+  "who": "babu",
+  "text": "The committee is asking me for my price. I have told them, very high.",
+  "chapter": "mela"
+ },
+ {
+  "key": "b2811416",
+  "who": "bua",
+  "text": "Let him talk. Slow and right beats fast and burnt. Read the question once more, and take one step.",
+  "chapter": "mela"
+ },
+ {
+  "key": "28baa785",
+  "who": "bua",
+  "text": "One box is still empty.",
+  "chapter": "mela"
+ },
+ {
+  "key": "feaca2a8",
+  "who": "bua",
+  "text": "Type just a number in that box, like 2.5.",
   "chapter": "mela"
  },
  {

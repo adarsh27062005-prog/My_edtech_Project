@@ -1,6 +1,6 @@
 # Workshop 1: Light Up the Mela
 
-**Status:** built in full on 13 December 2026 (`/mela`): all seven stalls and the giant wheel, paintings, music, acted voices, notebook, review questions and revision sheet. Next, the founder plays it and we compare it with chapters 1 and 2.
+**Status:** built in full on 13 December 2026 (`/mela`): all seven stalls and the giant wheel, paintings, music, acted voices, notebook, review questions and revision sheet. The same day we compared it with chapters 1 and 2 and filled the gaps: the bet and its clock, reading cards, the showdown with Babu, switches the player pulls, sounds for each place, and an ending up on the wheel (section 4a).
 
 **What changed on the way:** the founder's first play (12 December) got stuck on the first puzzle, because it tested ideas the game had not taught. Since then every idea has a guided lesson before any puzzle uses it.
 
@@ -54,7 +54,7 @@ A small-town winter mela, last night of the season. At dusk the power fails and 
 - **The player** is the new apprentice.
 - **Bijli Bua** (mentor, hints): the best electrician in the district, hand in a bandage, so she can talk but not wire. First rule, always: *key out before you touch*.
 - **Pinky** (sidekick): the giant-wheel owner's daughter. She says out loud what students usually get wrong ("the first bulb eats up the current, so the last one is dim"), and the player tests it on the bench.
-- **Generator Babu** (rival): rents out the generator and gives confident bad advice ("fuse keeps blowing? Put a fat one"). At the end the player proves him wrong with readings.
+- **Generator Babu** (rival): rents out the generator and gives confident bad advice ("fuse keeps blowing? Put a fat one"). At the puppet booth he bets Bua that the wheel won't turn by midnight: if he wins, the whole fair hires his generator next year; if he loses, he carries her toolbox home in front of everybody. Under the wheel, the player proves him wrong with readings.
 
 **The payoff:** the screen is one painted fairground, dark at first. Each fixed stall lights up and stays lit, with its sound and its people, until the giant wheel turns in full light.
 
@@ -67,6 +67,17 @@ A small-town winter mela, last night of the season. At dusk the power fails and 
 - **Mistakes cost parts.** A burnt bulb or fuse comes out of Bua's parts tin. The tin never runs out completely; parts left over decide the final rating.
 - **Bua's bench:** a free board with every part, no goals, open from the start of stall 3.
 
+## 4a. What ties the night together
+
+All of it is in `curio/src/workshop/jobs/night.ts`, woven between the teaching beats by `withNight`, with the clock in `clock.ts`.
+
+- **The clock.** Story time, never a real timer: it moves as the story moves. Each slip (a wrong answer or a burnt part) costs a minute, up to 12, so the wheel always turns before midnight. Nobody can lose the chapter by being slow.
+- **Babu looks in** after every four slips, at most three times, with one line of teasing. Bua or Pinky always answers with something kind.
+- **Reading cards.** After the key puzzle of a stall the player keeps what was measured, eight cards in all. The check script confirms that the numbers are right.
+- **The switch.** A mended stall stays dark until the player pulls its switch.
+- **The showdown.** Babu says five things students often believe (the first lamp eats the current; more branches mean more resistance; length and thickness don't matter; double current gives double heat; electrons are used up). The player answers each with a card. A wrong card gets a reply and another try.
+- **The ending.** The player sees the lit fair from the top of the wheel at midnight, while Babu carries the toolbox.
+
 ## 5. The mela, stall by stall
 
 | # | Stall | Teaches | The job (our own numbers) | Answer |
@@ -78,7 +89,7 @@ A small-town winter mela, last night of the season. At dusk the power fails and 
 | 5 | **The food lane** | E13, E14, E12 | The same lane must keep going when one stall shuts. Rewire 4, 6 and 12 Ω in parallel on 12 V. Then make exactly 6 Ω from three 4 Ω coils. | 3 A + 2 A + 1 A = 6 A, Rp = 2 Ω; two in parallel, then one in series |
 | 6 | **The jalebi stove** | E15, E16, E18, E11 | Why does the coil glow and not the cord, when the same current runs through both? Choose the coil's material. A 55 Ω coil on 220 V: current, power, heat in 30 s? | 4 A, 880 W, 26 400 J |
 | 7 | **The main box** | E17–E19, all | Everything on one 220 V line: stove 880 W, lamps 440 W, loudspeaker 220 W. Babu wants to fit thick wire instead of a fuse. Choose the fuse and prove why. Then the night's bill: 5 hours at ₹10 a unit. | 7 A, so the 10 A fuse; 7.7 kWh, ₹77 |
-| — | **The giant wheel** | all | The last switch. The mela lights up. | |
+| — | **The giant wheel** | all | The showdown with Babu, then the safety panel: three rings of lamps, a fuse and an ammeter on 12 V. The last switch. | |
 
 **Safety:** hands-on building uses cells and a 12 V battery only. On 220 V jobs the player measures, calculates and chooses; the main is off and Bua says why. The end screen repeats that mains wiring is for a trained electrician.
 

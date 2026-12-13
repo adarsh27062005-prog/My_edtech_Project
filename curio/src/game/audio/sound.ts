@@ -6,7 +6,7 @@
  * The context starts on the first user gesture (the title-screen button).
  */
 
-type Ambience = "wind" | "fire" | "room" | "rain" | "hum";
+type Ambience = "wind" | "fire" | "room" | "rain" | "hum" | "fair" | "sizzle";
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -115,6 +115,58 @@ export function setAmbience(kind: Ambience) {
       crackleTimer = setTimeout(crackle, 60 + Math.random() * (Math.random() < 0.2 ? 900 : 260));
     };
     crackle();
+  } else if (kind === "fair" || kind === "sizzle") {
+    // A crowd, some way off: two bands of voices that swell and thin out on their own slow beats.
+    lp.frequency.value = 1500;
+    lp.disconnect();
+    for (const [freq, q, vol, rates] of [
+      [330, 1.1, 0.8, [0.23, 1.9, 3.1]],
+      [760, 1.6, 0.5, [0.31, 2.6, 4.3]],
+    ] as [number, number, number, number[]][]) {
+      const band = ctx.createBiquadFilter();
+      band.type = "bandpass";
+      band.frequency.value = freq;
+      band.Q.value = q;
+      const g = ctx.createGain();
+      g.gain.value = vol;
+      for (const r of rates) {
+        const lfo = ctx.createOscillator();
+        const depth = ctx.createGain();
+        lfo.frequency.value = r * (0.9 + Math.random() * 0.2);
+        depth.gain.value = vol * 0.22;
+        lfo.connect(depth).connect(g.gain);
+        lfo.start();
+        nodes.push(lfo);
+      }
+      lp.connect(band).connect(g).connect(out);
+    }
+    out.gain.setTargetAtTime(0.34, t, 1.4);
+    // Now and then: a toy whistle or a bell at some stall. At the stove, hot oil instead.
+    const now = () => {
+      if (!ctx || current?.kind !== kind) return;
+      if (kind === "sizzle") {
+        const n = noiseSource(false);
+        const hp = ctx.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.value = 3500 + Math.random() * 3000;
+        const g = ctx.createGain();
+        const at = ctx.currentTime;
+        const d = 0.05 + Math.random() * 0.16;
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(0.1 + Math.random() * 0.16, at + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + d);
+        n.connect(hp).connect(g).connect(out);
+        n.start(at, Math.random());
+        n.stop(at + d + 0.05);
+        crackleTimer = setTimeout(now, 35 + Math.random() * 90);
+        return;
+      }
+      const f = [1174, 1318, 1568][Math.floor(Math.random() * 3)];
+      if (Math.random() < 0.5) [0, 0.16].forEach((w) => blip(f, 0.5, "sine", 0.008, w));
+      else blip(f * 0.75, 0.28, "triangle", 0.007, 0, f);
+      crackleTimer = setTimeout(now, 3500 + Math.random() * 7000);
+    };
+    crackleTimer = setTimeout(now, kind === "sizzle" ? 200 : 2500);
   } else if (kind === "rain") {
     // Monsoon: a wide hiss with a low roof-drum under it.
     lp.frequency.value = 5200;
@@ -274,6 +326,47 @@ export const sfx = {
     n.connect(f).connect(g).connect(master);
     n.start(t, Math.random());
     n.stop(t + 0.5);
+  },
+  /** Lamps catching: the hum, the flicker, then a warm chord. Timed to the fair's light-up. */
+  lights() {
+    [0.5, 0.78, 1.02].forEach((w) => {
+      burst("bandpass", 2600, 0.05, 0.05, w);
+      blip(100, 0.12, "sawtooth", 0.018, w);
+    });
+    [294, 370, 440, 587].forEach((f, i) => blip(f, 2, "sine", 0.04, 1.35 + i * 0.09));
+  },
+  /** Clapping and a cheer. `size` 1 is a handful of people, 3 is the whole mela. */
+  cheer(size = 1, when = 1.7) {
+    for (let i = 0; i < 16 * size; i++) burst("bandpass", 1100 + Math.random() * 1300, 0.04, 0.02 + Math.random() * 0.035, when + Math.random() ** 1.4 * (1.2 + size * 0.7));
+    for (let i = 0; i < size * 3; i++) {
+      const f = 330 + Math.random() * 260;
+      blip(f, 0.5 + Math.random() * 0.4, "triangle", 0.007, when + Math.random() * 0.5, f * 1.35);
+    }
+  },
+  /** Ten thousand glass bangles, stirring. */
+  glass() {
+    for (let i = 0; i < 16; i++) blip(2300 + Math.random() * 2600, 0.35, "sine", 0.009, 1.5 + Math.random() * 1.5);
+  },
+  /** A dholak roll: the puppets take the stage. */
+  drum() {
+    [0, 0.22, 0.44, 0.55, 0.66, 0.88].forEach((w, i) => {
+      blip(i % 2 ? 190 : 96, 0.16, "sine", 0.12, 1.6 + w, i % 2 ? 150 : 62);
+      burst("lowpass", 900, 0.04, 0.05, 1.6 + w);
+    });
+  },
+  /** Oil meeting batter. */
+  sizzle() {
+    burst("highpass", 3800, 1.6, 0.07, 1.6);
+  },
+  /** The giant wheel: a groan, then the motor picks up. */
+  motor() {
+    blip(46, 2.2, "sawtooth", 0.07, 1.2, 92);
+    blip(140, 1.1, "triangle", 0.03, 1.4, 88);
+    burst("lowpass", 260, 1.8, 0.16, 1.3);
+  },
+  /** A clock's tick: that cost a minute. */
+  tick() {
+    [0.35, 0.6].forEach((w) => blip(1500, 0.03, "square", 0.02, w));
   },
   page() {
     burst("highpass", 2500, 0.18, 0.04);

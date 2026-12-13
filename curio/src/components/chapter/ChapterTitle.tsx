@@ -48,7 +48,7 @@ export default function ChapterTitle({
         <Link
           href="/chapters"
           transitionTypes={["step-out"]}
-          className="lamp-focus text-[1cqw] text-[#a99f90] underline decoration-dotted underline-offset-4 hover:text-[#ece4d6]"
+          className="lamp-focus relative text-[1cqw] text-[#a99f90] before:absolute before:-inset-x-[1cqw] before:-inset-y-[1.6cqw] pointer-coarse:text-[1.5cqw] underline decoration-dotted underline-offset-4 hover:text-[#ece4d6]"
         >
           All chapters
         </Link>
@@ -77,7 +77,7 @@ export default function ChapterTitle({
         <div className="rise mt-[2cqw]" style={{ animationDelay: "300ms" }}>
           <AudioSwitches framed />
         </div>
-        <p className="rise mt-[2.6cqw] text-[1cqw] italic text-[#a99f90]" style={{ animationDelay: "360ms" }}>
+        <p className="rise mt-[2.6cqw] text-[1cqw] italic pointer-coarse:text-[1.4cqw] text-[#a99f90]" style={{ animationDelay: "360ms" }}>
           {source}. Best with sound on.
         </p>
       </div>

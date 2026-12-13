@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   // 127.0.0.1 is this same computer, but Next only trusts the name "localhost" by default,
   // so opening 127.0.0.1:3000 left the page blank.
   allowedDevOrigins: ["127.0.0.1", "10.*.*.*", "192.168.*.*", "172.*.*.*"],
+  // Typeface files never change under the same name.
+  headers: async () => [{ source: "/fonts/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
