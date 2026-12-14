@@ -1,0 +1,11 @@
+# What is NOT sent to the host. public/story-text/ is sent on purpose: the test link is locked (src/proxy.ts).
+.env*
+.next
+.vercel
+node_modules
+private
+art-source
+voice-source
+scripts
+public/voice-test.html
+*.tsbuildinfo
