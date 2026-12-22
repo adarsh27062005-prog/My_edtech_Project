@@ -9,6 +9,8 @@ import { join } from "node:path";
 import { case01 } from "../src/game/case/case01";
 import { case01act2 } from "../src/game/case/case01-act2";
 import { case01act3 } from "../src/game/case/case01-act3";
+import { job01 } from "../src/heist/jobs/job01";
+import { SETS, TIPS } from "../src/heist/world/staging";
 import { Floor } from "../src/world/floor";
 import type { PlaceInfo, V2 } from "../src/world/place";
 
@@ -47,6 +49,18 @@ for (const [act, c] of [[1, case01], [2, case01act2], [3, case01act3]] as const)
   for (const [k, s] of Object.entries(I.exits)) reach(name, I, `exit "${k}"`, s.stand);
   for (const [k, p] of Object.entries(I.people)) { ok(f.inside(p.at[0], p.at[1]), `${name}: ${k} stands outside`); reach(name, I, `talking to ${k}`, p.talk ?? p.at, p.talk ? .4 : 1.6); }
   const trail = (I as { trail?: V2[] }).trail; trail?.forEach((t, i) => reach(name, I, `print ${i + 1}`, t, .6));
+}
+
+// The heist: every lock, person and tip has its corner, and you can walk there from where the crew stands.
+for (const room of job01.rooms) {
+  const S = SETS[room.id], I = S && info(S.place); if (!S || !I) { missing.add(S?.place ?? room.id); continue; } const f = new Floor(I);
+  // Barred doorways open one after another as the locks are solved; whether they open is the play-through's job.
+  const barred = I.blocks.filter((b) => b[5] <= 1.3 && Math.hypot(b[3], b[2]) < 4.5); for (const b of barred) f.unbar(b[0], b[1]);
+  const walk = (what: string, to: V2, near = .4) => { const s = I.starts.start, way = f.path(s[0], s[1], to[0], to[1]), end = way?.[way.length - 1]; ok(end && Math.hypot(end[0] - to[0], end[1] - to[1]) < near, `${room.id}: ${what} can't be reached${end ? `, gets to ${end.map((v) => v.toFixed(2))}` : ""}`); };
+  for (const [beat, a] of Object.entries(S.at)) { ok(room.beats[+beat], `${room.id}: no beat ${beat}`); const w = I.spots[a.spot] ?? I.exits[a.spot], p = I.people[a.spot]; ok(w || p, `${room.id}: no spot "${a.spot}"`); if (w || p) walk(a.spot, w ? w.stand : (p.talk ?? p.at), w || p.talk ? .4 : 1.6); }
+  for (const t of TIPS.filter((q) => q.room === room.id)) { ok(I.spots[t.spot], `${room.id}: no spot for the tip "${t.id}"`); if (I.spots[t.spot]) walk(`tip ${t.id}`, I.spots[t.spot].stand); }
+  for (const [, s] of S.from ?? []) ok(I.starts[s], `${room.id}: no start "${s}"`);
+  for (const n of ["nani", "bunty"]) { ok(I.people[n], `${room.id}: ${n} has no place`); ok(people.has(n), `no body for ${n}`); }
 }
 
 bad.forEach((b) => console.log("  ✗", b));

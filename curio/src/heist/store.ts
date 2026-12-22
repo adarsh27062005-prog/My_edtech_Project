@@ -31,6 +31,8 @@ interface Saved {
   cleared: number;
   /** Notebook notes the player has already seen, so new ones can be marked. */
   notesSeen: string[];
+  /** Exam tips found by looking round the rooms. */
+  tips: string[];
 }
 
 interface State extends Saved {
@@ -49,6 +51,7 @@ interface State extends Saved {
   hint: () => void;
   setBind: (b: Record<string, string>) => void;
   markNotesSeen: (ids: string[]) => void;
+  foundTip: (id: string) => void;
   restart: () => void;
 }
 
@@ -61,6 +64,7 @@ const fresh = (): Saved => ({
   scores: JOB.rooms.map(() => ({ wrong: 0, hints: 0, sweeps: 0 })),
   cleared: 0,
   notesSeen: [],
+  tips: [],
 });
 
 const bump = (scores: RoomScore[], room: number, f: (s: RoomScore) => RoomScore) => scores.map((s, i) => (i === room ? f(s) : s));
@@ -105,6 +109,7 @@ export const useHeist = create<State>()(
         ids.forEach((i) => seen.add(i));
         set({ notesSeen: [...seen] });
       },
+      foundTip: (id) => set((s) => (s.tips.includes(id) ? s : { tips: [...s.tips, id] })),
       restart: () => {
         useStoryLog.getState().clear("heist");
         set({ ...fresh(), screen: "room" });
@@ -125,6 +130,7 @@ export const useHeist = create<State>()(
         scores: s.scores,
         cleared: s.cleared,
         notesSeen: s.notesSeen ?? [],
+        tips: s.tips ?? [],
       }),
     },
   ),

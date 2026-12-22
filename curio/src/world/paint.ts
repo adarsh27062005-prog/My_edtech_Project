@@ -225,7 +225,7 @@ void main(){
 }`;
 
 /** Metres covered by one repeat of the painted grounds. */
-const TILE: Record<string, number> = { snow: 6, trodden: 4.5, road: 4.2, setts: 1.7, paving: 2.3, mud: 4.5, flag: 1.9, plaster: 3, floor: 1.9, brick: 1.12, stock: 1.12, sootbrick: 1.12, charred: 2.4 };
+const TILE: Record<string, number> = { snow: 6, trodden: 4.5, road: 4.2, setts: 1.7, paving: 2.3, mud: 4.5, flag: 1.9, plaster: 3, floor: 1.9, brick: 1.12, stock: 1.12, sootbrick: 1.12, charred: 2.4, concrete: 2.4, stucco: 3.2, leaves: 1.3, asphalt: 3.2 };
 
 /** Plain colours for things too small to need a painted tile. */
 const PLAIN: Record<string, [number, number, number]> = {

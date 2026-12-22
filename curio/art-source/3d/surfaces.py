@@ -130,6 +130,12 @@ SHEETS = {
     "stock-parts": ("parts", ["s-quilts", "s-hats", "s-boots", "s-cloth", "s-jars", "s-food", "s-wigs", "s-masks", "rail-coats", "rail-costumes", "stand-coat", "stand-dress"], {"rail-coats": 448, "rail-costumes": 448}, (3, 4)),
     "london-sky": ("sky", ["sky-london"]),
     "flat-parts": ("parts", ["flat-coat", "flat-clothes", "flat-bandages", "flat-gloves", "flat-notes", "flat-burnt", "flat-ledger", "flat-news", "flat-boxes", "flat-meal", "flat-sweets", "flat-money"], 384, (3, 4)),
+    "heist-a": ("tiles", ["concrete", "stucco", "steelplate", "leaves"]),
+    "heist-b": ("tiles", ["asphalt", "tin", "tarp", "bamboo"]),
+    "heist-parts": ("parts", ["door-teak", "win-arch", "frame-seth", "vault-door", "safe-door", "fuse-box", "deposit", "palm-pot", "frame-modern", "lock-screen", "gauge", "strongbox"], {"door-teak": 512, "win-arch": 512, "vault-door": 640, "deposit": 512, "frame-seth": 448}, (3, 4)),
+    "bombay-parts": ("parts", ["flats", "arcade", "taxi-front", "taxi-side", "taxi-back", "tree-palm", "tree-rain", "bougain", "gate-leaf", "shutter", "plan-board", "win-slats"], {"flats": 640, "arcade": 640, "taxi-side": 640, "taxi-front": 448, "taxi-back": 448, "tree-palm": 640, "tree-rain": 768, "gate-leaf": 512, "bougain": 512, "plan-board": 512}, (3, 4)),
+    "bombay-sky": ("sky", ["sky-bombay"]),
+    "dawn-sky": ("sky", ["sky-dawn"]),
 }
 if __name__ == "__main__":
     for s in (sys.argv[1:] or SHEETS):

@@ -7,6 +7,7 @@ import { solvePair } from "@/heist/math/linear";
 import { toNumber } from "@/heist/math/rational";
 import { notes01, noteOpen, type Note, type NoteBlock, type Progress } from "@/heist/notes";
 import { JOB, useHeist } from "@/heist/store";
+import { TIPS, type Tip } from "@/heist/world/staging";
 import type { Grid } from "@/heist/types";
 
 /** Which notes the player has reached, and which of those are new since the last look. */
@@ -33,7 +34,9 @@ export default function Notebook({ onClose }: { onClose: () => void }) {
   });
   useEffect(() => () => markSeen(openNow.current), [markSeen]);
 
-  const flow = useMemo(() => <Flow notes={open} bind={bind} fresh={freshAtOpen} total={total} />, [open, bind, freshAtOpen, total]);
+  const found = useHeist((s) => s.tips);
+  const tips = useMemo(() => TIPS.filter((t) => found.includes(t.id)), [found]);
+  const flow = useMemo(() => <Flow notes={open} bind={bind} fresh={freshAtOpen} total={total} tips={tips} />, [open, bind, freshAtOpen, total, tips]);
   const target = freshAtOpen[0] ?? open[open.length - 1]?.id;
   const here = JOB.rooms[room];
   const next =
@@ -72,7 +75,7 @@ function Cover() {
 }
 
 /** The notebook's text, in reading order. Page 0 is the inside front page. */
-function Flow({ notes, bind, fresh, total }: { notes: Note[]; bind: Record<string, string>; fresh: string[]; total: number }) {
+function Flow({ notes, bind, fresh, total, tips }: { notes: Note[]; bind: Record<string, string>; fresh: string[]; total: number; tips: Tip[] }) {
   const f = (t: string) => fill(t, bind);
   return (
     <>
@@ -95,6 +98,16 @@ function Flow({ notes, bind, fresh, total }: { notes: Note[]; bind: Record<strin
         </div>
       ))}
       {notes.length > 0 && notes.length < total && <p className="nb-pencil mt-[var(--lh)] text-center">(more notes as the job goes on)</p>}
+      {tips.length > 0 && (
+        <section className="mt-[var(--lh)]">
+          <h3 className="nb-h keep">Exam tips I found lying about</h3>
+          {tips.map((t) => (
+            <p key={t.id} className="keep">
+              <span className="nb-red">{t.label}.</span> {t.text}
+            </p>
+          ))}
+        </section>
+      )}
     </>
   );
 }

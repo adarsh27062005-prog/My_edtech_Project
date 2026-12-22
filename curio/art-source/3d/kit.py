@@ -27,6 +27,7 @@ TILE = Sizes({
     "stone": 2.2, "floor": 1.9, "slate": 2.4, "trodden": 4.5, "plaster": 3.0, "timber": 1.6, "road": 4.2, "thatch": 2.6,
     "brick": 1.5, "ashlar": 2.6, "snow": 6.0, "hedge": 1.5,
     "panel": 1.05, "flag": 1.9, "quilt": 1.1, "lime": 3.0, "damask": 1.5, "marble": 2.2, "velvet": 3.0, "leather": .8, "stock": 1.5, "setts": 1.7, "paving": 2.3, "charred": 2.4, "mud": 4.5, "portland": 3.0, "sootbrick": 1.12,
+    "concrete": 2.4, "stucco": 3.2, "steelplate": 1.5, "leaves": 1.3, "asphalt": 3.2, "tin": 1.2, "tarp": 1.7, "bamboo": .7,
 })
 
 
@@ -275,7 +276,7 @@ class Set:
 def to_blender(p): return (p[0], -p[2], p[1])
 
 
-COLOR = {"stone": (.52, .46, .36), "floor": (.36, .22, .11), "slate": (.22, .3, .42), "trodden": (.72, .78, .9), "plaster": (.72, .62, .44), "timber": (.13, .09, .06), "road": (.36, .3, .26), "thatch": (.42, .32, .16), "brick": (.42, .16, .1), "ashlar": (.42, .4, .34), "snow": (.82, .87, .95), "hedge": (.2, .28, .26), "iron": (0.035, 0.036, 0.045), "panel": (0.18, 0.09, 0.03), "flag": (0.34, 0.3, 0.23), "quilt": (0.25, 0.19, 0.16), "lime": (0.55, 0.54, 0.51), "damask": (0.05, 0.06, 0.03), "marble": (0.32, 0.29, 0.23), "velvet": (0.09, 0.01, 0.02), "leather": (0.11, 0.06, 0.03), "stock": (0.19, 0.13, 0.06), "setts": (0.08, 0.1, 0.14), "paving": (0.18, 0.19, 0.19), "charred": (0.08, 0.05, 0.03), "brass": (0.42, 0.27, 0.08), "glass": (0.1, 0.16, 0.16), "white": (0.8, 0.78, 0.72), "black": (0.012, 0.012, 0.014), "red": (0.42, 0.05, 0.035), "green": (0.05, 0.16, 0.09), "blue": (0.05, 0.1, 0.26), "cream": (0.66, 0.56, 0.38), "wax": (0.75, 0.68, 0.5), "linen": (0.62, 0.57, 0.47), "ember": (0.5, 0.12, 0.03), "ash": (0.12, 0.11, 0.11), "paper": (0.66, 0.58, 0.42), "silver": (0.4, 0.41, 0.42), "pink": (0.62, 0.16, 0.28), "yellow": (0.7, 0.45, 0.06), "purple": (0.22, 0.06, 0.28), "copper": (0.40, 0.16, 0.07), "ironwork": (0.09, 0.15, 0.18), "skin": (0.3, 0.15, 0.08), "steel": (0.2, 0.22, 0.25), "rope": (0.36, 0.26, 0.14), "teal": (0.05, 0.24, 0.24), "orange": (0.62, 0.2, 0.03), "brown": (0.12, 0.06, 0.03), "lead": (0.04, 0.042, 0.05), "oak": (0.17, 0.085, 0.036), "walnut": (0.085, 0.042, 0.022), "soot": (0.018, 0.016, 0.016), "bark": (0.1, 0.065, 0.04), "bottle": (0.035, 0.075, 0.03), "amber": (0.2, 0.085, 0.015), "pewter": (0.23, 0.25, 0.28), "enamel": (0.42, 0.33, 0.16), "maroon": (0.16, 0.022, 0.03), "navy": (0.03, 0.045, 0.11), "tan": (0.36, 0.24, 0.12), "ink": (0.015, 0.018, 0.05), "felt": (0.13, 0.08, 0.045), "greatcoat": (0.085, 0.085, 0.07), "charcoal": (0.05, 0.05, 0.055), "flesh": (0.52, 0.27, 0.17), "slab": (0.3, 0.3, 0.29), "water": (0.05, 0.09, 0.13), "moss": (0.09, 0.13, 0.04), "mud": (.16, .11, .07), "steam": (.24, .28, .30), "portland": (.24, .22, .18), "sootbrick": (.03, .024, .022)}
+COLOR = {"stone": (.52, .46, .36), "floor": (.36, .22, .11), "slate": (.22, .3, .42), "trodden": (.72, .78, .9), "plaster": (.72, .62, .44), "timber": (.13, .09, .06), "road": (.36, .3, .26), "thatch": (.42, .32, .16), "brick": (.42, .16, .1), "ashlar": (.42, .4, .34), "snow": (.82, .87, .95), "hedge": (.2, .28, .26), "iron": (0.035, 0.036, 0.045), "panel": (0.18, 0.09, 0.03), "flag": (0.34, 0.3, 0.23), "quilt": (0.25, 0.19, 0.16), "lime": (0.55, 0.54, 0.51), "damask": (0.05, 0.06, 0.03), "marble": (0.32, 0.29, 0.23), "velvet": (0.09, 0.01, 0.02), "leather": (0.11, 0.06, 0.03), "stock": (0.19, 0.13, 0.06), "setts": (0.08, 0.1, 0.14), "paving": (0.18, 0.19, 0.19), "charred": (0.08, 0.05, 0.03), "brass": (0.42, 0.27, 0.08), "glass": (0.1, 0.16, 0.16), "white": (0.8, 0.78, 0.72), "black": (0.012, 0.012, 0.014), "red": (0.42, 0.05, 0.035), "green": (0.05, 0.16, 0.09), "blue": (0.05, 0.1, 0.26), "cream": (0.66, 0.56, 0.38), "wax": (0.75, 0.68, 0.5), "linen": (0.62, 0.57, 0.47), "ember": (0.5, 0.12, 0.03), "ash": (0.12, 0.11, 0.11), "paper": (0.66, 0.58, 0.42), "silver": (0.4, 0.41, 0.42), "pink": (0.62, 0.16, 0.28), "yellow": (0.7, 0.45, 0.06), "purple": (0.22, 0.06, 0.28), "copper": (0.40, 0.16, 0.07), "ironwork": (0.09, 0.15, 0.18), "skin": (0.3, 0.15, 0.08), "steel": (0.2, 0.22, 0.25), "rope": (0.36, 0.26, 0.14), "teal": (0.05, 0.24, 0.24), "orange": (0.62, 0.2, 0.03), "brown": (0.12, 0.06, 0.03), "lead": (0.04, 0.042, 0.05), "oak": (0.17, 0.085, 0.036), "walnut": (0.085, 0.042, 0.022), "soot": (0.018, 0.016, 0.016), "bark": (0.1, 0.065, 0.04), "bottle": (0.035, 0.075, 0.03), "amber": (0.2, 0.085, 0.015), "pewter": (0.23, 0.25, 0.28), "enamel": (0.42, 0.33, 0.16), "maroon": (0.16, 0.022, 0.03), "navy": (0.03, 0.045, 0.11), "tan": (0.36, 0.24, 0.12), "ink": (0.015, 0.018, 0.05), "felt": (0.13, 0.08, 0.045), "greatcoat": (0.085, 0.085, 0.07), "charcoal": (0.05, 0.05, 0.055), "flesh": (0.52, 0.27, 0.17), "slab": (0.3, 0.3, 0.29), "water": (0.05, 0.09, 0.13), "moss": (0.09, 0.13, 0.04), "mud": (.16, .11, .07), "steam": (.24, .28, .30), "portland": (.24, .22, .18), "sootbrick": (.03, .024, .022), "concrete": (.21, .21, .2), "stucco": (.67, .58, .42), "steelplate": (.04, .065, .086), "leaves": (.048, .083, .025), "asphalt": (.081, .073, .062), "tin": (.21, .19, .16), "tarp": (.017, .075, .2), "bamboo": (.42, .22, .06)}
 
 
 def material(name):
@@ -456,7 +457,9 @@ def build(s: Set, light=1024, samples=256, sky=(.2, .28, .5), sky_power=1.0, moo
             q.data.color_attributes.new(key, "FLOAT_COLOR", "CORNER"); q.data.color_attributes.active_color = q.data.color_attributes[key]
             bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"})
             if q is o: continue
-            c = np.empty(len(q.data.loops) * 4, np.float32); q.data.color_attributes[key].data.foreach_get("color", c); a = o.data.color_attributes.new(key, "FLOAT_COLOR", "CORNER"); a.data.foreach_set("color", c); q.hide_render = True
+            c = np.empty(len(q.data.loops) * 4, np.float32); q.data.color_attributes[key].data.foreach_get("color", c)
+            c = np.maximum(c, ajar(s, movers, o, q, key))
+            a = o.data.color_attributes.new(key, "FLOAT_COLOR", "CORNER"); a.data.foreach_set("color", c); q.hide_render = True
         print(f"light '{key}' in {time.time() - t0:.0f}s")
     d = WORK / s.name; d.mkdir(parents=True, exist_ok=True)
     pack = {f"big/{k}": v for k, v in arrays(big).items()}
@@ -466,6 +469,17 @@ def build(s: Set, light=1024, samples=256, sky=(.2, .28, .5), sky_power=1.0, moo
     pack |= {"light/" + k: v for k, v in maps.items()}
     np.savez(d / "mesh.npz", **pack); (d / "place.json").write_text(json.dumps(s.data))
     print(f"done in {time.time() - t0:.0f}s -> {d}")
+
+
+def ajar(s, movers, o, q, key):
+    """The light things catch once they stand open (a door by its angle `open`, a drawer by `slide`), so that nothing opens onto black."""
+    shut = np.zeros(len(q.data.loops) * 4, np.float32); d = {n: s.data["movers"][n] for n in movers}; mine = next((n for n in movers if movers[n] is o), None)
+    if mine and not (d[mine].get("open") or d[mine].get("slide")) or not mine: return shut
+    e = d[mine]; was = q.location.copy(), q.rotation_euler.copy(); r = math.radians(e["ry"]); k = e.get("slide", 0)
+    at = e["at"]; q.location = to_blender((at[0] + math.sin(r) * k, at[1], at[2] + math.cos(r) * k)); q.rotation_euler = (0, 0, r + math.radians(e.get("open", 0)))
+    bpy.context.view_layer.update(); q.data.color_attributes.new(key + "+", "FLOAT_COLOR", "CORNER"); q.data.color_attributes.active_color = q.data.color_attributes[key + "+"]
+    bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}); q.data.color_attributes[key + "+"].data.foreach_get("color", shut)
+    q.location, q.rotation_euler = was; return shut
 
 
 def weigh(ob, layer, weights):

@@ -16,8 +16,11 @@ export class Floor {
     this.rounds = info.rounds.map(([x, z, r, h]) => ({ x, z, r, h })); this.bounds = info.bounds;
     const xs = info.bounds.map((b) => b[0]), zs = info.bounds.map((b) => b[1]); this.x0 = Math.min(...xs); this.z0 = Math.min(...zs);
     this.nx = Math.ceil((Math.max(...xs) - this.x0) / CELL) + 1; this.nz = Math.ceil((Math.max(...zs) - this.z0) / CELL) + 1; this.open = new Uint8Array(this.nx * this.nz);
-    for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) this.open[j * this.nx + i] = this.free(this.x0 + i * CELL, this.z0 + j * CELL, BODY + .02) ? 1 : 0;
+    this.survey();
   }
+  private survey() { for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) this.open[j * this.nx + i] = this.free(this.x0 + i * CELL, this.z0 + j * CELL, BODY + .02) ? 1 : 0; }
+  /** A door swings open: the low block that stood for it goes. */
+  unbar(x: number, z: number) { const n = this.rects.length; this.rects = this.rects.filter((q) => q.h > 1.3 || Math.hypot(q.x - x, q.z - z) > .6); if (this.rects.length !== n) this.survey(); }
 
   inside(x: number, z: number): boolean {
     let c = false; const b = this.bounds;

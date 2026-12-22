@@ -8,6 +8,7 @@ import { case01act2 } from "../src/game/case/case01-act2";
 import { case01act3 } from "../src/game/case/case01-act3";
 import type { CaseFile } from "../src/game/case/types";
 import { job01 } from "../src/heist/jobs/job01";
+import { TIPS } from "../src/heist/world/staging";
 import { bench01 } from "../src/workshop/jobs/bench01";
 import { taunts } from "../src/workshop/jobs/night";
 import { corrections } from "./mela-says";
@@ -84,6 +85,8 @@ for (const job of [job01]) {
       add("nani", b.rule);
     }
 }
+
+walk(TIPS);
 
 // The workshop: the scenes, every lesson, and what Bua says about each answer.
 chapter = "mela";

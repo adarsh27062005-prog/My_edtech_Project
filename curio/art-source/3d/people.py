@@ -192,7 +192,7 @@ class Figure:
     def pair(self, p): self.parts.append(p); self.pairs.append(flipped(p, p.name + "R", rename)); return p
 
     # ------------------------------------------------------------ legs and shoes
-    def legs(self, rows, seen, top=(33, 38, 44), deep=1.12, S=16, texel=.9, col=None, erode=3, most=60):
+    def legs(self, rows, seen, top=(33, 38, 44), deep=1.12, S=16, texel=.9, col=None, erode=3, most=60, hold=.5):
         """rows from the hip to the ankle; from row 'seen' down the painting shows them, above that they are guessed. top: half width, depth front and back at the hip."""
         J, st = self.J, []; ks = [(J["hip"][1], J["hip"][0]), (J["knee"][1], J["knee"][0]), (J["ankle"][1], J["ankle"][0])]; zs = [(J["hip"][1], J["hip"][2]), (J["knee"][1], J["knee"][2]), (J["ankle"][1], J["ankle"][2])]; ref = None
         def look(y):
@@ -202,7 +202,7 @@ class Figure:
             if y >= seen: x, w, f, b = look(y); z, d = (f + b) / 2, (b - f) / 2
             else: t = min(1., (seen - y) / max(1, seen - J["hip"][1])); x, w, z, d = float(table(ks, y)) + (x1 - float(table(ks, seen))) * (1 - t), lerp(w1, top[0], t), lerp(z1, J["hip"][2], t), lerp(d1, (top[1] + top[2]) / 2, t)
             st.append([x, self.H(y), self.F(z), w, d])
-        p = limb("leg", st, S); y = np.array(rows, float)[:, None]; hy, ky, ay = J["hip"][1], J["knee"][1], J["ankle"][1]; h = (1 - smooth(hy - 15, hy + 50, y)) * .5; kn = smooth(ky - 30, ky + 30, y); fo = smooth(ay - 24, ay + 8, y) * .8
+        p = limb("leg", st, S); y = np.array(rows, float)[:, None]; hy, ky, ay = J["hip"][1], J["knee"][1], J["ankle"][1]; h = (1 - smooth(hy - 15, hy + 50, y)) * hold; kn = smooth(ky - 30, ky + 30, y); fo = smooth(ay - 24, ay + 8, y) * .8
         p.bones = [("hips", h), ("thighL", np.clip(1 - h - kn, 0, 1)), ("shinL", kn * (1 - fo)), ("footL", kn * fo)]; p.paint = {"erode": erode, "sharp": 2}; p.texel = texel; self.leg_end = st[-1]; return self.pair(p)
 
     def shoes(self, heel, toe, half, high=68, S=18, texel=1., sole=None, tall=(), front=1.2, point=0.):

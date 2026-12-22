@@ -13,9 +13,9 @@ def on_wall(s, w, d, side):
     with s.at(x, 0, z, ry): yield s
 
 
-def shell(s, w, d, h, wall="lime", floor="floor", ceil="plaster", holes=None, dado=None, beams=(), across=False, reveal=.26, reveal_mat=None, skirt=True, cornice=False, turn=False):
+def shell(s, w, d, h, wall="lime", floor="floor", ceil="plaster", holes=None, dado=None, beams=(), across=False, reveal=.26, reveal_mat=None, skirt=True, cornice=False, turn=False, gaps=None):
     """Four walls, floor and ceiling. holes = {"back": [(x0, y0, x1, y1), ...]} in each wall's own frame.
-    dado = (material, height). beams = where along x (or z, with across) the ceiling beams run."""
+    gaps = {"back": [(x0, x1), ...]}: where doors and the like interrupt the panelling. dado = (material, height). beams = where along x (or z, with across) the ceiling beams run."""
     holes = holes or {}; wall = wall if isinstance(wall, dict) else {k: wall for k in ("back", "right", "front", "left")}
     s.quad((-w / 2, 0, d / 2), (w / 2, 0, d / 2), (w / 2, 0, -d / 2), (-w / 2, 0, -d / 2), floor, turn=turn)
     if ceil: s.quad((-w / 2, h, -d / 2), (w / 2, h, -d / 2), (w / 2, h, d / 2), (-w / 2, h, d / 2), ceil)
@@ -25,7 +25,7 @@ def shell(s, w, d, h, wall="lime", floor="floor", ceil="plaster", holes=None, da
             s.wall((-L / 2, 0), (L / 2, 0), 0, h, wall[side], thick=reveal if H else 0, holes=[(a + L / 2, b, c + L / 2, e) for a, b, c, e in H], back=False, reveal=reveal_mat or wall[side])
             s.block(0, -.15, L + .6, .3, h=h)
             # what runs along the foot of the wall stops at the doors
-            low = lambda y: sorted((a, c) for a, b, c, e in H if b < y)
+            low = lambda y: sorted([(a, c) for a, b, c, e in H if b < y] + list((gaps or {}).get(side, [])))
             def runs(y):
                 x = -L / 2
                 for a, c in low(y):

@@ -311,7 +311,7 @@ def bake(part: Part, sheet: Sheet, w, h, pad=3):
         col += c * facing[..., None]; total += facing[..., None]
     col = col / np.maximum(total, 1e-9)
     if "under" in paint:
-        view, x0, y0, x1, y1 = paint["under"]; c = swatch(sheet.rgb, (x0, y0, x1, y1), gu / (S - 1) * w, gv / (R - 1) * h); t = smooth(.35, .75, -M[..., 1])[..., None]; col = col * (1 - t) + c * .86 * t
+        view, x0, y0, x1, y1 = paint["under"]; c = swatch(sheet.rgb, (x0, y0, x1, y1), gu / (S - 1) * w, gv / (R - 1) * h); t = (smooth(.35, .75, -M[..., 1]) * (1 - smooth(.3, .6, -M[..., 2])))[..., None]; col = col * (1 - t) + c * .86 * t
     return np.clip(col, 0, 1)
 
 

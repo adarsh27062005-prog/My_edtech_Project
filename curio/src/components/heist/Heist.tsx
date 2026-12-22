@@ -21,6 +21,9 @@ import Notebook, { useNotes } from "./Notebook";
 import { MenuKeys } from "@/components/chapter/MenuKeys";
 import StoryLog, { EarlierLines, LogButton } from "@/components/chapter/StoryLog";
 import { logLine } from "@/components/chapter/logStore";
+import { TIPS } from "@/heist/world/staging";
+import { useWalk } from "@/heist/world/state";
+import HeistScreen from "./HeistScreen";
 
 /** Paintings whose unpainted paper shows at the rim: drawn a little larger, so the frame crops it. */
 const PAPER_EDGE = new Set(["heist-vault", "heist-getaway"]);
@@ -133,6 +136,11 @@ function Dialogue({ beat, onDone }: { beat: SayBeat; onDone: () => void }) {
     }
   };
   useEffect(() => speak(line.who, line.text), [line]);
+  // The 3D camera turns to whoever speaks.
+  useEffect(() => {
+    useWalk.setState({ line: { who: line.who, i, of: beat.lines.length } });
+    return () => useWalk.setState({ line: null });
+  }, [line, i, beat]);
   // Every line goes into "Story so far", so it can be read again during the puzzles.
   useEffect(() => {
     logLine("heist", { kind: "line", who: c?.name ?? "", color: c?.color, text });
@@ -264,14 +272,16 @@ function Room() {
   const { room, beat, next } = useHeist();
   const r = JOB.rooms[room];
   const b = r.beats[beat];
+  const open = useWalk((s) => s.open);
+  const simple = useWalk((s) => s.simple);
   useEffect(() => setAmbience(OUTDOOR.has(r.place) ? "rain" : "hum"), [r.place]);
   // A layout effect, so the room's heading lands in the log before its first line does.
   useLayoutEffect(() => logLine("heist", { kind: "place", text: r.name }), [r.name]);
   return (
     <>
-      <Backdrop place={r.place} dim={b.kind === "say" || b.kind === "intel" ? 0.35 : 0.65} />
+      <HeistScreen fallback={<Backdrop place={r.place} dim={b.kind === "say" || b.kind === "intel" ? 0.35 : 0.65} />} dim={open && !simple && b.kind !== "say" ? 0.5 : 0} />
       <TopBar />
-      <BeatView key={`${room}-${beat}`} beat={b} onDone={next} />
+      {open && <BeatView key={`${room}-${beat}`} beat={b} onDone={next} />}
       <SweepFlash />
     </>
   );
@@ -433,7 +443,7 @@ function Title() {
 }
 
 function Debrief() {
-  const { scores, restart } = useHeist();
+  const { scores, restart, tips } = useHeist();
   const r = rank(scores);
   useEffect(() => {
     sfx.solved();
@@ -452,6 +462,10 @@ function Debrief() {
           <dd className="math">{r.hints}</dd>
           <dt className="text-[var(--chalk-dim)]">Guard sweeps</dt>
           <dd className="math">{r.sweeps}</dd>
+          <dt className="text-[var(--chalk-dim)]">Exam tips found</dt>
+          <dd className="math">
+            {tips.length} of {TIPS.length}
+          </dd>
         </dl>
         <div className="mt-auto flex flex-wrap items-center gap-x-[1.2cqw] gap-y-[0.8cqw]">
           <Link href="/heist/exam" className="heist-focus brass-btn rounded-[0.5cqw] px-[1.5cqw] py-[0.6cqw] font-semibold">
