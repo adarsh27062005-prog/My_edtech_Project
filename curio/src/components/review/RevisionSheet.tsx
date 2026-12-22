@@ -4,7 +4,7 @@ import { case01act2 } from "@/game/case/case01-act2";
 import { case01act3 } from "@/game/case/case01-act3";
 import { job01 } from "@/heist/jobs/job01";
 import { bench01 } from "@/workshop/jobs/bench01";
-import PrintButton from "./PrintButton";
+import CoverSheet from "./CoverSheet";
 
 /**
  * One printable page per chapter: what the game taught, in exam shape, with NCERT references.
@@ -14,19 +14,23 @@ export default function RevisionSheet({ chapter }: { chapter: "footprints" | "he
   return (
     <main className="min-h-dvh w-full self-start bg-[#f4efe6] px-5 py-10 text-[#231d18] print:bg-white print:p-0">
       <article className="mx-auto max-w-3xl">
-        <nav className="mb-8 flex flex-wrap items-center gap-5 text-sm print:hidden">
-          <Link href="/chapters" transitionTypes={["step-out"]} className="py-2 underline decoration-dotted underline-offset-4">
-            All chapters
-          </Link>
-          <Link href={`/${chapter}/review`} className="py-2 underline decoration-dotted underline-offset-4">
-            Test yourself
-          </Link>
-          <Link href={`/${chapter}/exam`} className="py-2 underline decoration-dotted underline-offset-4">
-            Exam practice
-          </Link>
-          <PrintButton />
-        </nav>
-        {chapter === "footprints" ? <Footprints /> : chapter === "heist" ? <Heist /> : <Mela />}
+        <CoverSheet
+          nav={
+            <nav className="contents">
+              <Link href="/chapters" transitionTypes={["step-out"]} className="py-2 underline decoration-dotted underline-offset-4">
+                All chapters
+              </Link>
+              <Link href={`/${chapter}/review`} className="py-2 underline decoration-dotted underline-offset-4">
+                Test yourself
+              </Link>
+              <Link href={`/${chapter}/exam`} className="py-2 underline decoration-dotted underline-offset-4">
+                Exam practice
+              </Link>
+            </nav>
+          }
+        >
+          {chapter === "footprints" ? <Footprints /> : chapter === "heist" ? <Heist /> : <Mela />}
+        </CoverSheet>
         <p className="mt-10 border-t border-[#231d18]/15 pt-3 text-xs text-[#231d18]/60">Made with Curio. Every fact here is from your NCERT textbook; {chapter === "mela" ? "section" : "page"} numbers are given so you can check.</p>
       </article>
     </main>
@@ -41,6 +45,20 @@ function Ref({ children }: { children: React.ReactNode }) {
   return <span className="whitespace-nowrap text-sm italic text-[#231d18]/55"> {children}</span>;
 }
 
+/** Something to say from memory before looking: it can be covered. */
+function Say({ children }: { children: React.ReactNode }) {
+  return <span data-say="">{children}</span>;
+}
+/** A fact with its ending covered. "Label: the rest" keeps the label in view; a plain sentence keeps its first words as a clue. */
+function Fact({ text }: { text: string }) {
+  const at = text.search(/[:.=] /), cut = at >= 4 && at <= text.length - 8 ? at + 1 : text.split(" ").slice(0, 4).join(" ").length;
+  return (
+    <>
+      {text.slice(0, cut)} <Say>{text.slice(cut + 1)}</Say>
+    </>
+  );
+}
+
 function Footprints() {
   const r = case01act2.reenactment!;
   const board = case01act2.board!;
@@ -53,7 +71,9 @@ function Footprints() {
       <p className="mt-1 text-sm text-[#231d18]/70">The chapter starts with the footprints, which are fifth in his story.</p>
       <ol className="mt-3 list-decimal space-y-1 pl-6">
         {r.order.map((id) => (
-          <li key={id}>{r.moments.find((m) => m.id === id)!.text}.</li>
+          <li key={id}>
+            <Say>{r.moments.find((m) => m.id === id)!.text}.</Say>
+          </li>
         ))}
       </ol>
 
@@ -61,7 +81,7 @@ function Footprints() {
       <ul className="mt-3 space-y-2">
         {board.claims.map((c) => (
           <li key={c.id} className="break-inside-avoid">
-            <b>{c.text}</b> {c.solved}
+            <b>{c.text}</b> <Say>{c.solved}</Say>
           </li>
         ))}
       </ul>
@@ -78,7 +98,7 @@ function Footprints() {
           <ul className="mt-2 list-disc space-y-1 pl-6">
             {a.learned.map((l) => (
               <li key={l.text}>
-                {l.text}
+                <Fact text={l.text} />
                 <Ref>{l.page}</Ref>
               </li>
             ))}
@@ -110,18 +130,30 @@ function Heist() {
         <tbody>
           <tr className="border-b border-[#231d18]/10">
             <td className="py-1.5 pr-3">a₁/a₂ ≠ b₁/b₂</td>
-            <td className="py-1.5 pr-3">Cross at one point</td>
-            <td className="py-1.5">Exactly one (consistent)</td>
+            <td className="py-1.5 pr-3">
+              <Say>Cross at one point</Say>
+            </td>
+            <td className="py-1.5">
+              <Say>Exactly one (consistent)</Say>
+            </td>
           </tr>
           <tr className="border-b border-[#231d18]/10">
             <td className="py-1.5 pr-3">a₁/a₂ = b₁/b₂ = c₁/c₂</td>
-            <td className="py-1.5 pr-3">The same line</td>
-            <td className="py-1.5">Infinitely many (dependent, consistent)</td>
+            <td className="py-1.5 pr-3">
+              <Say>The same line</Say>
+            </td>
+            <td className="py-1.5">
+              <Say>Infinitely many (dependent, consistent)</Say>
+            </td>
           </tr>
           <tr>
             <td className="py-1.5 pr-3">a₁/a₂ = b₁/b₂ ≠ c₁/c₂</td>
-            <td className="py-1.5 pr-3">Parallel</td>
-            <td className="py-1.5">None (inconsistent)</td>
+            <td className="py-1.5 pr-3">
+              <Say>Parallel</Say>
+            </td>
+            <td className="py-1.5">
+              <Say>None (inconsistent)</Say>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -131,17 +163,25 @@ function Heist() {
       <div className="math mt-3 space-y-1 text-lg">
         <p>3x + 4y = 190 &nbsp;&nbsp;(1)</p>
         <p>5x + 2y = 200 &nbsp;&nbsp;(2)</p>
-        <p>(2) × 2: 10x + 4y = 400 &nbsp;&nbsp;(3)</p>
-        <p>(3) − (1): 7x = 210, so x = 30</p>
-        <p>In (1): 90 + 4y = 190, so y = 25</p>
-        <p>Check in (2): 5(30) + 2(25) = 150 + 50 = 200 ✓</p>
+        <p>
+          (2) × 2: <Say>10x + 4y = 400 &nbsp;&nbsp;(3)</Say>
+        </p>
+        <p>
+          (3) − (1): <Say>7x = 210, so x = 30</Say>
+        </p>
+        <p>
+          In (1): <Say>90 + 4y = 190, so y = 25</Say>
+        </p>
+        <p>
+          Check in (2): <Say>5(30) + 2(25) = 150 + 50 = 200 ✓</Say>
+        </p>
       </div>
 
       <H2>Everything the job taught</H2>
       <ul className="mt-2 list-disc space-y-1 pl-6">
         {job01.learned.map((l) => (
           <li key={l.text}>
-            {l.text}
+            <Fact text={l.text} />
             <Ref>NCERT {l.ref}</Ref>
           </li>
         ))}
@@ -181,7 +221,9 @@ function Mela() {
         <tbody>
           {FORMULAS.map(([f, what, ref]) => (
             <tr key={f} className="break-inside-avoid border-b border-[#231d18]/10 align-baseline">
-              <td className="math py-1.5 pr-3 font-semibold sm:whitespace-nowrap sm:pr-5 sm:text-lg">{f}</td>
+              <td className="math py-1.5 pr-3 font-semibold sm:whitespace-nowrap sm:pr-5 sm:text-lg">
+                <Say>{f}</Say>
+              </td>
               <td className="py-1.5 pr-3">{what}</td>
               <td className="whitespace-nowrap py-1.5 text-right">
                 <Ref>{ref}</Ref>
@@ -210,8 +252,12 @@ function Mela() {
           ].map((row) => (
             <tr key={row[0]} className="border-b border-[#231d18]/10">
               <td className="py-1.5 pr-3 font-semibold">{row[0]}</td>
-              <td className="py-1.5 pr-3">{row[1]}</td>
-              <td className="py-1.5">{row[2]}</td>
+              <td className="py-1.5 pr-3">
+                <Say>{row[1]}</Say>
+              </td>
+              <td className="py-1.5">
+                <Say>{row[2]}</Say>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -220,10 +266,18 @@ function Mela() {
       <H2>Worked example: three lamps on 12 V</H2>
       <p className="mt-1 text-sm text-[#231d18]/70">4 Ω, 6 Ω and 12 Ω, in parallel.</p>
       <div className="math mt-3 space-y-1 text-lg">
-        <p>Currents: 12 ÷ 4 = 3 A, 12 ÷ 6 = 2 A, 12 ÷ 12 = 1 A</p>
-        <p>Total: I = 3 + 2 + 1 = 6 A</p>
-        <p>1/Rp = 1/4 + 1/6 + 1/12 = 6/12, so Rp = 2 Ω</p>
-        <p>Check: V/I = 12 ÷ 6 = 2 Ω ✓</p>
+        <p>
+          Currents: <Say>12 ÷ 4 = 3 A, 12 ÷ 6 = 2 A, 12 ÷ 12 = 1 A</Say>
+        </p>
+        <p>
+          Total: <Say>I = 3 + 2 + 1 = 6 A</Say>
+        </p>
+        <p>
+          1/Rp = <Say>1/4 + 1/6 + 1/12 = 6/12, so Rp = 2 Ω</Say>
+        </p>
+        <p>
+          Check: <Say>V/I = 12 ÷ 6 = 2 Ω ✓</Say>
+        </p>
       </div>
 
       <H2>Four sums the exercises like</H2>
@@ -234,7 +288,9 @@ function Mela() {
               {ask}
               <Ref>{ref}</Ref>
             </dt>
-            <dd className="math mt-0.5 text-lg">{line}</dd>
+            <dd className="math mt-0.5 text-lg">
+              <Say>{line}</Say>
+            </dd>
           </div>
         ))}
       </dl>
@@ -242,16 +298,20 @@ function Mela() {
       <H2>The right material for the job</H2>
       <ul className="mt-2 list-disc space-y-1 pl-6">
         <li>
-          Supply lines: copper or aluminium, because their resistivity is low.<Ref>11.5</Ref>
+          Supply lines: <Say>copper or aluminium, because their resistivity is low.</Say>
+          <Ref>11.5</Ref>
         </li>
         <li>
-          Heaters, irons, toasters: an alloy. Higher resistivity, and it doesn&rsquo;t oxidise (burn) easily when hot.<Ref>11.5</Ref>
+          Heaters, irons, toasters: <Say>an alloy. Higher resistivity, and it doesn&rsquo;t oxidise (burn) easily when hot.</Say>
+          <Ref>11.5</Ref>
         </li>
         <li>
-          Lamp filaments: tungsten, which melts at 3380 °C. The bulb holds nitrogen and argon, so the filament lasts.<Ref>11.7.1</Ref>
+          Lamp filaments: <Say>tungsten, which melts at 3380 °C. The bulb holds nitrogen and argon, so the filament lasts.</Say>
+          <Ref>11.7.1</Ref>
         </li>
         <li>
-          Fuses: a wire of aluminium, copper, iron or lead that melts when the current passes its rating: 1, 2, 3, 5 or 10 A.<Ref>11.7.1</Ref>
+          Fuses: <Say>a wire of aluminium, copper, iron or lead that melts when the current passes its rating: 1, 2, 3, 5 or 10 A.</Say>
+          <Ref>11.7.1</Ref>
         </li>
       </ul>
 
@@ -268,7 +328,7 @@ function Mela() {
       <ul className="mt-2 list-disc space-y-1 pl-6">
         {bench01.learned.map((l) => (
           <li key={l.text}>
-            {l.text}
+            <Fact text={l.text} />
             <Ref>NCERT {l.ref}</Ref>
           </li>
         ))}

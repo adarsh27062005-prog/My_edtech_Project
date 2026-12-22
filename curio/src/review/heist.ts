@@ -197,6 +197,10 @@ const CONCEPTS: Question[] = [
   },
 ];
 
+const MADE: Record<string, (r: R) => Question> = { "heist-kind": kind, "heist-solve": solve, "heist-model": model };
+export const HEIST_IDS = [...Object.keys(MADE), ...CONCEPTS.map((q) => q.id)];
+export const heistQuestion = (id: string, r: R): Question | undefined => MADE[id]?.(r) ?? CONCEPTS.find((q) => q.id === id);
+
 /** Six questions: generated ones first, then the weakest ideas (the caller orders by box). */
 export function heistQuestions(order: (ids: string[]) => string[], r: R = Math.random): Question[] {
   const ideas = order(CONCEPTS.map((q) => q.id)).slice(0, 3).map((id) => CONCEPTS.find((q) => q.id === id)!);

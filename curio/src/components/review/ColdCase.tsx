@@ -9,6 +9,7 @@ import { melaQuestions } from "@/review/mela";
 import { boxes, prioritise, recordReview, status, type Chapter } from "@/review/schedule";
 import type { Question } from "@/review/types";
 import { LOOK, type Look } from "./look";
+import { Dots, QuestionCard, type Answered } from "./QuestionCard";
 
 /**
  * A cold case: six quick questions from a finished chapter, a day or more later.
@@ -43,7 +44,7 @@ export default function ColdCase({ chapter }: { chapter: Chapter }) {
   const [started, setStarted] = useState(false);
   const [i, setI] = useState(0);
   const [results, setResults] = useState<{ id: string; right: boolean }[]>([]);
-  const [answered, setAnswered] = useState<{ right: boolean; why: string; picked?: number } | null>(null);
+  const [answered, setAnswered] = useState<Answered | null>(null);
   const [counted, setCounted] = useState<boolean | null>(null);
   const done = results.length === questions.length && !answered;
 
@@ -69,65 +70,19 @@ export default function ColdCase({ chapter }: { chapter: Chapter }) {
             <Finish look={look} results={results} counted={counted} chapter={chapter} />
           ) : (
             <>
-              <div className="flex items-center gap-1.5" aria-label={`Question ${i + 1} of ${questions.length}`}>
-                {questions.map((x, k) => (
-                  <span
-                    key={k}
-                    className={`h-1.5 w-7 rounded-full ${
-                      k < results.length ? (results[k].right ? "bg-[#4f9a62]" : "bg-[#c0503f]") : k === i ? "bg-current opacity-60" : "bg-current opacity-15"
-                    }`}
-                  />
-                ))}
-              </div>
-              <p className={`mt-6 text-sm ${look.muted}`}>{q.asker} asks</p>
-              <h1 className={`mt-1 text-2xl leading-snug sm:text-[1.7rem] ${look.head}`}>{q.ask}</h1>
-              {q.show && q.show.length > 0 && (
-                <div className={`math mt-4 flex flex-col gap-1 rounded px-4 py-3 text-xl ${look.eq}`}>
-                  {q.show.map((s) => (
-                    <span key={s}>{s}</span>
-                  ))}
-                </div>
-              )}
-              {q.kind === "choice" ? (
-                <ol className="mt-5 flex flex-col gap-2">
-                  {q.options.map((o, k) => {
-                    const mark = answered && (o.right ? "ring-2 ring-[#4f9a62]" : answered.picked === k ? "ring-2 ring-[#c0503f]" : "opacity-50");
-                    return (
-                      <li key={o.text}>
-                        <button
-                          type="button"
-                          data-num={k + 1}
-                          disabled={!!answered}
-                          onClick={() => answer(!!o.right, o.why, k)}
-                          className={`w-full rounded px-4 py-3 text-left leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current ${look.option} ${q.show ? "math" : ""} ${mark || ""}`}
-                        >
-                          {o.text}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-              ) : (
-                <Solve key={q.id + i} q={q} look={look} disabled={!!answered} onAnswer={answer} />
-              )}
-              {answered && (
-                <div className="mt-5" role="status">
-                  <p className={`font-semibold ${answered.right ? "text-[#4f9a62]" : "text-[#c0503f]"}`}>{answered.right ? "Right." : "Not quite."}</p>
-                  <p className="mt-1 leading-relaxed">{answered.why.replace(/^Right\. /, "")}</p>
-                  <p className={`mt-1 text-sm ${look.muted}`}>NCERT {q.ref}</p>
-                  <button
-                    type="button"
-                    autoFocus
-                    onClick={() => {
-                      setAnswered(null);
-                      setI((n) => Math.min(n + 1, questions.length - 1));
-                    }}
-                    className={`mt-4 rounded px-5 py-2.5 font-semibold ${look.btn}`}
-                  >
-                    {i + 1 < questions.length ? "Next" : "See how you did"}
-                  </button>
-                </div>
-              )}
+              <Dots of={questions.length} at={i} results={results.map((r) => r.right)} />
+              <QuestionCard
+                key={q.id + i}
+                q={q}
+                look={look}
+                answered={answered}
+                onAnswer={answer}
+                nextText={i + 1 < questions.length ? "Next" : "See how you did"}
+                onNext={() => {
+                  setAnswered(null);
+                  setI((n) => Math.min(n + 1, questions.length - 1));
+                }}
+              />
             </>
           )}
         </div>
@@ -203,52 +158,5 @@ function Finish({ look, results, counted, chapter }: { look: Look; results: { ri
         </Link>
       </div>
     </>
-  );
-}
-
-function Solve({
-  q,
-  look,
-  disabled,
-  onAnswer,
-}: {
-  q: Extract<Question, { kind: "solve" }>;
-  look: Look;
-  disabled: boolean;
-  onAnswer: (right: boolean, why: string) => void;
-}) {
-  const [vals, setVals] = useState(q.letters.map(() => ""));
-  const parse = (s: string) => Number(s.trim().replace(/[−–]/g, "-").replace(/,/g, ""));
-  const same = (a: number, b: number) => Math.abs(a - b) <= Math.abs(b) * 0.005 + 1e-9;
-  const ready = vals.every((v) => v.trim() !== "" && Number.isFinite(parse(v)));
-  return (
-    <form
-      className="mt-5 flex flex-wrap items-end gap-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!ready || disabled) return;
-        const right = q.answer.every((a, i) => same(parse(vals[i]), a));
-        onAnswer(right, q.why);
-      }}
-    >
-      {q.letters.map((l, k) => (
-        <label key={l} className="flex items-center gap-2 text-xl">
-          <i className="math">{l}</i> =
-          <input
-            inputMode="decimal"
-            autoFocus={k === 0}
-            disabled={disabled}
-            value={vals[k]}
-            onChange={(e) => setVals((v) => v.map((x, j) => (j === k ? e.target.value : x)))}
-            className={`math w-24 rounded px-3 py-2 text-xl ${look.option}`}
-            aria-label={`${l} equals`}
-          />
-          {q.units && <span className="math text-lg">{q.units[k]}</span>}
-        </label>
-      ))}
-      <button type="submit" disabled={!ready || disabled} className={`rounded px-5 py-2.5 font-semibold disabled:opacity-40 ${look.btn}`}>
-        Check
-      </button>
-    </form>
   );
 }

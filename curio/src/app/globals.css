@@ -1355,3 +1355,26 @@ body {
     animation: none;
   }
 }
+
+/* ---------- A revision sheet with its answers covered ---------- */
+@media screen {
+  [data-covered] [data-say]:not([data-open]) {
+    cursor: pointer;
+    border-radius: 2px;
+    color: transparent;
+    background: #cfc4ae;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    user-select: none;
+  }
+  [data-covered] [data-say]:not([data-open]) * {
+    color: transparent;
+  }
+  [data-covered] [data-say]:not([data-open]):hover {
+    background: #c2b496;
+  }
+  [data-covered] [data-say]:focus-visible {
+    outline: 2px solid #9b2c24;
+    outline-offset: 2px;
+  }
+}

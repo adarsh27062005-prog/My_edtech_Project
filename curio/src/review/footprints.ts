@@ -59,7 +59,7 @@ export const FOOTPRINTS_QUESTIONS: Question[] = [
     options: [
       { text: "He dressed, ate, and slept on a pile of quilts", right: true, why: "Right. Clothes, a meal from the restaurant kitchen, sweets and wine, and a bed of quilts." },
       { text: "He hid in a cupboard all night without moving", why: "He made himself at home: clothes, food, and a pile of quilts to sleep on." },
-      { text: "He broke open the cash box and counted the money", why: "No library. He took clothes, ate, and slept on quilts." },
+      { text: "He broke open the cash box and counted the money", why: "He broke open boxes, but they held warm clothes. He dressed, ate, and slept on quilts." },
     ],
   },
   {

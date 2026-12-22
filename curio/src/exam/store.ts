@@ -1,4 +1,5 @@
 import type { Chapter } from "../review/schedule";
+import { countAnswers } from "../study/days";
 import { PAPERS, TOPICS } from "./index";
 import { seeded } from "./make";
 import type { Question, Topic } from "./types";
@@ -71,7 +72,8 @@ const topicIn = (r: ChapterRecord, id: string) => (r.topics[id] ??= { n: 0, righ
 
 export const markLearnt = (ch: Chapter, id: string) => change(ch, (r) => void (topicIn(r, id).learnt = true));
 /** `n` is the number the question was made with. */
-export const saveAnswer = (ch: Chapter, topic: Topic, n: number, got: number) =>
+export const saveAnswer = (ch: Chapter, topic: Topic, n: number, got: number) => {
+  countAnswers(1);
   change(ch, (r) => {
     const t = topicIn(r, topic.id);
     const form = n % formsOf(topic);
@@ -81,6 +83,7 @@ export const saveAnswer = (ch: Chapter, topic: Topic, n: number, got: number) =>
     t.right = (t.right ?? []).filter((x) => x !== form);
     if (got >= topic.marks) t.right.push(form);
   });
+};
 export const saveOpen = (ch: Chapter, open: OpenPaper) => change(ch, (r) => void (r.open = open));
 export const savePaper = (ch: Chapter, score: PaperScore) =>
   change(ch, (r) => {

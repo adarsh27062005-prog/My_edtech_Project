@@ -311,6 +311,8 @@ const CONCEPTS: Question[] = [
 
 export const MELA_IDS = [...Object.keys(MADE), ...CONCEPTS.map((q) => q.id)];
 
+export const melaQuestion = (id: string, r: R): Question | undefined => MADE[id]?.(r) ?? CONCEPTS.find((q) => q.id === id);
+
 /** Six questions: three with fresh numbers and three ideas, weakest first (the caller orders by box). */
 export function melaQuestions(order: (ids: string[]) => string[], r: R = Math.random): Question[] {
   const made = order(Object.keys(MADE)).slice(0, 3).map((id) => MADE[id](r));

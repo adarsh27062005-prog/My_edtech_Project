@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PageTransition from "@/components/PageTransition";
 import ChapterExtras from "@/components/review/ChapterExtras";
+import TodayStrip from "@/components/study/TodayStrip";
 import { CHAPTERS } from "@/lib/chapters";
 
 export const metadata: Metadata = { title: "Curio: chapters" };
@@ -25,7 +26,8 @@ export default function ChaptersPage() {
             <p className="mt-3 max-w-2xl text-[1.08rem] leading-relaxed text-[#b9b2a6]">
               Pick one and play. Each follows its textbook page by page, and the page numbers are there so you can check.
             </p>
-            <ul className="mt-12 grid gap-10 md:grid-cols-2 md:gap-8 xl:grid-cols-3">
+            <TodayStrip />
+            <ul className="mt-10 grid gap-10 md:grid-cols-2 md:gap-8 xl:grid-cols-3">
               {CHAPTERS.map((c) => (
                 <li key={c.id} className="flex flex-col">
                   <article className="flex flex-1 flex-col overflow-hidden rounded-md bg-[#16223a] ring-1 ring-white/[0.06]">
