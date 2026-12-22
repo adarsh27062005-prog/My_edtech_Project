@@ -1,0 +1,140 @@
+import * as THREE from "three";
+import { COMMON, GLOWS, type Mood } from "./paint";
+import type { Fx, V3 } from "./place";
+
+const QUAD = new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]);
+
+/** Pictures that always face the eye: halos round lamps, flames, chimney smoke, dust in a beam. */
+const FACING: Record<string, { move: string; paint: string; additive: boolean; copies: number; upright?: boolean }> = {
+  glow: {
+    additive: true, copies: 1, move: "c += normalize(cameraPosition - c) * .25; float pulse = 1. + .05 * sin(uTime * 9. + seed * 40.) * sin(uTime * 5.3 + seed * 17.); s *= pulse;",
+    paint: "float r = length(q); float a = pow(max(0., 1. - r), 2.6) * .55 + pow(max(0., 1. - r * 3.4), 2.) * .55; col = vC * a; ",
+  },
+  smoke: {
+    additive: false, copies: 9, move: "float t = fract(uTime * .085 + k / 9. + seed); c += vec3(.7 + seed * .3, 0., -.25) * t * t * 2.6 + vec3(sin(uTime * .5 + k) * .12, t * 4.2, 0.); s *= .35 + t * 1.6; vA = smoothstep(0., .12, t) * (1. - t) * .5; ang = k * 2.1 + uTime * .1;",
+    paint: "float r = length(q); float n = noise(q * 2.2 + vK * 7.) * .6 + noise(q * 5.1 - vK * 3.) * .4; float a = smoothstep(1., .25, r + (n - .5) * .7); col = mix(vec3(.30,.35,.46), uFog, .35) * (.75 + n * .5); al = a * vA;",
+  },
+  fire: {
+    additive: true, copies: 3, upright: true, move: "c.y += s.y * .92; c.xz += vec2(sin(k * 2.4 + seed), cos(k * 1.7)) * s.x * .28; s *= vec2(1. - k * .16, 1. - k * .13);",
+    paint: "vec2 p = vec2(q.x, q.y * .5 + .5); float t = uTime * 1.35 + vK * 3.7; float n = noise(vec2(p.x * 2.6 + vK * 9., p.y * 2.2 - t * 1.9)) * .62 + noise(vec2(p.x * 5.7, p.y * 4.6 - t * 3.1)) * .38; float w = (1. - p.y) * (.42 + .4 * smoothstep(0., .22, p.y)); float d = abs(p.x + (n - .5) * .75 * p.y) / max(w, .02); float a = smoothstep(1., .15, d) * smoothstep(1., .42, p.y + (n - .5) * .5) ; a = floor(a * 5. + .5) / 5.; col = mix(vec3(1.5, .30, .04), vec3(1.7, 1.05, .34), smoothstep(.35, .95, a - p.y * .35)) * a * .85;",
+  },
+  steam: {
+    additive: false, copies: 5, move: "float t = fract(uTime * .22 + k / 5. + seed); c += vec3(sin(uTime * .9 + k * 2.) * .05, t * .7, 0.); s *= .4 + t; vA = smoothstep(0., .2, t) * (1. - t) * .28;",
+    paint: "float r = length(q); float n = noise(q * 2. + vK * 5. - uTime * .3); col = vec3(.8, .8, .78); al = smoothstep(1., .1, r + (n - .5) * .8) * vA;",
+  },
+};
+
+export function facing(kind: keyof typeof FACING | string, items: { at: V3; size: [number, number]; color?: V3; group?: number }[], mood: Mood): THREE.Mesh | null {
+  const K = FACING[kind]; if (!K || !items.length) return null;
+  const n = items.length * K.copies, g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(QUAD, 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  const at = new Float32Array(n * 4), si = new Float32Array(n * 4), co = new Float32Array(n * 3);
+  items.forEach((it, i) => { for (let k = 0; k < K.copies; k++) { const j = i * K.copies + k; at.set([...it.at, (i * .618 + .13) % 1], j * 4); si.set([...it.size, k, it.group ?? -1], j * 4); co.set(it.color ?? [1, 1, 1], j * 3); } });
+  g.setAttribute("at", new THREE.InstancedBufferAttribute(at, 4)); g.setAttribute("si", new THREE.InstancedBufferAttribute(si, 4)); g.setAttribute("co", new THREE.InstancedBufferAttribute(co, 3)); g.instanceCount = n;
+  const m = new THREE.ShaderMaterial({
+    name: kind, transparent: true, depthWrite: false, blending: K.additive ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { ...mood.u },
+    vertexShader: /* glsl */ `attribute vec4 at, si; attribute vec3 co; uniform float uTime; uniform vec3 uGlow[${GLOWS}]; varying vec2 vQ; varying vec3 vC, vP; varying float vK, vA;
+      void main(){ vec3 c = at.xyz; vec2 s = si.xy; float seed = at.w, k = si.z, ang = 0.; vQ = position.xy; vK = fract(seed + k * .37); vA = 1.; vC = co;
+        if (si.w > -.5) { vec3 g = uGlow[int(si.w + .5)]; vC = g; float l = max(g.r, max(g.g, g.b)); vA = l; }
+        ${K.move}
+        vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = ${K.upright ? "vec3(0., 1., 0.)" : "vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1])"};
+        vec2 p = position.xy; p = vec2(p.x * cos(ang) - p.y * sin(ang), p.x * sin(ang) + p.y * cos(ang)) * s; vP = c + rt * p.x + up * p.y; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
+    fragmentShader: /* glsl */ `${COMMON} varying vec2 vQ; varying vec3 vC, vP; varying float vK, vA;
+      void main(){ vec2 q = vQ; vec3 col = vec3(0); float al = 1.; ${K.paint}
+        float d = distance(vP, cameraPosition);
+        ${K.additive ? "float f = (1. - smoothstep(uFogAt.y * .5, uFogAt.y * 1.3, d) * .75) * (1. - uDark) * (1. - smoothstep(1.2, .3, d)); gl_FragColor = vec4(pow(max(col * f, 0.), vec3(1. / 1.8)) * min(vA, 1.4), 1.);" : "gl_FragColor = vec4(finish(col, d, vP.y), al * (1. - smoothstep(.9, .3, d)));"} }`,
+  });
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = K.additive ? 6 : 5;
+  return mesh;
+}
+
+/** Snow, rain or drifting dust in a box that travels with the eye. Flakes are fixed to the world, so walking parts them. */
+export function weather(kind: "snow" | "rain" | "dust" | "embers", mood: Mood, count: number): THREE.Object3D {
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(QUAD, 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  const s = new Float32Array(count * 4); for (let i = 0; i < s.length; i++) s[i] = Math.random();
+  g.setAttribute("seed", new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = count;
+  const V = {
+    snow: ["vec3(24., 11., 24.)", "vec3(.55, -1.05, .2)", "vec3(sin(uTime * .9 + seed.w * 30.) * .35, 0., cos(uTime * .7 + seed.x * 40.) * .35)", "vec2(.012 + .02 * seed.w * seed.w)"],
+    rain: ["vec3(18., 11., 18.)", "vec3(1.1, -9.5, .5)", "vec3(0.)", "vec2(.0045, .26)"],
+    dust: ["vec3(9., 4., 9.)", "vec3(.03, -.02, .02)", "vec3(sin(uTime * .31 + seed.w * 30.) * .3, sin(uTime * .23 + seed.y * 20.) * .2, cos(uTime * .27 + seed.x * 40.) * .3)", "vec2(.004 + .005 * seed.w)"],
+    embers: ["vec3(12., 6., 12.)", "vec3(.25, .55, .1)", "vec3(sin(uTime * 1.3 + seed.w * 30.) * .3, 0., cos(uTime * 1.1 + seed.x * 40.) * .3)", "vec2(.007 + .006 * seed.w)"],
+  }[kind];
+  const m = new THREE.ShaderMaterial({
+    name: kind, transparent: true, depthWrite: false, blending: kind === "snow" ? THREE.NormalBlending : THREE.AdditiveBlending, uniforms: { ...mood.u, uAmount: { value: 1 } },
+    vertexShader: /* glsl */ `attribute vec4 seed; uniform float uTime, uAmount; varying vec2 vQ; varying float vA, vD;
+      void main(){ vec3 box = ${V[0]}; vec3 c = seed.xyz * box + ${V[1]} * uTime * (.75 + .5 * seed.w) + ${V[2]}; vec3 o = vec3(cameraPosition.x, max(cameraPosition.y, 2.), cameraPosition.z) - box * vec3(.5, .38, .5); c = o + mod(c - o, box);
+        vec3 e = abs((c - o) / box - .5) * 2.; float edge = 1. - smoothstep(.72, 1., max(e.x, e.z)); vD = distance(c, cameraPosition);
+        vec2 s = ${V[3]}; vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = ${kind === "rain" ? "normalize(vec3(-.115, 1., -.05))" : "vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1])"};
+        vA = edge * smoothstep(.35, 1.3, vD) * step(seed.w * .999, uAmount) * step(.02, c.y); vQ = position.xy; gl_Position = projectionMatrix * viewMatrix * vec4(c + rt * position.x * s.x + up * position.y * s.y, 1.); }`,
+    fragmentShader: /* glsl */ `${COMMON} varying vec2 vQ; varying float vA, vD;
+      void main(){ ${{
+        snow: "float a = smoothstep(1., .35, length(vQ)) * vA * .85; gl_FragColor = vec4(finish(vec3(.62, .70, .88), vD * .8, 1.), a);",
+        rain: "float a = (1. - abs(vQ.x)) * (1. - abs(vQ.y)) * vA; gl_FragColor = vec4(vec3(.42, .5, .62) * a * .42 * (1. - uDark), 1.);",
+        dust: "float a = smoothstep(1., .2, length(vQ)) * vA; gl_FragColor = vec4(vec3(.62, .48, .28) * a * .38 * (1. - uDark), 1.);",
+        embers: "float a = smoothstep(1., .2, length(vQ)) * vA; gl_FragColor = vec4(vec3(1., .5, .15) * a * .8 * (1. - uDark), 1.);",
+      }[kind]} }`,
+  });
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 7;
+  return mesh;
+}
+
+export const PRINT = { boot: 0, bare: 1, gold: 2, mud: 3, ghost: 4 } as const;
+
+/** Footprints on the ground, up to a few hundred; the oldest gives way to the newest. */
+export class Prints {
+  readonly mesh: THREE.Mesh; private a: THREE.InstancedBufferAttribute; private b: THREE.InstancedBufferAttribute; private next = 0; private readonly max: number;
+  constructor(mood: Mood, max = 260) {
+    this.max = max; const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(QUAD, 3)); g.setIndex([0, 2, 1, 0, 3, 2]);
+    this.a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.b = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.a.setUsage(THREE.DynamicDrawUsage); this.b.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute("a", this.a); g.setAttribute("b", this.b); g.instanceCount = max;
+    const m = new THREE.ShaderMaterial({
+      name: "prints", transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide, uniforms: { ...mood.u },
+      vertexShader: /* glsl */ `attribute vec4 a, b; uniform float uTime; varying vec2 vQ; varying float vK, vA, vD; varying vec3 vP;
+        void main(){ float age = uTime - b.x, life = b.y; vK = b.z; vA = age < 0. || life <= 0. ? 0. : smoothstep(0., .18, age) * (1. - smoothstep(life * .7, life, age)); vQ = vec2(position.x * a.w, position.y);
+          float c = cos(a.z), s = sin(a.z), k = b.w; vec2 p = position.xy * vec2(.066, .155) * k; vP = vec3(a.x + p.x * c + p.y * s, .014, a.y - p.x * s + p.y * c); vD = distance(vP, cameraPosition); if (vA <= 0.) { gl_Position = vec4(2., 2., 2., 1.); return; } gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
+      fragmentShader: /* glsl */ `${COMMON} varying vec2 vQ; varying float vK, vA, vD; varying vec3 vP;
+        float el(vec2 q, vec2 c, vec2 r){ return length((q - c) / r) - 1.; }
+        void main(){ vec2 q = vQ; float d;
+          if (vK > .5 && vK < 1.5 || vK > 2.5) { d = min(el(q, vec2(-.02, -.66), vec2(.46, .27)), min(el(q, vec2(.20, -.15), vec2(.36, .52)), el(q, vec2(.0, .30), vec2(.66, .30))));
+            d = min(d, el(q, vec2(-.46, .80), vec2(.22, .15))); d = min(d, el(q, vec2(-.10, .86), vec2(.15, .11))); d = min(d, el(q, vec2(.18, .80), vec2(.14, .10))); d = min(d, el(q, vec2(.42, .71), vec2(.13, .09))); d = min(d, el(q, vec2(.64, .58), vec2(.12, .08))); }
+          else d = min(el(q, vec2(0., .30), vec2(.62, .66)), max(el(q, vec2(0., -.62), vec2(.50, .36)), q.y + .32));
+          float e = fwidth(d) * 1.2 + .03, in_ = smoothstep(e, -e, d); if (in_ * vA < .01) discard;
+          if (vK > 1.5 && vK < 2.5) { float p = .62 + .38 * sin(uTime * 3.2 - vP.x * 1.4 - vP.z * 1.4); vec3 c = vec3(1., .72, .24) * p; gl_FragColor = vec4(c, in_ * vA * .9 * (1. - uDark)); return; }
+          if (vK > 3.5) { float p = .6 + .4 * sin(uTime * 4. - vP.z * 2.); gl_FragColor = vec4(vec3(.62, .82, 1.) * p, in_ * vA * .8 * (1. - uDark)); return; }
+          float rim = smoothstep(-.35, 0., d); vec3 c = vK > 2.5 ? vec3(.055, .030, .014) : mix(vec3(.075, .115, .215), vec3(.24, .32, .50), rim); gl_FragColor = vec4(finish(c, vD, 0.), in_ * vA * (vK > 2.5 ? .78 : .62)); }`,
+    });
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.time = mood.u.uTime;
+  }
+  private time: { value: number };
+  /** delay lets a whole trail appear one step after another. */
+  add(x: number, z: number, yaw: number, side: 1 | -1, kind: number = PRINT.boot, life = 40, delay = 0, size = 1): number {
+    const i = this.next; this.next = (i + 1) % this.max; this.a.setXYZW(i, x, z, yaw, side); this.b.setXYZW(i, this.time.value + delay, life, kind, size); this.a.needsUpdate = this.b.needsUpdate = true;
+    return i;
+  }
+  /** Fade one out now. */
+  drop(i: number) { const born = this.b.getX(i), age = this.time.value - born; if (age < 0) this.b.setY(i, 0); else this.b.setXYZW(i, this.time.value - 7, 10, this.b.getZ(i), this.b.getW(i)); this.b.needsUpdate = true; }
+  clear() { (this.b.array as Float32Array).fill(0); this.b.needsUpdate = true; }
+}
+
+/** A small star that turns slowly over something worth looking at. */
+export class Glints {
+  readonly mesh: THREE.Mesh; private a: THREE.InstancedBufferAttribute; private g: THREE.InstancedBufferGeometry;
+  constructor(mood: Mood, max = 24) {
+    const g = (this.g = new THREE.InstancedBufferGeometry()); g.setAttribute("position", new THREE.BufferAttribute(QUAD, 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute("a", this.a); g.instanceCount = 0;
+    const m = new THREE.ShaderMaterial({
+      name: "glints", transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { ...mood.u },
+      vertexShader: /* glsl */ `attribute vec4 a; varying vec2 vQ; varying float vA; uniform float uTime; void main(){ vQ = position.xy; float d = distance(a.xyz, cameraPosition); float t = uTime * 1.7 + a.x * 3.; vA = (.45 + .55 * pow(.5 + .5 * sin(t), 3.)) * (1. - smoothstep(9., 17., d)) * a.w; vec4 p = viewMatrix * vec4(a.xyz, 1.); p.xy += position.xy * (.10 + .012 * d) * (.7 + .3 * vA); gl_Position = projectionMatrix * p; }`,
+      fragmentShader: /* glsl */ `varying vec2 vQ; varying float vA; uniform float uDark; void main(){ vec2 q = abs(vQ); float s = max(0., 1. - (q.x * 9. + q.y)) + max(0., 1. - (q.x + q.y * 9.)) + max(0., 1. - length(q) * 3.4) * .8; gl_FragColor = vec4(vec3(1., .86, .5) * s * vA * (1. - uDark), 1.); }`,
+    });
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 9;
+  }
+  set(points: readonly (readonly [number, number, number])[], power = 1) { const n = Math.min(points.length, this.a.count); for (let i = 0; i < n; i++) this.a.setXYZW(i, points[i][0], points[i][1], points[i][2], power); this.a.needsUpdate = true; this.g.instanceCount = n; }
+}
+
+export function effects(list: Fx[], groups: string[], mood: Mood): THREE.Object3D[] {
+  const out: THREE.Object3D[] = [];
+  const by = (kind: string) => list.filter((f) => f.kind === kind);
+  const add = (kind: string, size: (f: Fx) => [number, number]) => { const m = facing(kind, by(kind).map((f) => ({ at: f.at, size: size(f), color: f.color, group: f.group ? groups.indexOf(f.group) : undefined })), mood); if (m) out.push(m); };
+  add("glow", (f) => [(f.size ?? 2) / 2, (f.size ?? 2) / 2]); add("smoke", () => [.5, .5]); add("steam", (f) => [f.size ?? .16, f.size ?? .16]); add("fire", (f) => [(f.size ?? .5) * .62, f.size ?? .5]);
+  return out;
+}

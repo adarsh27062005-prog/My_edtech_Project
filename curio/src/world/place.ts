@@ -1,0 +1,134 @@
+import * as THREE from "three";
+
+// A place is one gzipped file written by art-source/3d/pack.py: geometry, plus everything the game
+// has to know about it (walls to bump into, where to stand, lights that can change).
+
+export type V2 = [number, number];
+export type V3 = [number, number, number];
+export type Spot = { stand: V2; look: V3 };
+export type Fx = { kind: string; at: V3; group?: string; color?: V3; size?: number; [k: string]: unknown };
+export type PlaceInfo = {
+  name: string;
+  blocks: [x: number, z: number, w: number, d: number, ry: number, h: number][];
+  rounds: [x: number, z: number, r: number, h: number][];
+  bounds: V2[];
+  spots: Record<string, Spot>;
+  exits: Record<string, Spot>;
+  people: Record<string, { at: V2; ry: number; talk?: V2; pose?: string }>;
+  starts: Record<string, V3>;
+  fx: Fx[];
+  movers: Record<string, { at: V3; ry: number; swing?: string }>;
+  groups: Record<string, { color: V3; level: number; flicker: number }>;
+  sky?: { pic?: string; fog: V3; near: number; far: number; top?: V3 };
+  indoor?: boolean;
+  camera?: { dist?: number; pitch?: number; fov?: number };
+};
+
+export type Part = {
+  name: string;
+  geometry: THREE.BufferGeometry;
+  materials: string[];
+  ink: Float32Array | null;
+  lit: boolean;
+};
+
+export type Probes = { x: number; z: number; step: number; nx: number; nz: number; base: Uint8Array; glow: Uint8Array | null };
+export type PlaceFile = { info: PlaceInfo; parts: Part[]; light: { max: number; size: number; glow: number[] }; probes: Probes };
+
+/** A part as pack.py writes it: numbers are places in the buffer. */
+type Raw = {
+  name: string; n: number; lo: V3; span: V3; lit: boolean; tris: number; inks?: number; ink: number;
+  pos: number; nor: number; uv: number; uv2: number; base: number; glow: number; index: number; blend?: number;
+  groups: [material: string, from: number, count: number, box: number[]][];
+};
+
+async function unzip(url: string): Promise<Uint8Array> {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  // Some servers unpack gzip on the way; the first bytes tell.
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes;
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+export async function loadPlace(name: string): Promise<PlaceFile> {
+  const raw = await unzip(`/game/3d/${name}.place`);
+  const n = new DataView(raw.buffer, raw.byteOffset).getUint32(4, true);
+  const head = JSON.parse(new TextDecoder().decode(raw.subarray(8, 8 + n)));
+  const buf = raw.subarray(8 + n);
+
+  // Steps between neighbours, low bytes first (see put16 in pack.py).
+  const steps = (at: number, comps: number, count: number, wide: boolean, each: (c: number, i: number, v: number) => void) => {
+    const total = comps * count;
+    for (let c = 0; c < comps; c++) {
+      let v = 0;
+      for (let i = 0; i < count; i++) {
+        const k = c * count + i;
+        const z = buf[at + k] | (buf[at + total + k] << 8) | (wide ? buf[at + total * 2 + k] << 16 : 0);
+        v += z & 1 ? -((z + 1) >> 1) : z >> 1;
+        if (!wide) v &= 65535;
+        each(c, i, v);
+      }
+    }
+  };
+
+  const glows: number = head.light.glow.length;
+  const parts: Part[] = (head.parts as Raw[]).map((p) => {
+    const g = new THREE.BufferGeometry(), count: number = p.n;
+    const pos = new Float32Array(count * 3), nor = new Int8Array(count * 4), uv = new Float32Array(count * 2);
+    steps(p.pos, 3, count, false, (c, i, v) => { pos[i * 3 + c] = p.lo[c] + (v / 65535) * p.span[c]; });
+    for (let c = 0; c < 3; c++) for (let i = 0; i < count; i++) nor[i * 4 + c] = (buf[p.nor + c * count + i] << 24) >> 24;
+    const index = count > 65535 ? new Uint32Array(p.tris * 3) : new Uint16Array(p.tris * 3);
+    steps(p.index, 1, p.tris * 3, true, (_, i, v) => { index[i] = v; });
+    // Paint coordinates were squeezed per material.
+    const box = new Float32Array(count * 4);
+    p.groups.forEach(([, from, len, b]) => { for (let i = from; i < from + len; i++) box.set(b, index[i] * 4); });
+    steps(p.uv, 2, count, false, (c, i, v) => { uv[i * 2 + c] = box[i * 4 + c] + (v / 65535) * box[i * 4 + 2 + c]; });
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(nor, 4, true));
+    g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    if (p.lit) {
+      const uv2 = new Uint16Array(count * 2);
+      steps(p.uv2, 2, count, false, (c, i, v) => { uv2[i * 2 + c] = v; });
+      g.setAttribute("uv2", new THREE.BufferAttribute(uv2, 2, true));
+    } else {
+      const base = new Uint8Array(count * 4);
+      for (let c = 0; c < 3; c++) for (let i = 0; i < count; i++) base[i * 4 + c] = buf[p.base + c * count + i];
+      g.setAttribute("base", new THREE.BufferAttribute(base, 4, true));
+      for (let k = 0; k * 3 < glows; k++) {
+        const a = new Uint8Array(count * 4);
+        for (let c = 0; c < 3 && k * 3 + c < glows; c++) for (let i = 0; i < count; i++) a[i * 4 + c] = buf[p.glow + (k * 3 + c) * count + i];
+        g.setAttribute(`glow${k}`, new THREE.BufferAttribute(a, 4, true));
+      }
+    }
+    if (p.blend !== undefined) g.setAttribute("blend", new THREE.BufferAttribute(buf.slice(p.blend, p.blend + count), 1, true));
+    g.setIndex(new THREE.BufferAttribute(index, 1));
+    p.groups.forEach(([, from, len], i) => g.addGroup(from, len, i));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(p.lo[0] + p.span[0] / 2, p.lo[1] + p.span[1] / 2, p.lo[2] + p.span[2] / 2), Math.hypot(...p.span) / 2);
+    let ink: Float32Array | null = null;
+    if (p.inks) { const out = new Float32Array(p.inks * 6); ink = out; steps(p.ink, 6, p.inks, false, (c, i, v) => { out[i * 6 + c] = p.lo[c % 3] + (v / 65535) * p.span[c % 3]; }); }
+    return { name: p.name, geometry: g, materials: p.groups.map((x) => x[0]), ink, lit: p.lit };
+  });
+  const P = head.probes, cells = P.nx * P.nz * 6;
+  return {
+    info: head.place, parts, light: head.light,
+    probes: { x: P.x, z: P.z, step: P.step, nx: P.nx, nz: P.nz, base: buf.slice(P.base, P.base + cells * 3), glow: P.glow === undefined ? null : buf.slice(P.glow, P.glow + cells * glows) },
+  };
+}
+
+/** The light on someone standing at (x, z): how much comes from each of six directions (+x -x +y -y +z -z). */
+export function probeLight(f: PlaceFile, levels: readonly THREE.Color[], x: number, z: number, out: THREE.Vector3[]) {
+  const p = f.probes, gx = THREE.MathUtils.clamp((x - p.x) / p.step, 0, p.nx - 1.001), gz = THREE.MathUtils.clamp((z - p.z) / p.step, 0, p.nz - 1.001);
+  const i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j, n = f.light.glow.length;
+  for (let k = 0; k < 6; k++) out[k].set(0, 0, 0);
+  for (let c = 0; c < 4; c++) {
+    const w = (c & 1 ? fx : 1 - fx) * (c & 2 ? fz : 1 - fz); if (w <= 0) continue;
+    const cell = (j + (c >> 1)) * p.nx + i + (c & 1);
+    for (let k = 0; k < 6; k++) {
+      const a = (cell * 6 + k) * 3, m = (f.light.max * w) / 65025, o = out[k];
+      o.x += p.base[a] ** 2 * m; o.y += p.base[a + 1] ** 2 * m; o.z += p.base[a + 2] ** 2 * m;
+      if (p.glow) for (let g = 0; g < n; g++) { const v = (p.glow[(cell * 6 + k) * n + g] ** 2 / 65025) * f.light.glow[g] * w, l = levels[g]; o.x += v * l.r; o.y += v * l.g; o.z += v * l.b; }
+    }
+  }
+}
