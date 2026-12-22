@@ -6,6 +6,7 @@ import { ammeter, battery, cell, fuse, key, voltmeter } from "@/workshop/jobs/pa
 import { noteOpen, notes01, type Note, type NoteBlock } from "@/workshop/notes";
 import { JOB, useWorkshop } from "@/workshop/store";
 import type { Part } from "@/workshop/circuit";
+import { TIPS, type Tip } from "@/workshop/world/staging";
 import { Diagram, SymbolIcon } from "./BoardView";
 
 /** Which notes the player has reached, and which of those are new since the last look. */
@@ -31,7 +32,9 @@ export default function Notebook({ onClose }: { onClose: () => void }) {
   });
   useEffect(() => () => markSeen(openNow.current), [markSeen]);
 
-  const flow = useMemo(() => <Flow notes={open} fresh={freshAtOpen} total={total} />, [open, freshAtOpen, total]);
+  const found = useWorkshop((s) => s.tips);
+  const tips = useMemo(() => TIPS.filter((t) => found.includes(t.id)), [found]);
+  const flow = useMemo(() => <Flow notes={open} fresh={freshAtOpen} total={total} tips={tips} />, [open, freshAtOpen, total, tips]);
   const target = freshAtOpen[0] ?? open[open.length - 1]?.id;
   const here = JOB.stalls[stall];
 
@@ -65,7 +68,7 @@ function Cover() {
   );
 }
 
-function Flow({ notes, fresh, total }: { notes: Note[]; fresh: string[]; total: number }) {
+function Flow({ notes, fresh, total, tips }: { notes: Note[]; fresh: string[]; total: number; tips: Tip[] }) {
   return (
     <>
       <section className="[break-after:column]">
@@ -85,6 +88,16 @@ function Flow({ notes, fresh, total }: { notes: Note[]; fresh: string[]; total: 
         </div>
       ))}
       {notes.length > 0 && notes.length < total && <p className="nb-pencil mt-[var(--lh)] text-center">(more notes as the night goes on)</p>}
+      {tips.length > 0 && (
+        <section className="mt-[var(--lh)]">
+          <h3 className="nb-h keep">Exam tips I found at the fair</h3>
+          {tips.map((t) => (
+            <p key={t.id} className="keep">
+              <span className="nb-red">{t.label}.</span> {t.text}
+            </p>
+          ))}
+        </section>
+      )}
     </>
   );
 }

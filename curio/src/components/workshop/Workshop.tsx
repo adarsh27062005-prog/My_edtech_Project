@@ -18,25 +18,48 @@ import { taunts } from "@/workshop/jobs/night";
 import { tinkerBench } from "@/workshop/jobs/tinker";
 import { JOB, useWorkshop } from "@/workshop/store";
 import type { Beat, SayBeat, Speaker } from "@/workshop/types";
+import { useWalk } from "@/workshop/world/state";
 import { BuildBench, ChoiceBench, NumberBench, OhmBench } from "./benches";
 import { DrawBench, MatchBench, ProbeBench, WireBench } from "./benches2";
 import Fair from "./Fair";
 import { Clock, ProofCard, Showdown, SwitchOn } from "./Night";
 import Lesson from "./Lesson";
+import MelaScreen from "./MelaScreen";
 import Notebook, { useNotes } from "./Notebook";
 import { Btn } from "./ui";
 
 const openLog = () => useWorkshop.getState().setLog(true);
+
+let tipPlayed = false;
+/** True for a few seconds, the first time `when` is: it introduces the notebook, it doesn't follow the player round. */
+function useOnce(when: boolean) {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    if (!when || tipPlayed) return;
+    const show = setTimeout(() => {
+      tipPlayed = true;
+      setUp(true);
+    }, 0);
+    return () => clearTimeout(show);
+  }, [when]);
+  useEffect(() => {
+    if (!up) return;
+    const hide = setTimeout(() => setUp(false), 9000);
+    return () => clearTimeout(hide);
+  }, [up]);
+  return up && when;
+}
 
 /** The apprentice's notebook: every lesson gets written in it, with its working. */
 function NotebookButton({ tip = true }: { tip?: boolean }) {
   const setNotebook = useWorkshop((s) => s.setNotebook);
   const neverOpened = useWorkshop((s) => s.notesSeen.length === 0);
   const { fresh } = useNotes();
+  const tipUp = useOnce(tip && neverOpened && fresh.length > 0);
   return (
     <span className="relative">
       <BookButton glyph="notebook" name="Notebook" unit={["note", "notes"]} fresh={fresh.length} onOpen={() => setNotebook(true)} />
-      {tip && neverOpened && fresh.length > 0 && (
+      {tipUp && (
         <span
           className="rise pointer-events-none absolute right-0 top-full z-20 mt-[0.9cqw] w-[19cqw] rounded-[0.5cqw] bg-[var(--marigold)] px-[1cqw] py-[0.6cqw] text-left text-[0.95cqw] leading-snug text-[#2b1605] shadow-[0_0.6cqw_1.6cqw_rgba(0,0,0,0.45)]"
         >
@@ -81,6 +104,10 @@ function Cast({ lines, i }: { lines: SayBeat["lines"]; i: number }) {
 function Dialogue({ beat, onDone }: { beat: SayBeat; onDone: () => void }) {
   const [i, setI] = useState(0);
   const line = beat.lines[i];
+  // In the 3D fair the camera turns to whoever speaks; the painted one shows them as cut-outs.
+  const simple = useWalk((s) => s.simple);
+  useEffect(() => useWalk.setState({ line: { who: line.who, i, of: beat.lines.length } }), [line, i, beat]);
+  useEffect(() => () => useWalk.setState({ line: null }), []);
   const c = line.who === "narration" ? null : JOB.characters[line.who];
   const advance = () => {
     sfx.select();
@@ -108,7 +135,7 @@ function Dialogue({ beat, onDone }: { beat: SayBeat; onDone: () => void }) {
   }, []);
   return (
     <div role="button" tabIndex={-1} onClick={advance} aria-label="Continue" className="absolute inset-0 z-[5] flex cursor-pointer items-end justify-center pb-[3cqh] text-left outline-none">
-      <Cast lines={beat.lines} i={i} />
+      {simple && <Cast lines={beat.lines} i={i} />}
       <div className="mela-panel relative flex w-[78cqw] items-start gap-[1.8cqw] rounded-[0.9cqw] px-[2cqw] py-[1.6cqw]">
         <div className="min-h-[7cqw] flex-1">
           {c && (
@@ -160,17 +187,42 @@ function BeatView({ beat, onPull, onDone }: { beat: Beat; onPull: () => void; on
   }
 }
 
+/** The painted fair, for devices that can't show the 3D one: which picture, and how much of it is lit. */
+function PaintedFair() {
+  const { screen, stall, beat, lit, taunt } = useWorkshop();
+  const pulled = useWalk((s) => s.pulled);
+  if (screen === "map") return <Fair lit={lit} names out={JOB.stalls[stall].id === "mainbox"} />;
+  if (screen === "bench") return <Fair lit={lit} dim={0.6} />;
+  if (screen === "end") return <Fair lit={lit} dim={0.15} ended />;
+  const s = JOB.stalls[stall];
+  const b = s.beats[beat];
+  const closing = pulled === `${stall}-${beat}` || beat > s.beats.findIndex((x) => x.kind === "switch");
+  return <Fair lit={Math.max(lit, closing ? stall + 1 : 0)} at={stall} ride={b.kind === "say" && b.place === "ride"} dim={TALK.includes(b.kind) && taunt === null ? 0 : 0.55} />;
+}
+/** Beats that are looked at, not worked on: the picture behind them stays bright. */
+const TALK: Beat["kind"][] = ["say", "switch", "showdown"];
+
+/** The fairground, in 3D where the device can: it stays while the player goes from stall to stall. */
+function World() {
+  const { screen, stall, beat, taunt } = useWorkshop();
+  const open = useWalk((s) => s.open);
+  const simple = useWalk((s) => s.simple);
+  const b = JOB.stalls[stall].beats[beat];
+  const dim = simple || !open ? 0 : screen === "bench" ? 0.45 : screen === "stall" && taunt === null && !TALK.includes(b.kind) ? 0.45 : 0;
+  return <MelaScreen fallback={<PaintedFair />} dim={dim} />;
+}
+
 function StallScreen() {
-  const { stall, beat, lit, next, taunt, tauntOver } = useWorkshop();
-  /** The switch that has just been pulled, as "stall-beat". */
-  const [pulled, setPulled] = useState("");
+  const { stall, beat, next, taunt, tauntOver } = useWorkshop();
+  const pulled = useWalk((s) => s.pulled);
+  /** Someone is still walking to where this happens. */
+  const walking = !useWalk((s) => s.open || s.simple);
   const s = JOB.stalls[stall];
   const b = s.beats[beat];
   // A layout effect, so the stall's heading lands in the log before its first line does.
   useLayoutEffect(() => logLine("mela", { kind: "place", text: s.name }), [s.name]);
   // The stall stays dark until the player pulls its switch.
   const closing = pulled === `${stall}-${beat}` || beat > s.beats.findIndex((x) => x.kind === "switch");
-  const ride = b.kind === "say" && b.place === "ride";
   // Lively when a stall lights up, thin and quiet at the bench.
   useEffect(() => setMood(closing || b.kind === "showdown" ? "tense" : "calm"), [closing, b.kind]);
   // Wind in the dark; people, and hot oil, once there's light. Under the wheel the crowd is already waiting.
@@ -180,7 +232,6 @@ function StallScreen() {
   useEffect(() => stopVoice, [stall, beat]);
   return (
     <>
-      <Fair lit={Math.max(lit, closing ? stall + 1 : 0)} at={stall} ride={ride} dim={["say", "switch", "showdown"].includes(b.kind) && taunt === null ? 0 : 0.55} />
       <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between bg-gradient-to-b from-[rgba(20,13,32,0.85)] to-transparent px-[2.4cqw] pb-[3cqh] pt-[1.4cqh]">
         <div className="flex items-baseline gap-[1.2cqw]">
           <h1 className="font-rozha text-[1.9em] leading-none">{s.name}</h1>
@@ -190,28 +241,41 @@ function StallScreen() {
           <Clock />
           <AudioSwitches />
           <LogButton onOpen={openLog} />
-          <NotebookButton tip={b.kind === "say" && stall === 0} />
+          <NotebookButton tip={(b.kind === "say" || walking) && stall === 0} />
         </div>
       </header>
       {taunt !== null ? (
         <Dialogue key={`taunt-${taunt}`} beat={taunts[taunt]} onDone={tauntOver} />
-      ) : (
-        <BeatView key={`${stall}-${beat}`} beat={b} onPull={() => setPulled(`${stall}-${beat}`)} onDone={next} />
+      ) : walking ? null : (
+        <BeatView key={`${stall}-${beat}`} beat={b} onPull={() => useWalk.setState({ pulled: `${stall}-${beat}` })} onDone={next} />
       )}
     </>
   );
 }
 
+/** Between two stalls. In 3D it is a walk; on the painted fair it is a map with a button. */
 function FairMap() {
   const { stall, lit, enter, tinker } = useWorkshop();
+  const simple = useWalk((s) => s.simple);
   useEffect(() => setMood("calm"), []);
   // The fair finds its voice again as the lights come back. After the main fuse goes, it's dark once more.
   useEffect(() => setAmbience(lit >= 2 && JOB.stalls[stall].id !== "mainbox" ? "fair" : "wind"), [lit, stall]);
   const s = JOB.stalls[stall];
   const out = s.id === "mainbox";
+  if (!simple)
+    return (
+      <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between bg-gradient-to-b from-[rgba(20,13,32,0.85)] to-transparent px-[2.4cqw] pb-[3cqh] pt-[1.4cqh]">
+        <h1 className="font-rozha text-[1.9em] leading-none">The winter mela</h1>
+        <div className="flex items-center gap-[1.6cqw]">
+          <Clock />
+          <AudioSwitches />
+          <LogButton onOpen={openLog} />
+          <NotebookButton />
+        </div>
+      </header>
+    );
   return (
     <div data-menu className="absolute inset-0">
-      <Fair lit={lit} names out={out} />
       <div className="absolute left-[3.4cqw] top-[4.5cqh] max-w-[46cqw]">
         <p className="text-[var(--cream-dim)]">
           {out ? "Every light is out" : lit === 0 ? "Nothing lit yet" : lit === 1 ? "One light is back" : `${lit} stalls lit`}
@@ -241,10 +305,9 @@ function FairMap() {
 
 /** A board with no job on it: build anything, burn anything. */
 function Tinker() {
-  const { lit, tinker } = useWorkshop();
+  const tinker = useWorkshop((s) => s.tinker);
   return (
     <>
-      <Fair lit={lit} dim={0.6} />
       <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-[2.4cqw] pt-[1.4cqh]">
         <h1 className="font-rozha text-[1.9em] leading-none">Bua&rsquo;s own bench</h1>
         <div className="flex items-center gap-[1.6cqw]">
@@ -266,7 +329,7 @@ function verdict(wrong: number, hints: number, burnt: number) {
 }
 
 function End() {
-  const { lit, burnt, calls, called, wrong, hints, restart, tinker } = useWorkshop();
+  const { burnt, calls, called, wrong, hints, restart, tinker } = useWorkshop();
   const v = verdict(wrong, hints, burnt);
   const wheel = JOB.stalls.length - 1;
   const at = minutesAt(JOB.stalls, wheel, JOB.stalls[wheel].beats.length - 1, wrong + burnt);
@@ -278,7 +341,6 @@ function End() {
   }, []);
   return (
     <div data-menu className="absolute inset-0">
-      <Fair lit={lit} dim={0.15} ended />
       <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[var(--night)]/90 via-[var(--night)]/65 to-[var(--night)]/10" />
       <div className="absolute inset-0 flex items-center justify-center gap-[3cqw] px-[4cqw]">
         <div className="w-[35cqw]">
@@ -393,6 +455,7 @@ export default function Workshop() {
   return (
     <>
       <div className="stage mela">
+        {screen !== "title" && <World />}
         {screen === "title" ? <Title /> : screen === "map" ? <FairMap /> : screen === "end" ? <End /> : screen === "bench" ? <Tinker /> : <StallScreen />}
         {notebook && screen !== "title" && <Notebook onClose={() => useWorkshop.getState().setNotebook(false)} />}
         {log && screen !== "title" && <StoryLog chapter="mela" onClose={() => useWorkshop.getState().setLog(false)} />}

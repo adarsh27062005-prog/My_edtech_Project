@@ -28,17 +28,17 @@ const FACING: Record<string, { move: string; paint: string; additive: boolean; c
   },
 };
 
-export function facing(kind: keyof typeof FACING | string, items: { at: V3; size: [number, number]; color?: V3; group?: number }[], mood: Mood): THREE.Mesh | null {
+export function facing(kind: keyof typeof FACING | string, items: { at: V3; size: [number, number]; color?: V3; group?: number; hue?: V3; seed?: number }[], mood: Mood): THREE.Mesh | null {
   const K = FACING[kind]; if (!K || !items.length) return null;
   const n = items.length * K.copies, g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(QUAD, 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   const at = new Float32Array(n * 4), si = new Float32Array(n * 4), co = new Float32Array(n * 3);
-  items.forEach((it, i) => { for (let k = 0; k < K.copies; k++) { const j = i * K.copies + k; at.set([...it.at, (i * .618 + .13) % 1], j * 4); si.set([...it.size, k, it.group ?? -1], j * 4); co.set(it.color ?? [1, 1, 1], j * 3); } });
+  items.forEach((it, i) => { for (let k = 0; k < K.copies; k++) { const j = i * K.copies + k; at.set([...it.at, it.seed ?? (i * .618 + .13) % 1], j * 4); si.set([...it.size, k, (it.group ?? -1) + (it.hue ? 20 : 0)], j * 4); co.set(it.hue ?? it.color ?? [1, 1, 1], j * 3); } });
   g.setAttribute("at", new THREE.InstancedBufferAttribute(at, 4)); g.setAttribute("si", new THREE.InstancedBufferAttribute(si, 4)); g.setAttribute("co", new THREE.InstancedBufferAttribute(co, 3)); g.instanceCount = n;
   const m = new THREE.ShaderMaterial({
     name: kind, transparent: true, depthWrite: false, blending: K.additive ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { ...mood.u },
     vertexShader: /* glsl */ `attribute vec4 at, si; attribute vec3 co; uniform float uTime; uniform vec3 uGlow[${GLOWS}]; varying vec2 vQ; varying vec3 vC, vP; varying float vK, vA;
-      void main(){ vec3 c = at.xyz; vec2 s = si.xy; float seed = at.w, k = si.z, ang = 0.; vQ = position.xy; vK = fract(seed + k * .37); vA = 1.; vC = co;
-        if (si.w > -.5) { vec3 g = uGlow[int(si.w + .5)]; vC = g; float l = max(g.r, max(g.g, g.b)); vA = l; }
+      void main(){ vec3 c = (modelMatrix * vec4(at.xyz, 1.)).xyz; vec2 s = si.xy; float seed = at.w, k = si.z, ang = 0.; vQ = position.xy; vK = fract(seed + k * .37); vA = 1.; vC = co;
+        if (si.w > -.5) { bool own = si.w > 18.5; vec3 g = uGlow[int((own ? si.w - 20. : si.w) + .5)]; float l = max(g.r, max(g.g, g.b)); vC = own ? co * l * (.72 + .42 * sin(uTime * 3.6 - seed * 6.2832)) : g; vA = l; }
         ${K.move}
         vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = ${K.upright ? "vec3(0., 1., 0.)" : "vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1])"};
         vec2 p = position.xy; p = vec2(p.x * cos(ang) - p.y * sin(ang), p.x * sin(ang) + p.y * cos(ang)) * s; vP = c + rt * p.x + up * p.y; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
@@ -162,7 +162,32 @@ export class Beacon {
 export function effects(list: Fx[], groups: string[], mood: Mood): THREE.Object3D[] {
   const out: THREE.Object3D[] = [];
   const by = (kind: string) => list.filter((f) => f.kind === kind);
-  const add = (kind: string, size: (f: Fx) => [number, number]) => { const m = facing(kind, by(kind).map((f) => ({ at: f.at, size: size(f), color: f.color, group: f.group ? groups.indexOf(f.group) : undefined })), mood); if (m) out.push(m); };
+  const add = (kind: string, size: (f: Fx) => [number, number]) => { const m = facing(kind, by(kind).map((f) => ({ at: f.at, size: size(f), color: f.color, group: f.group ? groups.indexOf(f.group) : undefined, hue: f.hue as V3 | undefined, seed: f.seed as number | undefined })), mood); if (m) out.push(m); };
   add("glow", (f) => [(f.size ?? 2) / 2, (f.size ?? 2) / 2]); add("smoke", () => [.5, .5]); add("steam", (f) => [f.size ?? .16, f.size ?? .16]); add("fire", (f) => [(f.size ?? .5) * .62, f.size ?? .5]); add("embers", () => [.01, .01]);
   return out;
+}
+
+/** Rockets over the fairground: a few at a time, each a point that climbs and opens into a ball of sparks. */
+export class Fireworks {
+  readonly mesh: THREE.Points; on = false; onBurst: (() => void) | null = null;
+  private at = Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, -99)); private hue = Array.from({ length: 6 }, () => new THREE.Color()); private next = 0; private wait = .6;
+  constructor(private mood: Mood, private over: V3 = [0, 24, -34]) {
+    const per = 120, n = per * 6, dir = new Float32Array(n * 3), who = new Float32Array(n * 2), g = new THREE.BufferGeometry();
+    for (let i = 0; i < n; i++) { const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u), k = .82 + Math.random() * .18; dir.set([r * Math.cos(a) * k, u * k, r * Math.sin(a) * k], i * 3); who.set([Math.floor(i / per), Math.random()], i * 2); }
+    g.setAttribute("position", new THREE.BufferAttribute(dir, 3)); g.setAttribute("who", new THREE.BufferAttribute(who, 2));
+    const m = new THREE.ShaderMaterial({
+      name: "fireworks", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...mood.u, uAtF: { value: this.at }, uHueF: { value: this.hue } },
+      vertexShader: /* glsl */ `attribute vec2 who; uniform float uTime; uniform vec2 uRes; uniform vec4 uAtF[6]; uniform vec3 uHueF[6]; varying vec3 vC;
+        void main(){ int i = int(who.x + .5); vec4 A = uAtF[i]; float t = uTime - A.w, b = t - 1.1; if (t < 0. || b > 2.6) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; vC = vec3(0.); return; }
+          vec3 p; float size; if (b < 0.) { float k = 1. - (1. - t / 1.1) * (1. - t / 1.1); p = vec3(A.x, mix(2., A.y, k) - who.y * 1.6 * (1. - k), A.z); vC = vec3(1., .7, .35) * .5; size = .09; }
+          else { p = A.xyz + position * 6.2 * (1. - exp(-2.1 * b)) - vec3(0., .55 * b * b, 0.); float f = 1. - b / 2.6; vC = mix(vec3(1.), uHueF[i], smoothstep(0., .35, b)) * f * f * (.75 + .5 * sin(uTime * 23. + who.y * 60.)); size = .17; }
+          vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = max(1.5, size * projectionMatrix[1][1] * uRes.y * .5 / max(1., -v.z)) * 2.; }`,
+      fragmentShader: /* glsl */ `uniform float uDark; varying vec3 vC; void main(){ float r = length(gl_PointCoord * 2. - 1.); float a = pow(max(0., 1. - r), 1.6); gl_FragColor = vec4(vC * a * 1.5 * (1. - uDark), 1.); }`,
+    });
+    this.mesh = new THREE.Points(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.layers.set(1);
+  }
+  frame(dt: number) {
+    if (!this.on || (this.wait -= dt) > 0) return; this.wait = .5 + Math.random() * 1.1; const i = this.next; this.next = (i + 1) % 6; const [x, y, z] = this.over; this.at[i].set(x + (Math.random() - .5) * 34, y + Math.random() * 8 - 3, z + (Math.random() - .5) * 8, this.mood.u.uTime.value); this.hue[i].setHSL(Math.random(), .95, .58); this.onBurst?.();
+  }
+  dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); }
 }

@@ -11,6 +11,8 @@ import { case01act2 } from "../src/game/case/case01-act2";
 import { case01act3 } from "../src/game/case/case01-act3";
 import { job01 } from "../src/heist/jobs/job01";
 import { SETS, TIPS } from "../src/heist/world/staging";
+import { bench01 } from "../src/workshop/jobs/bench01";
+import { SETS as MELA, TIPS as MELA_TIPS } from "../src/workshop/world/staging";
 import { Floor } from "../src/world/floor";
 import type { PlaceInfo, V2 } from "../src/world/place";
 
@@ -61,6 +63,16 @@ for (const room of job01.rooms) {
   for (const t of TIPS.filter((q) => q.room === room.id)) { ok(I.spots[t.spot], `${room.id}: no spot for the tip "${t.id}"`); if (I.spots[t.spot]) walk(`tip ${t.id}`, I.spots[t.spot].stand); }
   for (const [, s] of S.from ?? []) ok(I.starts[s], `${room.id}: no start "${s}"`);
   for (const n of ["nani", "bunty"]) { ok(I.people[n], `${room.id}: ${n} has no place`); ok(people.has(n), `no body for ${n}`); }
+}
+
+// The mela: one fairground; every station, tip and standing place of the eight stalls can be walked to from every start.
+const fair = info("mela");
+if (!fair) missing.add("mela");
+else {
+  const f = new Floor(fair), go = (what: string, spot: string) => { const w = fair.spots[spot], p = fair.people[spot]; ok(w || p, `mela: ${what}: no spot "${spot}"`); if (w) reach("mela", fair, what, w.stand); else if (p) { ok(f.inside(p.at[0], p.at[1]), `mela: ${spot} stands outside`); reach("mela", fair, what, p.talk ?? p.at, p.talk ? .4 : 1.6); } };
+  for (const [k, s] of Object.entries(fair.starts)) ok(f.free(s[0], s[1], .28), `mela: start "${k}" is inside something`);
+  for (const stall of bench01.stalls) { const S = MELA[stall.id]; ok(S, `mela: no stations for ${stall.id}`); if (!S) continue; for (const [beat, a] of Object.entries(S.at)) { ok(stall.beats[+beat], `mela: ${stall.id} has no beat ${beat}`); go(`${stall.id} beat ${beat}`, a.spot); } const sw = stall.beats.findIndex((b) => b.kind === "switch"); ok(sw < 0 || S.at[sw]?.spot === `sw-${stall.id}`, `mela: ${stall.id}'s switch beat ${sw} isn't at its switch`); for (const [who, mark] of Object.entries(S.cast)) { go(`${who} at ${stall.id}`, mark); ok(people.has(who), `no body for ${who}`); } }
+  for (const t of MELA_TIPS) go(`tip ${t.id}`, t.spot);
 }
 
 bad.forEach((b) => console.log("  ✗", b));

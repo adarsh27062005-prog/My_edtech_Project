@@ -6150,6 +6150,66 @@
   "chapter": "mela"
  },
  {
+  "key": "1327ea21",
+  "who": "bua",
+  "text": "Why do pliers have rubber grips? In the exam, write this. Rubber is an insulator. Its resistivity is very high, so almost no current passes through it.",
+  "chapter": "mela"
+ },
+ {
+  "key": "fdeea0a1",
+  "who": "pinky",
+  "text": "The ammeter stands in the line, like a puppet. The voltmeter goes across. And mark plus and minus on both, or you lose the mark.",
+  "chapter": "mela"
+ },
+ {
+  "key": "5d542aa9",
+  "who": "chachi",
+  "text": "Thick bangle, thin bangle. Read the sum twice. If the diameter doubles, the area is four times as much, and the resistance is only a quarter.",
+  "chapter": "mela"
+ },
+ {
+  "key": "06639bdb",
+  "who": "pinky",
+  "text": "How many electrons make one coulomb? About six, with eighteen zeros after it. Divide the charge by the charge on one electron.",
+  "chapter": "mela"
+ },
+ {
+  "key": "eff6a5f6",
+  "who": "pinky",
+  "text": "In series, the current is the same in every lamp. In parallel, the voltage is the same. Write that line first, and the rest of the sum gets easier.",
+  "chapter": "mela"
+ },
+ {
+  "key": "a18eefc8",
+  "who": "bua",
+  "text": "Heat is I squared R t, and t is in seconds. If the question gives you minutes, multiply by sixty before you do anything else.",
+  "chapter": "mela"
+ },
+ {
+  "key": "3e4f3fc3",
+  "who": "halwai",
+  "text": "Three sweets, one shop. V times I, I squared R, V squared by R. All three are power. Pick the one that uses the two numbers you've been given.",
+  "chapter": "mela"
+ },
+ {
+  "key": "06dab3d4",
+  "who": "babu",
+  "text": "This bulb says 220 volts, 100 watts. Give it only 110. Half the power? Wrong! A quarter. The resistance stays the same, so work that out first.",
+  "chapter": "mela"
+ },
+ {
+  "key": "4ac3de1a",
+  "who": "bua",
+  "text": "Lines on poles are copper or aluminium. Why? Low resistivity, so little energy is lost as heat. That is a two mark answer, and you need both halves.",
+  "chapter": "mela"
+ },
+ {
+  "key": "972222e6",
+  "who": "bua",
+  "text": "The electric bill counts units. One unit is one kilowatt for one hour. In joules, that is thirty-six lakh. Turn watts into kilowatts first.",
+  "chapter": "mela"
+ },
+ {
   "key": "0491d805",
   "who": "babu",
   "text": "Tick, tock, apprentice! My generator is already warm.",

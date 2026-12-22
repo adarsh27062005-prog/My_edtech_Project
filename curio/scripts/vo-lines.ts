@@ -9,6 +9,7 @@ import { case01act3 } from "../src/game/case/case01-act3";
 import type { CaseFile } from "../src/game/case/types";
 import { job01 } from "../src/heist/jobs/job01";
 import { TIPS } from "../src/heist/world/staging";
+import { TIPS as MELA_TIPS } from "../src/workshop/world/staging";
 import { bench01 } from "../src/workshop/jobs/bench01";
 import { taunts } from "../src/workshop/jobs/night";
 import { corrections } from "./mela-says";
@@ -120,6 +121,7 @@ for (const stall of bench01.stalls) {
     if (b.kind === "choice") b.options.forEach((o) => add("bua", o.reply));
   }
 }
+walk(MELA_TIPS);
 // What she says about wrong answers comes last: if recording is cut short, the story is done first.
 taunts.forEach((t) => walk(t.lines));
 // What she says when a box is empty or holds something that isn't a number (see workshop/ui.tsx).

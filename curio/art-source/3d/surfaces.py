@@ -136,6 +136,10 @@ SHEETS = {
     "bombay-parts": ("parts", ["flats", "arcade", "taxi-front", "taxi-side", "taxi-back", "tree-palm", "tree-rain", "bougain", "gate-leaf", "shutter", "plan-board", "win-slats"], {"flats": 640, "arcade": 640, "taxi-side": 640, "taxi-front": 448, "taxi-back": 448, "tree-palm": 640, "tree-rain": 768, "gate-leaf": 512, "bougain": 512, "plan-board": 512}, (3, 4)),
     "bombay-sky": ("sky", ["sky-bombay"]),
     "dawn-sky": ("sky", ["sky-dawn"]),
+    "mela-a": ("tiles", ["fairground", "canvas", "print", "plank"]),
+    "mela-parts": ("parts", ["pup-king", "pup-queen", "pup-drummer", "pup-curtain", "bangles", "front-magenta", "garland", "gate-top", "jalebi", "generator", "gondola", "switchboard"], {"pup-curtain": 640, "bangles": 640, "front-magenta": 512, "gate-top": 640, "gondola": 448, "switchboard": 512}, (3, 4)),
+    "mela-parts2": ("parts", ["front-orange", "front-green", "front-purple", "tool-board", "shelf-chai", "shelf-chaat", "shelf-lassi", "balloons", "tree-banyan", "pennant", "van-side", "knife-switch"], {"front-orange": 512, "front-green": 512, "front-purple": 512, "tool-board": 512, "tree-banyan": 640, "van-side": 640}, (3, 4)),
+    "mela-sky": ("sky", ["sky-mela"]),
 }
 if __name__ == "__main__":
     for s in (sys.argv[1:] or SHEETS):

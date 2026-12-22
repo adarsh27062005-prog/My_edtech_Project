@@ -212,6 +212,10 @@ void main(){
   #endif
   #ifdef SHINE
   c = uColor * uSelf * mix(1., 1.25, noise(vec2(uTime * 7., vP.x * 3.)));
+  #ifdef SHINE_OF
+  // A bulb that belongs to a light the game controls: grey glass until it is switched on.
+  { vec3 g = uGlow[SHINE_OF]; float k = max(g.r, max(g.g, g.b)); c = mix(vec3(.10, .11, .12) * (l + .15), g * 1.9 * uSelf, clamp(k * 1.6, 0., 1.)); }
+  #endif
   #endif
   #ifdef SPARKLE
   // Loose snow crystals catch the light as the eye moves.
@@ -225,7 +229,7 @@ void main(){
 }`;
 
 /** Metres covered by one repeat of the painted grounds. */
-const TILE: Record<string, number> = { snow: 6, trodden: 4.5, road: 4.2, setts: 1.7, paving: 2.3, mud: 4.5, flag: 1.9, plaster: 3, floor: 1.9, brick: 1.12, stock: 1.12, sootbrick: 1.12, charred: 2.4, concrete: 2.4, stucco: 3.2, leaves: 1.3, asphalt: 3.2 };
+const TILE: Record<string, number> = { snow: 6, trodden: 4.5, road: 4.2, setts: 1.7, paving: 2.3, mud: 4.5, flag: 1.9, plaster: 3, floor: 1.9, brick: 1.12, stock: 1.12, sootbrick: 1.12, charred: 2.4, concrete: 2.4, stucco: 3.2, leaves: 1.3, asphalt: 3.2, fairground: 2.3 };
 
 /** Plain colours for things too small to need a painted tile. */
 const PLAIN: Record<string, [number, number, number]> = {
@@ -258,12 +262,15 @@ export type Lightmaps = { base: THREE.Texture; glow: THREE.Texture[]; max: numbe
 export function worldMaterial(kind: string, mood: Mood, light: Lightmaps, lit: boolean, sway: { value: number }, mirror = true): THREE.ShaderMaterial {
   // "setts~wet" is the painted tile "setts" after rain.
   const wet = kind.endsWith("~wet"); if (wet) kind = kind.slice(0, -4);
+  // "glow@2" is a bulb of the third light group, "coal@2" a coil that only glows red.
+  const coal = kind.startsWith("coal@"), at = coal || kind.startsWith("glow@") ? Number(kind.slice(5)) : -1; if (at >= 0) kind = "glow";
   const [type, name] = kind.includes(":") ? (kind.split(":") as [string, string]) : ["tile", kind];
   const plain = type === "tile" && name in PLAIN, shine = name === "glow", ground = type === "mix", mix = name.split("|");
   const defines: Record<string, string | number> = { GLOW_MAPS: Math.ceil(light.glowMax.length / 3) };
   if (lit) defines.LIGHTMAP = "";
   if (plain || shine) defines.PLAIN = "";
   if (shine) defines.SHINE = "";
+  if (at >= 0) defines.SHINE_OF = at;
   if (wet) defines.WET = "";
   if (wet && mirror) defines.MIRROR = "";
   if (ground) defines.GROUND = "";
@@ -278,7 +285,7 @@ export function worldMaterial(kind: string, mood: Mood, light: Lightmaps, lit: b
   return new THREE.ShaderMaterial({
     name: kind, defines, vertexShader: WORLD_V, fragmentShader: WORLD_F, alphaToCoverage: type === "pic" || type === "cut", side: type === "cut" ? THREE.DoubleSide : THREE.FrontSide,
     uniforms: {
-      ...mood.u, uSway: sway, uSelf: { value: 1 }, uColor: { value: new THREE.Color(...(PLAIN[name] ?? [1.9, 1.05, .38])) },
+      ...mood.u, uSway: sway, uSelf: { value: coal ? .32 : 1 }, uColor: { value: new THREE.Color(...(PLAIN[name] ?? [1.9, 1.05, .38])) },
       map: { value: plain || shine ? null : texture(`tex/${ground ? mix[0] : name}`, type === "tile" || ground) },
       ...(ground ? { map2: { value: texture(`tex/${mix[1]}`) }, map3: { value: texture(`tex/${mix[2]}`) }, uTile: { value: new THREE.Vector3(...[0, 1, 2].map((i) => TILE[mix[i]] ?? 3)) } } : {}),
       uLight: { value: light.base }, uGlow0: { value: light.glow[0] ?? null }, uGlow1: { value: light.glow[1] ?? null }, uGlow2: { value: light.glow[2] ?? null }, uLightMax: { value: light.max }, uGlowMax: { value: gm },

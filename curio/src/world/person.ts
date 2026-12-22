@@ -6,7 +6,14 @@ import type { V2, V3 } from "./place";
 // A walking, talking body. No recorded animation: each foot is planted in the world and stays put while it
 // carries weight, the hips ride over it, and the rest of the body follows. So nobody slides, ever.
 
-type Rest = { names: string[]; parent: number[]; at: THREE.Vector3[]; off: THREE.Vector3[]; geometry: THREE.BufferGeometry; map: THREE.Texture; extras: Record<string, unknown>; hem: number };
+/** The same body with far fewer triangles: corners within a few centimetres of each other become one. */
+function coarse(g: THREE.BufferGeometry, cell = .032): THREE.BufferGeometry {
+  const P = g.getAttribute("position"), U = g.getAttribute("uv"), I = g.getIndex(); if (!I) return g; const own = new Map<string, number>(), to = new Uint32Array(P.count), k = (n: number, s: number) => Math.round(n / s);
+  for (let i = 0; i < P.count; i++) { const key = `${k(P.getX(i), cell)},${k(P.getY(i), cell)},${k(P.getZ(i), cell)},${U ? `${k(U.getX(i), .06)},${k(U.getY(i), .06)}` : ""}`, o = own.get(key); if (o === undefined) { own.set(key, i); to[i] = i; } else to[i] = o; }
+  const out: number[] = []; for (let i = 0; i < I.count; i += 3) { const a = to[I.getX(i)], b = to[I.getX(i + 1)], c = to[I.getX(i + 2)]; if (a !== b && b !== c && a !== c) out.push(a, b, c); }
+  const f = new THREE.BufferGeometry(); for (const n in g.attributes) f.setAttribute(n, g.attributes[n]); f.setIndex(out); return f;
+}
+type Rest = { names: string[]; parent: number[]; at: THREE.Vector3[]; off: THREE.Vector3[]; geometry: THREE.BufferGeometry; far: THREE.BufferGeometry; map: THREE.Texture; extras: Record<string, unknown>; hem: number };
 const shelf = new Map<string, Promise<Rest>>();
 const gltf = new GLTFLoader();
 
@@ -20,7 +27,7 @@ function loadBody(name: string): Promise<Rest> {
       // how low the skirt or coat hangs
       let hem = 9; const J = m.geometry.getAttribute("skinIndex"), W = m.geometry.getAttribute("skinWeight"), Y = m.geometry.getAttribute("position"), low = new Set(bones.map((b, i) => (/^skirt\db$/.test(b.name) ? i : -1)));
       for (let i = 0; i < Y.count; i++) if (low.has(J.getX(i)) && W.getX(i) > .5) hem = Math.min(hem, Y.getY(i));
-      return { names: bones.map((b) => b.name), parent, at, off: at.map((v, i) => (parent[i] < 0 ? v.clone() : v.clone().sub(at[parent[i]]))), geometry: m.geometry, map, extras: (g.scene.userData ?? {}) as Record<string, unknown>, hem };
+      return { names: bones.map((b) => b.name), parent, at, off: at.map((v, i) => (parent[i] < 0 ? v.clone() : v.clone().sub(at[parent[i]]))), geometry: m.geometry, far: coarse(m.geometry), map, extras: (g.scene.userData ?? {}) as Record<string, unknown>, hem };
     });
     shelf.set(name, p);
   }
@@ -55,6 +62,8 @@ export const POSES: Record<string, Pose> = {
   belt: { left: { at: [.12, .09, .17], elbow: [1, -.1, -.5], twist: .2 }, right: { at: [.12, .09, .17], elbow: [1, -.1, -.5], twist: .2 } },
   arms: { left: { at: [-.11, .27, .19], elbow: [1, -.7, .1], twist: .3 }, right: { at: [-.09, .24, .23], elbow: [1, -.7, .1], twist: .3 } },
   lean: { lean: .3, left: { at: [.2, .12, .34], elbow: [1, -.2, -.6] }, right: { at: [.2, .12, .34], elbow: [1, -.2, -.6] } },
+  /** A torch held out in the right hand. */
+  torch: { right: { at: [.17, .19, .36], elbow: [.7, -.9, -.45] } },
   sit: { sit: 1, left: { at: [.12, .05, .33], elbow: [.8, -.6, -.5] }, right: { at: [.12, .05, .33], elbow: [.8, -.6, -.5] } },
   cane: { right: { at: [.16, .06, .27], elbow: [1, -.6, -.4] }, left: { at: [.02, .05, -.15], elbow: [1, -.3, -.6], twist: 1 } },
 };
@@ -80,6 +89,9 @@ export class Person {
   private armW = [0, 0]; private armAt = [new THREE.Vector3(), new THREE.Vector3()]; private armTwist = [0, 0]; private gesture: Gesture = "none"; private gestureT = 0; private poseNow = { sit: 0, crouch: 0, lean: 0, hunch: 0 };
   private blinkAt = 1; private mouth = 0; private held: { hand: string; obj: THREE.Object3D }[] = []; private frozen = false;
 
+  /** Draw only what can be seen from here: nothing off screen, a simpler body far away, no line or shadow beyond that. */
+  seen = true;
+  detail(seen: boolean, d: number) { this.seen = seen; const [skin, line, shade] = this.meshes; if (!skin || !this.rest) return; skin.visible = seen; line.visible = seen && d < 24; shade.visible = seen && d < 28; const g = d > 13 ? this.rest.far : this.rest.geometry; if (skin.geometry !== g) for (const m of this.meshes) m.geometry = g; }
   constructor(name: string, scale = 1) { this.name = name; this.scale = scale; this.root.visible = false; }
 
   async load(mood: Mood, tint?: THREE.ColorRepresentation): Promise<this> {

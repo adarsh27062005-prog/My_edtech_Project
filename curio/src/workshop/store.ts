@@ -31,6 +31,8 @@ interface Saved {
   peeks: number;
   /** Notebook notes already looked at. */
   notesSeen: string[];
+  /** Exam tips found by looking round the 3D fair. */
+  tips: string[];
 }
 
 interface State extends Saved {
@@ -41,6 +43,7 @@ interface State extends Saved {
   notebook: boolean;
   setNotebook: (open: boolean) => void;
   markNotesSeen: (ids: string[]) => void;
+  foundTip: (id: string) => void;
   /** Bua's own bench, for trying things out, and back to the fair. */
   tinker: (open: boolean) => void;
   /** "Story so far" is open (not saved). */
@@ -56,7 +59,7 @@ interface State extends Saved {
   restart: () => void;
 }
 
-const fresh = (): Saved => ({ screen: "title", stall: 0, beat: 0, lit: 0, burnt: 0, wrong: 0, hints: 0, calls: 0, called: 0, peeks: 0, notesSeen: [] });
+const fresh = (): Saved => ({ screen: "title", stall: 0, beat: 0, lit: 0, burnt: 0, wrong: 0, hints: 0, calls: 0, called: 0, peeks: 0, notesSeen: [], tips: [] });
 
 export const useWorkshop = create<State>()(
   persist(
@@ -73,6 +76,9 @@ export const useWorkshop = create<State>()(
         if (ids.every((id) => seen.has(id))) return;
         ids.forEach((id) => seen.add(id));
         set({ notesSeen: [...seen] });
+      },
+      foundTip: (id) => {
+        if (!get().tips.includes(id)) set({ tips: [...get().tips, id] });
       },
       tinker: (open) => set({ screen: open ? "bench" : get().lit >= JOB.stalls.length ? "end" : "map" }),
       begin: () => {
@@ -124,6 +130,7 @@ export const useWorkshop = create<State>()(
         called: s.called,
         peeks: s.peeks,
         notesSeen: s.notesSeen,
+        tips: s.tips,
       }),
     },
   ),

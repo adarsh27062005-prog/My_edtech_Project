@@ -50,7 +50,7 @@ export class Stage {
       const m = p.name.startsWith("mover:") ? info.movers[p.name.slice(6)] : null; if (m) { box.position.set(...m.at); box.rotation.y = (m.ry * Math.PI) / 180; movers[p.name.slice(6)] = box; } else mesh.frustumCulled = false; group.add(box);
     }
     const S = info.sky; if (S) { this.mood.u.uFog.value.setRGB(...S.fog); this.mood.u.uFogAt.value.set(S.near, S.far); group.add(sky(this.mood, S.pic ? texture(`tex/${S.pic}`, false) : null, new THREE.Color(...(S.top ?? [.05, .08, .2])))); } else { this.mood.u.uFog.value.setRGB(.02, .02, .03); this.mood.u.uFogAt.value.set(30, 90); }
-    const groups = Object.keys(info.groups); effects(info.fx, groups, this.mood).forEach((o) => group.add(o)); const many = this.tier === "high" ? 1 : .55; let snow: THREE.Object3D | null = null;
+    const groups = Object.keys(info.groups); effects(info.fx.filter((x) => !x.on), groups, this.mood).forEach((o) => group.add(o)); for (const n in movers) { const own = info.fx.filter((x) => x.on === n); if (own.length) effects(own, groups, this.mood).forEach((o) => movers[n].add(o)); } const many = this.tier === "high" ? 1 : .55; let snow: THREE.Object3D | null = null;
     if (opts.snow ?? info.fx.some((x) => x.kind === "snowfall")) group.add((snow = weather("snow", this.mood, Math.round(1900 * many)))); if (opts.rain ?? info.fx.some((x) => x.kind === "rain")) group.add((snow = weather("rain", this.mood, Math.round(1500 * many)))); if (info.fx.some((x) => x.kind === "dust")) group.add(weather("dust", this.mood, Math.round(260 * many))); if (info.fx.some((x) => x.kind === "sparks")) group.add(weather("embers", this.mood, Math.round(160 * many)));
     await texturesReady(); await this.renderer.compileAsync(group, this.eye.cam, this.scene).catch(() => undefined);
     this.clearPlace(); this.scene.add(group); this.place = { file: f, group, floor: new Floor(info), levels: groups.map(() => new THREE.Color()), movers, sway, snow }; for (const k of Object.keys(this.levels)) delete this.levels[k];
@@ -88,6 +88,7 @@ export class Stage {
   // ------------------------------------------------------------ every frame
   private lights(dt: number) { const P = this.place; if (!P) return; void dt; const names = Object.keys(P.file.info.groups); names.forEach((n, i) => { const g = P.file.info.groups[n], t = this.time; let k = this.levels[n] ?? g.level; if (g.flicker) k *= 1 + g.flicker * (Math.sin(t * 11.3 + i) * .35 + Math.sin(t * 17.9 + i * 3) * .25 + Math.sin(t * 5.1 + i * 7) * .4) * .5; P.levels[i].setRGB(g.color[0] * k, g.color[1] * k, g.color[2] * k); this.mood.u.uGlow.value[i].copy(P.levels[i]); }); for (let i = names.length; i < 9; i++) this.mood.u.uGlow.value[i].setRGB(0, 0, 0); }
 
+  private view = new THREE.Frustum(); private vp = new THREE.Matrix4(); private ball = new THREE.Sphere();
   tick(dt: number) {
     this.time += dt; this.frames++; this.mood.u.uTime.value = this.time; this.dark = this.darkTo > this.dark ? Math.min(this.darkTo, this.dark + dt * 3.4) : Math.max(this.darkTo, this.dark - dt * 1.9); this.mood.u.uDark.value = ease(0, 1, this.dark); const P = this.place, p = this.player; this.lights(dt);
     if (P) { P.sway.value = this.time; const s = P.movers; for (const n in s) { const m = P.file.info.movers[n]; if (m.swing === "sign") s[n].rotation.x = Math.sin(this.time * 1.25) * .07 + Math.sin(this.time * .53) * .06; } }
@@ -104,9 +105,14 @@ export class Stage {
       }
       P.floor.extra = [...this.people.values()].filter((q) => q.fade > .5 && q.radius > 0).map((q) => ({ x: q.pos.x, z: q.pos.z, r: q.radius })); p.update(dt, (v) => P.floor.settle(v)); this.lit(p);
     }
-    for (const q of this.people.values()) { q.update(dt, q.bound && P ? (v) => P.floor.settle(v, .22) : undefined); if (this.frames % 3 === 0) this.lit(q); }
+    let n = 0; for (const q of this.people.values()) {
+      // Nobody is worked out while out of sight, and those far off move every second or fourth frame.
+      n++; if (q.fade < .01 && !q.root.visible) continue; const c = this.eye.cam.position, d = Math.hypot(q.pos.x - c.x, q.pos.z - c.z), every = d > 30 || (!q.seen && d > 6) ? 4 : d > 15 ? 2 : 1; if ((this.frames + n) % every) continue;
+      q.update(dt * every, q.bound && P ? (v) => P.floor.settle(v, .22) : undefined); if ((this.frames + n) % (3 * every) === 0) this.lit(q);
+    }
     this.onFrame?.(dt); const cam = this.eye; if (p) { const { w, h } = this.size; cam.update(dt, { pos: p.pos, yaw: p.yaw, speed: p.speed, scale: p.scale }, P?.floor ?? null, w / h < 1.05 ? 1 : 0); const close = cam.cam.position.distanceTo(new THREE.Vector3(p.pos.x, p.pos.y + 1.35 * p.scale, p.pos.z)); p.fade = this.hidden ? 0 : cam.busy ? Math.max(p.fade, .999) : ease(.45, 1.0, close); }
     this.nearest(); if (this.hover && this.onHover && this.frames % 4 === 0) { const t = this.input.enabled ? this.pick(...this.hover) : null; this.onHover(t, ...this.hover); this.renderer.domElement.style.cursor = t ? "pointer" : ""; }
+    { const c = cam.cam; c.updateMatrixWorld(); this.view.setFromProjectionMatrix(this.vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); const see = (q: Person) => { this.ball.center.set(q.root.position.x, q.root.position.y + .9, q.root.position.z); this.ball.radius = 1.7; q.detail(this.view.intersectsSphere(this.ball), c.position.distanceTo(this.ball.center)); }; for (const q of this.people.values()) see(q); if (this.player) see(this.player); }
     this.reflect(cam.cam); this.renderer.render(this.scene, cam.cam); this.pace(dt);
   }
   private nearest() {
