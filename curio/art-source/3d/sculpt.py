@@ -224,8 +224,15 @@ def fill_out(rgb, mask, erode):
     return rgb[idx[0], idx[1]]
 
 
-def raster_mask(sheet, view, P, N, wrap):
-    """Which pixels of a view this part covers (its triangles that face the viewer)."""
+def middle(part):
+    """The part's own middle depth by height, to tell what hangs in front of it from what hangs behind."""
+    P = part.P; y, z = P[..., 1].mean(1), P[..., 2].mean(1)
+    if not part.wrap: z = z - 40
+    o = np.argsort(y); return lambda h: np.interp(h, y[o], z[o])
+
+
+def raster_mask(sheet, view, P, N, wrap, before=None):
+    """Which pixels of a view this part covers (its triangles that face the viewer). before: only where it is in front of this middle line."""
     u, v = sheet.uv(view, P)
     axis = {"front": N[..., 2], "back": -N[..., 2], "side": np.abs(N[..., 0])}[view]
     m = Image.new("L", (sheet.w, sheet.h), 0)
@@ -235,6 +242,7 @@ def raster_mask(sheet, view, P, N, wrap):
     for r in range(R - 1):
         for s in range(S - 1):
             if max(axis[r, s], axis[r + 1, s], axis[r, s + 1], axis[r + 1, s + 1]) < 0.02: continue
+            if before is not None and view != "side" and (P[r, s, 2] - before(P[r, s, 1])) * (1 if view == "front" else -1) < 4: continue
             d.polygon([(u[r, s], v[r, s]), (u[r, s + 1], v[r, s + 1]), (u[r + 1, s + 1], v[r + 1, s + 1]), (u[r + 1, s], v[r + 1, s])], fill=255)
     return np.asarray(m) > 127
 
@@ -268,19 +276,35 @@ def bake(part: Part, sheet: Sheet, w, h, pad=3):
         if view not in paint.get("views", ("front", "back", "side")): continue
         facing = {"front": M[..., 2], "back": -M[..., 2], "side": np.abs(M[..., 0])}[view]
         facing = np.clip(facing, 0, 1) ** k * paint.get("gain", {}).get(view, 1.0) + (1e-4 if view != "side" else 0)
+        if "zones" in paint:
+            z = paint["zones"]; row = sheet.foot - Q[..., 1]; a0, a1 = (np.interp(row, [q[0] for q in z], [q[i] for q in z]) for i in (1, 2)); b0, b1 = 40., 62.; dg = 180 - np.abs(180 - (np.degrees(gu / (S - 1) * TAU) if "turn" not in paint else np.interp(gu, np.arange(S), paint["turn"]))); u_ = np.clip((dg - 180 + a1) / (a1 - a0), 0, 1); fr = u_ * u_ * (3 - 2 * u_); bk = 1 - smooth(b0, b1, dg); facing = {"front": fr, "back": bk, "side": np.clip(1 - fr - bk, 0, 1)}[view] + 1e-5
         rgb = paint.get("rgb", {}).get(view, sheet.rgb)
         mask = raster_mask(sheet, view, P, N, part.wrap) & (sheet.a > 0.75)
         for (vw, x0, y0, x1, y1) in paint.get("skip", []):
             if vw == view: mask[y0:y1, x0:x1] = False
-        img = fill_out(rgb, mask, paint.get("erode", 4)) if mask.any() else rgb
+        if view in paint.get("only", {}): mask &= paint["only"][view]
+        hid = np.zeros_like(mask)
+        for o in paint.get("hidden", []): hid |= raster_mask(sheet, view, o.P, o.normals(), o.wrap, middle(part))
+        if hid.any(): hid = ndi.binary_dilation(hid, iterations=5); mask &= ~hid
         if not mask.any(): continue
+        if "chin" in paint:
+            row, more = paint["chin"]; low = ndi.binary_erosion(mask, iterations=more); low[:int(row)] = mask[:int(row)]; mask = low if low[int(row):].any() else mask
+        img = fill_out(rgb, mask, paint.get("erode", 4))
+        if hid.any() and paint.get("cloth"):
+            # something hangs in front here: lay plain cloth in its place, melting into the painting at the edges
+            soft = np.clip(ndi.distance_transform_edt(hid) / 7, 0, 1)[..., None]; plain = img.copy(); ys, xs = np.mgrid[0:sheet.h, 0:sheet.w]
+            for y0, y1, box in paint["cloth"]: plain[y0:y1] = swatch(sheet.rgb, box, xs[y0:y1].astype(float), ys[y0:y1].astype(float))
+            img = img * (1 - soft) + plain * soft
         u, v = sheet.uv(view, Q)
         if view == "side" and paint.get("side_swatch"):
             c = swatch(sheet.rgb, paint["side_swatch"][1:], sheet.cx["side"] - Q[..., 2], sheet.foot - Q[..., 1])
         else:
             c = bilinear(img, u, v)
         col += c * facing[..., None]; total += facing[..., None]
-    return np.clip(col / np.maximum(total, 1e-9), 0, 1)
+    col = col / np.maximum(total, 1e-9)
+    if "under" in paint:
+        view, x0, y0, x1, y1 = paint["under"]; c = swatch(sheet.rgb, (x0, y0, x1, y1), gu / (S - 1) * w, gv / (R - 1) * h); t = smooth(.35, .75, -M[..., 1])[..., None]; col = col * (1 - t) + c * .86 * t
+    return np.clip(col, 0, 1)
 
 
 def swatch(rgb, box, u, v):
