@@ -37,7 +37,7 @@ def table(rows, y):
 # ------------------------------------------------------------------ the painting
 
 class Sheet:
-    def __init__(self, path, front, side, back, foot, top, height, side_split=None):
+    def __init__(self, path, front, side, back, foot, top, height, side_split=None, align=None):
         im = Image.open(path).convert("RGBA")
         a = np.asarray(im).astype(np.float32) / 255
         self.rgb, self.a = a[..., :3].copy(), a[..., 3].copy()
@@ -49,6 +49,11 @@ class Sheet:
         m1, m2 = side_split or ((front + side) / 2, (side + back) / 2)
         self.span = {"front": (0, int(m1)), "side": (int(m1), int(m2)), "back": (int(m2), self.w)}
         self.layers = {}
+        # align = {"side": [(row in that view, row in the front view), ...]}: slide a view up or down so eyes meet eyes and hems meet hems
+        for view, pairs in (align or {}).items():
+            x0, x1 = self.span[view]; q = sorted(pairs, key=lambda p: p[1]); y = np.arange(self.h, dtype=float)
+            src = np.interp(y, [0.] + [p[1] for p in q] + [self.h - 1.], [q[0][0] - q[0][1]] + [p[0] for p in q] + [self.h - 1. + q[-1][0] - q[-1][1]]); src = np.clip(src, 0, self.h - 1.001); i = np.floor(src).astype(int); f = (src - i)[:, None]
+            self.a[:, x0:x1] = self.a[i, x0:x1] * (1 - f) + self.a[i + 1, x0:x1] * f; self.rgb[:, x0:x1] = self.rgb[i, x0:x1] * (1 - f[..., None]) + self.rgb[i + 1, x0:x1] * f[..., None]
 
     # model space -> sheet pixels
     def uv(self, view, P):
@@ -285,7 +290,9 @@ def bake(part: Part, sheet: Sheet, w, h, pad=3):
         if view in paint.get("only", {}): mask &= paint["only"][view]
         hid = np.zeros_like(mask)
         for o in paint.get("hidden", []): hid |= raster_mask(sheet, view, o.P, o.normals(), o.wrap, middle(part))
-        if hid.any(): hid = ndi.binary_dilation(hid, iterations=5); mask &= ~hid
+        if hid.any(): hid = ndi.binary_dilation(hid, iterations=5)
+        if view in paint.get("hide", {}): hid |= paint["hide"][view]
+        mask &= ~hid
         if not mask.any(): continue
         if "chin" in paint:
             row, more = paint["chin"]; low = ndi.binary_erosion(mask, iterations=more); low[:int(row)] = mask[:int(row)]; mask = low if low[int(row):].any() else mask

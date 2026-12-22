@@ -5,21 +5,15 @@ import numpy as np
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 from sculpt import *
+from people import Figure
 
 CX, SZ, FOOT = 260, 770, 837
-sh = Sheet(HERE / "sheets/detective.png", front=CX, side=SZ, back=1270.5, foot=FOOT, top=16, height=1.74, side_split=(560, 980))
+f0 = Figure("detective", 1.74, cx=CX, sz=SZ, bx=1270.5, foot=FOOT, top=16, split=(560, 980)); sh = f0.sh
 H = lambda y: FOOT - y            # sheet row -> height
 F = lambda x: SZ - x              # side-view column -> forward
 
-rig = Rig()
-rig.add("root", None, (0, 0, 0)).add("hips", "root", (0, H(415), F(768))).add("spine", "hips", (0, H(328), F(758)))
-rig.add("chest", "spine", (0, H(255), F(764))).add("neck", "chest", (0, H(165), F(772))).add("head", "neck", (0, H(126), F(766)))
-for side, s in (("L", 1), ("R", -1)):
-    rig.add("shoulder" + side, "chest", (s * 26, H(188), F(776))).add("upperArm" + side, "shoulder" + side, (s * 78, H(203), F(781)))
-    rig.add("foreArm" + side, "upperArm" + side, (s * 115, H(304), F(780))).add("hand" + side, "foreArm" + side, (s * 156, H(420), F(752)))
-    rig.add("fingers" + side, "hand" + side, (s * 165, H(460), F(745)))
-    rig.add("thigh" + side, "hips", (s * 31, H(418), F(772))).add("shin" + side, "thigh" + side, (s * 60, H(604), F(774)))
-    rig.add("foot" + side, "shin" + side, (s * 69, H(795), F(784))).add("toe" + side, "foot" + side, (s * 84, H(824), F(714)))
+f0.bones(head=126, neck=165, chest=255, waist=328, hips=415, spine=[(126, 766), (165, 772), (255, 764), (328, 758), (415, 768)], shoulder=(78, 203), wrist=(156, 420), tip=(171, 502), arm=(781, 780, 752, 744), hip=(31, 418, 772), knee=(60, 604, 774), ankle=(69, 795, 784), toe=(84, 824, 714))
+f0.measure(half=[(156, 47), (181, 77), (205, 76), (245, 73), (282, 68)]); rig = f0.rig
 
 # ---------------------------------------------------------------- coat
 def body_weights(y):
@@ -198,48 +192,12 @@ tw = smooth(F(730), F(702), zf); shoe.bones = [("footL", 1 - tw), ("toeL", tw)]
 shoe.paint = {"views": ("front", "side", "back"), "erode": 2, "sharp": 1.6, "gain": {"front": 1.2}}
 
 # ---------------------------------------------------------------- head
-HS = 44
+rng = np.random.default_rng(3); SKIN_PATCH = ("side", 733, 436, 756, 458); f0.hand_skin = SKIN_PATCH
 face_w = [(46, 38), (70, 38.5), (80, 38), (92, 37.5), (101, 36.5), (110, 34), (116, 31.2), (121, 28), (126, 23.5), (130.5, 18.8), (135, 13.8), (139, 8.8), (142, 4.4), (143.6, .6)]
-hair_w = [(46, 45), (66, 47), (78, 48.5), (90, 47.5), (100, 44.5), (108, 41), (116, 35.5), (121, 30), (126, 23.5)]
-centre_line = [(46, 716), (60, 713.5), (72, 711.5), (80, 711), (86, 712.6), (92, 715), (100, 715), (107, 714), (112, 711.6), (115.5, 709.6), (118.6, 707.6), (121.2, 710.3), (124, 709.4), (127, 712.4), (130.5, 714.4), (134, 713.8), (138, 714.6), (141, 717.5), (143.6, 726)]
-side_line = [(46, 718), (70, 714.5), (82, 715), (92, 717), (104, 716), (116, 715), (126, 715.5), (134, 716.5), (139, 718.5), (143.6, 727)]
-nose = [(84, 0), (88, 1.2), (92, 3.4), (96, 6.4), (100, 9.6), (104, 12.4), (107, 13.2), (109.4, 11), (111.2, 5.6), (113, 1.2), (115, 0)]
-nose_s = [(84, 3), (92, 3.6), (100, 4.8), (106, 6.6), (110, 7.8), (115, 8)]
-back_x = [(46, 803), (70, 807), (84, 808), (96, 809), (106, 805), (113, 799), (118, 790), (122, 776), (126, 764), (130.5, 752), (135, 743), (139, 735), (142, 729), (143.6, 727.5)]
-hr = [46, 54, 62, 68, 73, 77, 81, 84.5, 87.5, 90.5, 94, 98, 102, 105, 107.5, 109.7, 111.6, 114, 116.4, 118.8, 121.2, 124, 127, 130.5, 134, 137.5, 140.5, 142.6, 143.6]
-t = np.concatenate([np.linspace(0, 100, 13)[:-1], np.linspace(100, 180, 13)]); t = np.radians(np.concatenate([t, 360 - t[-2::-1]]))
-HS = len(t) - 1
-rng = np.random.default_rng(3)
-hp = []
-for y in hr:
-    s_, c_ = np.sin(t), -np.cos(t)                       # c_ = +1 at the front
-    n = 2.25
-    fx = np.sign(s_) * np.abs(s_) ** (2 / n) * table(face_w, y)
-    zb, zf0 = F(table(back_x, y)), None
-    cc, sc = table(centre_line, y), table(side_line, y)
-    zfront = F(lerp(sc, cc, np.exp(-(fx / 11.5) ** 2)))
-    zc = min(F(757), 0) if False else lerp(F(757), (F(table(side_line, y)) + zb) / 2, smooth(112, 126, y))
-    zc = max(zc, zb + 1)
-    front = np.clip(c_, 0, 1) ** (2 / n)
-    z = zc + (zfront - zc) * front
-    z += table(nose, y) * np.exp(-(fx / table(nose_s, y)) ** 2) * (c_ > 0)
-    eye = np.exp(-((np.abs(fx) - 20.5) / 9.5) ** 2 - ((y - 88) / 5.2) ** 2)
-    z -= 3.4 * eye * (c_ > 0)
-    z += (2.0 * np.exp(-((np.abs(fx) - 20.5) / 6.2) ** 2 - ((y - 90) / 3.6) ** 2) + 1.3 * np.exp(-((np.abs(fx) - 17) / 12) ** 2 - ((y - 78.5) / 3.4) ** 2) + 1.6 * np.exp(-((np.abs(fx) - 25) / 9) ** 2 - ((y - 103) / 8) ** 2)) * (c_ > 0)
-    bx = np.sign(s_) * np.abs(s_) ** (2 / 2.2) * table(hair_w, y); bz = zc + (zb - zc) * np.clip(-c_, 0, 1) ** (2 / 2.2)
-    m = smooth(-.18, .22, c_)                             # 0 = hair round the back, 1 = face
-    x = lerp(bx, fx, m); z = np.where(c_ >= 0, z, bz)
-    hairy = (1 - m) * smooth(66, 78, y) * (1 - smooth(120, 126, y))
-    j = rng.uniform(-1, 1, HS + 1); j[-1] = j[0]
-    r = 1 + hairy * j * .055
-    hp.append(np.stack([x * r, np.full(HS + 1, H(y)) + hairy * np.roll(j, 1) * 1.6, zc + (z - zc) * r], -1))
-head = Part("head", np.array(hp), True)
-head.bones = [("head", np.ones((len(hr), 1)))]
-head.paint = {"erode": 2, "sharp": 2.6, "gain": {"side": 1.15}}
-head.texel = 1.7
-
-ear = tube("ear", [dict(y=H(y), x=43.5 + o, z=F(769.5 + b), w=w, d=d) for y, w, d, o, b in ((84, .6, .8, 1, 2), (86, 3.6, 5, 1.4, 1.6), (91, 5.4, 7.6, 2, 1), (98, 5.4, 7.6, 1, 0), (105, 4.6, 6.2, -1.2, -1.6), (110.5, 3.2, 4.2, -3.4, -3.6), (113.5, .8, 1, -4.6, -4.6))], 12)
-ear.bones = [("head", np.ones((7, 1)))]; ear.paint = {"erode": 1, "sharp": 1.4, "views": ("side", "front")}; ear.texel = 1.5
+hair_w = [(46, 45), (66, 47), (78, 48.5), (90, 47.5), (100, 44.5), (108, 41), (116, 35.5), (121, 30), (126, 23.5), (143.6, 14)]
+head = f0.head(eyes=88, eye_dx=20.5, nose=106, mouth=121, chin=143.6, top=46, jaw=112, mid=757, hat=True, face=face_w, hair=hair_w, front=[(46, 716), (60, 713.5), (72, 711.5), (80, 711)], back=[(46, 803), (70, 807), (84, 808), (96, 809), (106, 805), (113, 799), (118, 790), (126, 776)],
+               nose_w=(3, 7.6), tousle=.9, skin=SKIN_PATCH, jawline=[(690, 145), (712, 146), (727, 144.5), (735, 140), (743, 136), (752, 131), (764, 127), (776, 122), (790, 118), (812, 114), (840, 114)], over=["scarf", "cap", "brim", "fringe"], cloth=[(30, 74, (250, 62, 280, 74))])
+f0.ear(84, 112, 769.5, 44, 5.4, 1); ear = f0.parts[-1]; earR = f0.pairs[-1]
 
 capst = [(76, .36, 13, 46, 47), (72, .34, 13, 49.5, 50.5), (65.5, .33, 13, 50.5, 51.5), (62, .27, 11, 55.5, 57.5), (57, .21, 9, 58.5, 60), (48.5, .16, 8, 56, 57), (39, .10, 6, 49.5, 51), (30, .05, 4.5, 37.5, 39), (24, .02, 3.5, 23, 24), (21, 0, 3, 9, 9), (20.4, 0, 3, .1, .1)]
 hat = tube("cap", [dict(y=H(y), tilt=tl, z=z, w=w, d=d, n=2.1) for y, tl, z, w, d in capst], 32)
@@ -267,7 +225,7 @@ for k_, ys in enumerate((57, 65, 71)):
 fringe = strip("fringe", np.array(fr)); fringe.bones = [("head", np.ones((3, 1)))]; fringe.paint = {"swatch": ("front", 250, 62, 280, 74)}; fringe.flip = True
 
 neckp = tube("neck", [dict(y=H(y), z=F(z), w=w, d=d) for y, z, w, d in ((116, 764, 21, 24), (130, 765, 21, 23), (146, 768, 22, 23), (164, 772, 25, 25))], 12)
-neckp.bones = [("head", np.array([.7, .4, 0, 0])[:, None]), ("neck", np.array([.3, .6, 1, .6])[:, None]), ("chest", np.array([0, 0, 0, .4])[:, None])]; neckp.paint = {"swatch": ("side", 735, 112, 752, 124)}
+neckp.bones = [("head", np.array([.7, .4, 0, 0])[:, None]), ("neck", np.array([.3, .6, 1, .6])[:, None]), ("chest", np.array([0, 0, 0, .4])[:, None])]; neckp.paint = {"swatch": SKIN_PATCH}
 
 scst = [(142, -.38, 9, 29, 32), (133, -.38, 9, 34, 38), (133.5, -.33, 9, 39.5, 43), (141, -.27, 9, 43.5, 45.2), (147, -.26, 9, 43, 43.4), (151, -.25, 9, 46.5, 44.6), (158, -.24, 9, 50.5, 46.6), (166, -.22, 9, 48, 43), (169, -.22, 9, 38, 35)]
 scarf = tube("scarf", [dict(y=H(y), tilt=tl, z=z, w=w, d=d, n=2.15) for y, tl, z, w, d in scst], 28)
@@ -285,11 +243,8 @@ rig.add("scarf1", "chest", (36, H(172), 56)).add("scarf2", "scarf1", (36, H(203)
 
 rename = lambda b: b[:-1] + "R" if b.endswith("L") else b
 own = [coat, belt, sleeve, *hand, leg, shaft, shoe, head, ear, hat, button, brim, fringe, neckp, scarf, end]
-pairs = [flipped(p, p.name + "R", rename) for p in [sleeve, *hand, leg, shaft, shoe, ear]]
+pairs = [flipped(p, p.name + "R", rename) for p in [sleeve, *hand, leg, shaft, shoe]] + [earR]
 
 if __name__ == "__main__":
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent.parent / "public/game/3d/people/detective.glb"
-    size = int(sys.argv[2]) if len(sys.argv) > 2 else 1024
-    tex, k = pack(own, sh, size)
-    Image.fromarray((np.clip(tex, 0, 1) * 255).astype(np.uint8)).save(out.with_suffix(".atlas.jpg") if "scratch" in str(out) else HERE / "sheets/detective-atlas.jpg", quality=90)
-    print("texture scale", round(k, 2), glb(out, own + pairs, rig, tex, sh.mpp, name="detective"))
+    f0.parts, f0.pairs = own, pairs; f0.build(out=out)

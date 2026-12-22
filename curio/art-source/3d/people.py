@@ -26,9 +26,9 @@ def sup(c, p): return np.sign(c) * np.abs(c) ** p
 
 
 class Figure:
-    def __init__(self, name, height, cx, sz, bx, foot, top, split=None, sheet=None):
+    def __init__(self, name, height, cx, sz, bx, foot, top, split=None, sheet=None, align=None):
         self.name, self.CX, self.SZ, self.BX, self.FOOT, self.TOP = name, cx, sz, bx, foot, top
-        self.sh = Sheet(HERE / f"sheets/{sheet or name}.png", front=cx, side=sz, back=bx, foot=foot, top=top, height=height, side_split=split)
+        self.sh = Sheet(HERE / f"sheets/{sheet or name}.png", front=cx, side=sz, back=bx, foot=foot, top=top, height=height, side_split=split, align=align)
         self.rig, self.parts, self.pairs, self.extras, self.cloth = Rig(), [], [], {"height": height}, []
         self.chain = False
 
@@ -114,6 +114,7 @@ class Figure:
         for r in np.linspace(0, 1, R + 1): y = yt + (yb - yt) * r; o = float(np.interp(r, [p[0] for p in out], [p[1] for p in out])) if isinstance(out, (list, tuple)) else out; rows.append(self.spot(y, a, n, o, wide))
         if thick: P = rows[-1].copy(); c = P.mean(0); q = P.copy(); q[:, [0, 2]] = c[[0, 2]] + (P[:, [0, 2]] - c[[0, 2]]) * (1 - thick / 100); q[:, 1] += 1.5; rows.append(q)
         p = Part(name, np.array(rows), span is None, **kw)
+        if span: C = p.P.mean((0, 1)); p.flip = bool((p.normals() * (p.P - C)).sum() < 0)
         self.dress(p, a[None], shawl); self.parts.append(p); return p
 
     def bib(self, name, rows, half, out=2.5, C=16, n=2.3, x=0., lift=0., **kw):
@@ -150,26 +151,31 @@ class Figure:
         return self
 
     # ------------------------------------------------------------ arms and hands
-    def sleeves(self, inner=(25, 28), outer=32, texel=1., S=20, cap=1., deep=1., erode=4, until=1.035, paint=None, tuck=0.):
-        """Measured across the painted arm, from shoulder to cuff. inner: how far in from the axis near the shoulder and at the armpit."""
+    def sleeves(self, inner=(25, 28), outer=32, texel=1., S=20, cap=1., deep=1., erode=4, until=1.035, paint=None, tuck=0., free=.36, bare=False):
+        """
+        Measured across the painted arm, from shoulder to cuff. inner: how far in from the axis near the shoulder and at the armpit.
+        free: the share of the arm that is pressed to the body, where the painting can't show its inner side. bare: a forearm without a cuff.
+        """
         J, sh = self.J, self.sh; A0 = np.array([self.CX + J["shoulder"][0], J["shoulder"][1]], float); A1 = np.array([self.CX + J["wrist"][0], J["wrist"][1]], float); L = np.linalg.norm(A1 - A0); ax = (A1 - A0) / L; nr = np.array([ax[1], -ax[0]]); st = []
         cols = [(A0[1], J["arm"][0]), (self.elbow[1], J["arm"][1]), (A1[1], J["arm"][2])]
         def scan(p, sgn, most):
             k = 0.
             while k < most and sh.a[int(np.clip(round(p[1] + nr[1] * k * sgn), 0, sh.h - 1)), int(np.clip(round(p[0] + nr[0] * k * sgn), 0, sh.w - 1))] >= .5: k += .5
             return k
-        for t in [0, .07, .15, .24, .33, .42, .48, .54, .62, .70, .78, .84, .88, .92, .96, 1.0, until]:
+        for t in [0, .07, .15, .24, .33, .42, .48, .54, .62, .70, .78, .84, .88, .92, .96, 1.0] + ([] if bare else [until]):
             p = A0 + ax * L * t; o, i = scan(p, 1, 60), scan(p, -1, 60)
-            if t < .36: i = min(i, lerp(inner[0], inner[1], t / .36)); o = min(o, outer)
-            c = p + nr * (o - i) / 2; w = ((o + i) / 2 - .5) * (1 - tuck * (1 - float(smooth(.05, .42, t)))); st.append([c[0] - self.CX, self.H(c[1]), self.F(float(table(cols, c[1]))), w, w * deep])
+            if t < free: i = min(i, lerp(inner[0], inner[1], t / free)); o = min(o, outer)
+            c = p + nr * (o - i) / 2; w = ((o + i) / 2 - .5) * (1 - tuck * (1 - float(smooth(.05, .42, t)))); d = w * deep
+            if bare: q = float(smooth(.84, 1., t)); g = np.hypot(J["tip"][0] - J["wrist"][0], J["tip"][1] - J["wrist"][1]) / 86; w, d = lerp(w, 10.8 * g, q), lerp(d, 16.5 * g, q); c = c * (1 - q) + p * q
+            st.append([c[0] - self.CX, self.H(c[1]), self.F(float(table(cols, c[1]))), w, d])
         q = st[0]; r = q[3]; top = [[q[0] - r * .66 * cap, q[1] + r * .82, q[2], r * .1, r * .1], [q[0] - r * .56 * cap, q[1] + r * .76, q[2], r * .5, r * .58 * deep], [q[0] - r * .35 * cap, q[1] + r * .55, q[2], r * .82, r * .9 * deep], [q[0] - r * .16 * cap, q[1] + r * .27, q[2], r * .97, r * deep]]
-        e = st[-1]; lip = [[e[0] - 1, e[1] + 3, e[2], e[3] * .74, e[4] * .74], [e[0] - 4, e[1] + 14, e[2], e[3] * .55, e[4] * .6]]; al = top + st + lip; p = limb("sleeve", al, S); y = self.FOOT - np.array([a[1] for a in al])[:, None]; ey, u = self.elbow[1], (J["wrist"][1] - J["shoulder"][1])
+        e = st[-1]; lip = [[e[0], e[1] - 4, e[2], e[3] * .86, e[4] * .86]] if bare else [[e[0] - 1, e[1] + 3, e[2], e[3] * .74, e[4] * .74], [e[0] - 4, e[1] + 14, e[2], e[3] * .55, e[4] * .6]]; al = top + st + lip; p = limb("sleeve", al, S); y = self.FOOT - np.array([a[1] for a in al])[:, None]; ey, u = self.elbow[1], (J["wrist"][1] - J["shoulder"][1])
         up = 1 - smooth(ey - .12 * u, ey + .12 * u, y); inn = (1 - smooth(J["shoulder"][1] - .1 * u, J["shoulder"][1] + .11 * u, y)) * .6; p.bones = [("chest", inn), ("upperArmL", np.clip(up - inn, 0, 1)), ("foreArmL", 1 - up)]
         p.paint = paint or {"erode": erode, "sharp": 2}; p.texel = texel; self.pair(p); self.cuff = e; return p
 
     def hands(self, skin, scale=1., texel=.8):
         """The same well-made hand for everybody, sized and turned to fit. skin: a plain patch (view, x0, y0, x1, y1)."""
-        J = self.J; w, t = np.array(J["wrist"][:2], float), np.array(J["tip"][:2], float); L = np.linalg.norm(t - w); k = L / 86. * scale; g = np.arctan2(t[0] - w[0], t[1] - w[1]) - np.arctan2(14, 85); c, s = np.cos(g), np.sin(g); z0 = self.F(J["arm"][2]) + 0.
+        self.hand_skin = skin; J = self.J; w, t = np.array(J["wrist"][:2], float), np.array(J["tip"][:2], float); L = np.linalg.norm(t - w); k = L / 86. * scale; g = np.arctan2(t[0] - w[0], t[1] - w[1]) - np.arctan2(14, 85); c, s = np.cos(g), np.sin(g); z0 = self.F(J["arm"][2]) + 0.
         def put(x, y, z): dx, dy = (x - 156) * k, (y - 418) * k; return w[0] + dx * c + dy * s, self.H(w[1] + dy * c - dx * s), z0 + (752 - z) * k
         def lm(name, pts, S): return limb(name, [[*put(a[0], a[1], a[2]), a[3] * k, a[4] * k] for a in pts], S)
         palm = lm("palm", [[151, 402, 757, 9, 13], [155, 416, 754, 10, 15], [158.5, 428, 749, 10.5, 18], [162, 440, 746, 10.5, 20.5], [165, 452, 744.5, 9.5, 21], [167.5, 461, 744, 8, 20], [168.5, 466, 744, 4, 15]], 12)
@@ -191,7 +197,7 @@ class Figure:
         x1, w1, f1, b1 = look(seen); z1 = (f1 + b1) / 2; d1 = (b1 - f1) / 2
         for y in rows:
             if y >= seen: x, w, f, b = look(y); z, d = (f + b) / 2, (b - f) / 2
-            else: t = (seen - y) / max(1, seen - J["hip"][1]); x, w, z, d = float(table(ks, y)) + (x1 - float(table(ks, seen))) * (1 - t), lerp(w1, top[0], t), lerp(z1, J["hip"][2], t), lerp(d1, (top[1] + top[2]) / 2, t)
+            else: t = min(1., (seen - y) / max(1, seen - J["hip"][1])); x, w, z, d = float(table(ks, y)) + (x1 - float(table(ks, seen))) * (1 - t), lerp(w1, top[0], t), lerp(z1, J["hip"][2], t), lerp(d1, (top[1] + top[2]) / 2, t)
             st.append([x, self.H(y), self.F(z), w, d])
         p = limb("leg", st, S); y = np.array(rows, float)[:, None]; hy, ky, ay = J["hip"][1], J["knee"][1], J["ankle"][1]; h = (1 - smooth(hy - 15, hy + 50, y)) * .5; kn = smooth(ky - 30, ky + 30, y); fo = smooth(ay - 24, ay + 8, y) * .8
         p.bones = [("hips", h), ("thighL", np.clip(1 - h - kn, 0, 1)), ("shinL", kn * (1 - fo)), ("footL", kn * fo)]; p.paint = {"erode": erode, "sharp": 2}; p.texel = texel; self.leg_end = st[-1]; return self.pair(p)
@@ -216,7 +222,7 @@ class Figure:
             if len(on): out.append((y, max(on[-1] + x0 - self.CX, self.CX - on[0] - x0) + 1.))
         return out
 
-    def head(self, eyes, eye_dx, nose, mouth, chin, top, jaw, ear=None, face=None, hair=None, back=None, front=None, mid=None, lips=11.5, nose_w=(3.4, 8.), hat=None, tousle=0., rows=None, skin=None, texel=1.8, socket=.55, cheeks=1., eye=(9., 6.), mouth_w=11., views=None, over=(), cloth=(), base_drop=0., crown=2.1, zones=None):
+    def head(self, eyes, eye_dx, nose, mouth, chin, top, jaw, ear=None, face=None, hair=None, back=None, front=None, mid=None, lips=11.5, nose_w=(3.4, 8.), hat=None, tousle=0., rows=None, skin=None, texel=1.8, socket=.55, cheeks=1., eye=(9., 6.), mouth_w=11., views=None, over=(), cloth=(), base_drop=0., crown=2.1, zones=None, jawline=None):
         """
         Rows of eyes, tip of the nose, mouth, chin; half distance between the eyes; top row to start from; jaw: the row where the
         jaw leaves the ear. face: half widths, else found from the skin. hair: half widths behind the face, else the outline. back, front: columns
@@ -250,13 +256,14 @@ class Figure:
         p = Part("head", np.array(hp), True); p.bones = [("head", np.ones((len(rows), 1)))]; p.texel = texel; p.paint = {"erode": 2, "over": list(over), "cloth": list(cloth), "zones": zones or [(eyes - 20 * k, 66, 84), (eyes - 8 * k, 60, 78), (eyes + 6 * k, 44, 64)], "turn": turn, "chin": (mouth + 5 * k, 4)}
         if views: p.paint["views"] = views
         if skin: p.paint["under"] = skin
-        if self.face_mask is not None: fm = ndi.binary_dilation(self.face_mask, iterations=1); ok = np.ones_like(fm); ok[int(mouth + 6 * k):] = fm[int(mouth + 6 * k):]; p.paint["only"] = {"front": ok}
+        if self.face_mask is not None: fm = ndi.binary_dilation(self.face_mask, iterations=1); ok = np.ones_like(fm); ok[int(mouth + 6 * k):] = fm[int(mouth + 6 * k):]; p.paint.setdefault("only", {})["front"] = ok
+        if jawline: ys, xs = np.mgrid[0:self.sh.h, 0:self.sh.w]; p.paint.setdefault("only", {})["side"] = ys < np.interp(xs, [q[0] for q in jawline], [q[1] for q in jawline]) - 2.5     # what is below the jaw is neck
         self.parts.append(p); self.face = dict(part=p, eyes=eyes, dx=eye_dx, mouth=mouth, ew=eye[0] * k, eh=eye[1] * k, mw=mouth_w * k)
         if ear: self.ear(*ear)
         return p
 
     def ear(self, top, bottom, col, dx, wide=6.4, lean=2.):
-        h = bottom - top; p = tube("ear", [dict(y=self.H(top + h * q), x=dx + o, z=self.F(col) + b * h / 30, w=w * wide / 5.4, d=d * h / 30) for q, w, d, o, b in ((0, .6, .8, 1, lean), (.07, 3.6, 5, 1.4, lean * .8), (.24, 5.4, 7.6, 2, lean * .5), (.47, 5.4, 7.6, 1, 0), (.71, 4.6, 6.2, -1.2, -lean * .8), (.9, 3.2, 4.2, -3.4, -lean * 1.8), (1, .8, 1, -4.6, -lean * 2.3))], 12); p.bones = [("head", np.ones((7, 1)))]; p.paint = {"erode": 1, "sharp": 1.4, "views": ("side",)}; p.texel = 1.5; self.pair(p)
+        h = bottom - top; p = tube("ear", [dict(y=self.H(top + h * q), x=dx + o, z=self.F(col) + b * h / 30, w=w * wide / 5.4, d=d * h / 30) for q, w, d, o, b in ((0, .6, .8, 1, lean), (.07, 3.6, 5, 1.4, lean * .8), (.24, 5.4, 7.6, 2, lean * .5), (.47, 5.4, 7.6, 1, 0), (.71, 4.6, 6.2, -1.2, -lean * .8), (.9, 3.2, 4.2, -3.4, -lean * 1.8), (1, .8, 1, -4.6, -lean * 2.3))], 12); p.bones = [("head", np.ones((7, 1)))]; p.paint = {"erode": 3, "sharp": 1.4, "views": ("side",)}; p.texel = 1.5; self.pair(p)
 
     def neck(self, rows, skin=None, texel=1., over=(), up=.7):
         """rows: [(row, column, half width, half depth)] from under the jaw down into the collar."""
@@ -277,10 +284,27 @@ class Figure:
         for i in range(n): a = 1 - smooth(J[i + 1] - 13, J[i + 1] + 13, y) if i < n - 1 else np.ones_like(y); w = np.clip(np.minimum(a, 1) - (1 - left), 0, 1); B.append((f"{base}{i + 1}", w)); left = left - w
         p.bones = B; p.paint = paint or {"erode": 2, "sharp": 2}; p.texel = texel; self.parts.append(p); return p
 
+    def painted_hand(self):
+        """Where the side view shows the hand in front of the clothes: skin colour near the wrist, and its ink line."""
+        if not hasattr(self, "hand_skin"): return None
+        v, x0, y0, x1, y1 = self.hand_skin; J, sh = self.J, self.sh; skin = np.median(sh.rgb[y0:y1, x0:x1].reshape(-1, 3), 0); L = np.hypot(J["tip"][0] - J["wrist"][0], J["tip"][1] - J["wrist"][1]); c = (J["arm"][2] + J["arm"][3]) / 2; ys, xs = np.mgrid[0:sh.h, 0:sh.w]
+        box = (ys > J["wrist"][1] - .15 * L) & (ys < J["tip"][1] + .25 * L) & (np.abs(xs - c) < .5 * L); ch = sh.rgb / np.maximum(sh.rgb.sum(-1, keepdims=True), .05); lum = sh.rgb.sum(-1); on = box & (np.abs(ch - skin / skin.sum()).max(-1) < .07) & (lum > skin.sum() * .5) & (lum < skin.sum() * 1.45); on = ndi.binary_opening(on, iterations=1); return ndi.binary_dilation(ndi.binary_closing(on, iterations=4), iterations=5)
+
+    def clear(self):
+        """How much wider than usual the arms must hang (radians) so that the hands stay outside a wide skirt."""
+        J = self.J; sh, wr, tp = (np.array(J[k][:2], float) for k in ("shoulder", "wrist", "tip")); el = np.array(self.elbow); la, lb, lh = np.linalg.norm(el - sh), np.linalg.norm(wr - el), np.linalg.norm(tp - wr); k = 0.
+        while k < .5:
+            a, b = .15 + k, .0825 + 1.15 * k; e = sh + la * np.array([np.sin(a), np.cos(a)]); w = e + lb * np.array([np.sin(b), np.cos(b)]); t = w + lh * np.array([np.sin(b), np.cos(b)])
+            if all(q[0] >= float(np.interp(min(q[1], self.FOOT), np.arange(len(self.wl)), self.wl)) + g for q, g in ((w, 4), ((w + t) / 2, 5), (t, 2))): break
+            k += .005
+        return round(k, 3)
+
     # ------------------------------------------------------------ paint it and write it
     def build(self, size=1024, quality=88, out=None, pose=None):
         by = {p.name: p for p in self.parts}
+        fist = self.painted_hand()
         for p in self.parts:
+            if fist is not None and "palm" in p.paint.get("over", []): p.paint["hide"] = {"side": fist}
             if p.paint.get("over"): p.paint["hidden"] = [by[n] for n in p.paint["over"] if n in by]
         tex, k = pack(self.parts, self.sh, size); fc = getattr(self, "face", None)
         if fc:
@@ -291,5 +315,6 @@ class Figure:
             for s in (1, -1): a = uv(s * fc["dx"], fc["eyes"]); b = uv(s * fc["dx"] + fc["ew"], fc["eyes"]); c = uv(s * fc["dx"], fc["eyes"] + fc["eh"]); E.append([round(float(q), 5) for q in (*a, abs(b[0] - a[0]), abs(c[1] - a[1]))])
             a = uv(0, fc["mouth"]); b = uv(fc["mw"] * .62, fc["mouth"]); c = uv(0, fc["mouth"] + fc["mw"] * .42); self.extras["eyes"] = E; self.extras["mouth"] = [round(float(q), 5) for q in (*a, abs(b[0] - a[0]), abs(c[1] - a[1]))]
         J = self.J; self.extras["front"] = round(float((self.F(np.interp(J["waist"], np.arange(len(self.f)), self.f)) - self.F(float(table(J["spine"], J["waist"])))) * self.sh.mpp), 3)
+        self.extras["arm"] = self.clear()
         OUT.mkdir(parents=True, exist_ok=True); path = out or OUT / f"{self.name}.glb"; r = glb(path, self.parts + self.pairs, self.rig, tex, self.sh.mpp, extras=self.extras, quality=quality, name=self.name)
         Image.fromarray((np.clip(tex, 0, 1) * 255).astype(np.uint8)).save(HERE / f"sheets/{self.name}-atlas.jpg", quality=85); print(self.name, "texture scale", round(k, 2), r, "front", self.extras["front"]); return r

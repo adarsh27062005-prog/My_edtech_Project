@@ -311,12 +311,12 @@ void main(){
   for (int i = 0; i < 2; i++) { vec4 e = uEyes[i]; vec2 q = (uv - e.xy) / e.zw; float in_ = step(max(abs(q.x), abs(q.y)), 1.); if (in_ > 0. && uBlink > .01) { float y = q.y * .5 + .5; if (y < uBlink) { uv.y = e.y - e.w * 1.15; lid = smoothstep(.12, 0., uBlink - y) * (1. - q.x * q.x); } } }
   vec3 t = texture2D(map, uv).rgb * uTintBody; t = mix(t, vec3(.03, .015, .012), lid * .85);
   if (uTalk > .01) { vec2 q = (vUv - uMouth.xy) / uMouth.zw; q.y = (q.y - uTalk * .5) / max(uTalk, .05); float m = 1. - smoothstep(.75, 1., length(q)); t = mix(t, mix(vec3(.05, .012, .012), vec3(.32, .06, .06), smoothstep(-.1, .9, q.y)), m); }
-  vec3 n = normalize(vN), s = n * n, v = normalize(cameraPosition - vP);
+  float outer = gl_FrontFacing ? 1. : .40; vec3 n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), s = n * n, v = normalize(cameraPosition - vP);
   vec3 l = s.x * (n.x > 0. ? uCube[0] : uCube[1]) + s.y * (n.y > 0. ? uCube[2] : uCube[3]) + s.z * (n.z > 0. ? uCube[4] : uCube[5]);
   vec3 all = (uCube[0] + uCube[1] + uCube[2] + uCube[4] + uCube[5]) * .2;
   // A person has to read against the scenery: a little lift in the shadows and a cool edge from behind.
   l = max(l * 1.22, all * .55) + all * .10; float rim = pow(1. - max(dot(n, v), 0.), 3.2); l += torch(vP, n);
-  vec3 c = t * l + rim * (.35 + .65 * max(n.y, 0.)) * all * vec3(.55, .68, .95) * .55;
+  vec3 c = (t * l + rim * (.35 + .65 * max(n.y, 0.)) * all * vec3(.55, .68, .95) * .55 * step(.5, outer)) * outer;
   if (uGhost > 0.) { float w = noise(vP.xy * 7. + uTime * .9) * .5 + noise(vP.zy * 15. - uTime * 1.3) * .5; c = mix(c, vec3(.62, .8, 1.) * (.15 + rim * 1.5 + smoothstep(.62, .75, w) * .5), uGhost); }
   gl_FragColor = vec4(finish(c, dist, vP.y), uGhost > 0. ? mix(1., clamp(.10 + rim * .9, 0., .8), uGhost) : 1.);
   #endif

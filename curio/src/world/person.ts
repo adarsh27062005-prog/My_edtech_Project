@@ -69,7 +69,7 @@ export class Person {
   /** What the eyes follow (a point in the world), or null. */
   look: THREE.Vector3 | null = null; pose: Pose = POSES.stand; talking = 0; fade = 1;
   onStep: ((e: StepEvent) => void) | null = null;
-  speed = 0; readonly light = skinLight(); readonly scale: number; radius = .3; height = 1.74;
+  speed = 0; readonly light = skinLight(); readonly scale: number; radius = .3; height = 1.74; private spread = 0; private belly = 0;
   private rest!: Rest; private bones: Record<string, THREE.Bone> = {}; private id: Record<string, number> = {}; private W: Record<string, THREE.Quaternion> = {}; private restQ: Record<string, THREE.Quaternion> = {};
   private meshes: THREE.SkinnedMesh[] = []; private toLight = { value: new THREE.Vector3(.4, 1, .3) }; private shade = { value: .4 };
   private phase = 0; private gait = 0; private stride = 1; private yawV = 0; private face = 0; private feet: Foot[] = []; private accel = new THREE.Vector3(); private lastV = new THREE.Vector3();
@@ -89,7 +89,7 @@ export class Person {
     if (tint) this.light.uTintBody.value.set(tint);
     const mats = [skinMaterial(r.map, mood, this.light, false), skinMaterial(r.map, mood, this.light, true), shadowMaterial(mood, this.light, this.toLight, this.shade)];
     mats.forEach((m, i) => { const k = new THREE.SkinnedMesh(r.geometry, m); k.bind(skeleton, new THREE.Matrix4()); k.frustumCulled = false; k.renderOrder = i === 2 ? 1 : i === 1 ? 3 : 4; this.root.add(k); this.meshes.push(k); });
-    this.root.scale.setScalar(s); this.height = (r.extras.height as number | undefined) ?? 1.74;
+    this.root.scale.setScalar(s); this.height = (r.extras.height as number | undefined) ?? 1.74; this.spread = (r.extras.arm as number | undefined) ?? 0; this.belly = Math.max(0, ((r.extras.front as number | undefined) ?? .115) - .115);
     // Rest directions, so every limb can be aimed by where it should point.
     const dir = (a: string, b: string) => r.at[this.id[b]].clone().sub(r.at[this.id[a]]);
     for (const S of ["L", "R"]) {
@@ -101,7 +101,7 @@ export class Person {
       const i = this.id[`skirt${k}a`], j = this.id[`skirt${k}b`]; if (i === undefined || j === undefined) continue; const A = r.at[i], B = r.at[j], h = r.at[this.id.hips]; const n = new THREE.Vector3(B.x, 0, B.z - h.z * .6).normalize(), lb = Math.max(.05, B.y - r.hem), grow = new THREE.Vector3(B.x - A.x, 0, B.z - A.z).multiplyScalar(lb / Math.max(.05, A.y - B.y));
       this.skirt.push({ a: k, n, out: new Spring(), side: new Spring(), low: new Spring(), la: A.y - B.y, lb, ra: Math.abs(B.x * n.x + (B.z - h.z) * n.z), rb: Math.abs((B.x + grow.x) * n.x + (B.z + grow.z - h.z) * n.z), ya: B.y, yb: r.hem });
     }
-    for (const base of ["scarf", "braid", "braidL", "braidR", "veil"]) { const names: string[] = []; for (let k = 1; this.id[base + k] !== undefined; k++) names.push(base + k); if (names.length > 1) { const pts = names.map((n) => r.at[this.id[n]]), len = pts.slice(1).map((p, i) => p.distanceTo(pts[i])); len.push(len[len.length - 1]); this.strands.push({ names, p: [], q: [], len, front: Math.sign(pts[0].z - r.at[this.id.chest].z) || 1 }); } }
+    for (const base of ["scarf", "scarfR", "braid", "braidL", "braidR", "veil"]) { const names: string[] = []; for (let k = 1; this.id[base + k] !== undefined; k++) names.push(base + k); if (names.length > 1) { const pts = names.map((n) => r.at[this.id[n]]), len = pts.slice(1).map((p, i) => p.distanceTo(pts[i])); len.push(len[len.length - 1]); this.strands.push({ names, p: [], q: [], len, front: Math.sign(pts[0].z - r.at[this.id.chest].z) || 1 }); } }
     const e = r.extras.eyes as number[][] | undefined; if (e) e.forEach((v, i) => this.light.uEyes.value[i]?.set(v[0], v[1], v[2], v[3])); const mo = r.extras.mouth as number[] | undefined; if (mo) this.light.uMouth.value.set(mo[0], mo[1], mo[2], mo[3]);
     this.ready = true; this.root.visible = true; this.place(this.pos.x, this.pos.z, this.yaw);
     return this;
@@ -138,7 +138,7 @@ export class Person {
     pos.x += vx * dt; pos.z += vz * dt; if (wv > .01 || Math.hypot(vx, vz) > .02) settle?.(pos); const rx = (pos.x - px) / dt, rz = (pos.z - pz) / dt; this.accel.set((rx - v0.x) / dt, 0, (rz - v0.z) / dt); if (this.accel.length() > 14) this.accel.setLength(14); v0.set(dt < 1e-3 ? 0 : rx, 0, dt < 1e-3 ? 0 : rz); if (v0.length() > 7) v0.setLength(7); const v = (this.speed = v0.length());
     if (wv > .15) this.face = Math.atan2(wx, wz); const turn = wrap(this.face - this.yaw), maxT = 7.5; this.yawV = damp(this.yawV, clamp(turn * 9, -maxT, maxT), 16, dt); if (Math.abs(turn) < .004 && Math.abs(this.yawV) < .02) this.yawV = 0; this.yaw = wrap(this.yaw + this.yawV * dt);
     // ---------------- footwork
-    const u = v / S, run = ease(2.5, 3.4, u), w = (this.gait = damp(this.gait, ease(.05, .8, u), 9, dt)); this.stride = .84 + .52 * u; const T = clamp(this.stride / Math.max(u, .05), .5, 1.05), duty = lerp(.62, .37, run); const c = Math.cos(this.yaw), s = Math.sin(this.yaw), dirx = v > .05 ? v0.x / v : s, dirz = v > .05 ? v0.z / v : c;
+    const u = v / S, run = ease(2.5, 3.4, u), w = (this.gait = damp(this.gait, ease(.05, .8, u), 9, dt)); this.stride = (.84 + .52 * u) * (this.rest.hem < .4 ? .74 : 1); const T = clamp(this.stride / Math.max(u, .05), .5, 1.05), duty = lerp(.62, .37, run); const c = Math.cos(this.yaw), s = Math.sin(this.yaw), dirx = v > .05 ? v0.x / v : s, dirz = v > .05 ? v0.z / v : c;
     let off = false; for (const f of this.feet) { const h = this.home(f, 0); if (Math.hypot(h.x - f.x, h.z - f.z) > .085 * S || Math.abs(wrap(f.yaw - this.yaw)) > .32) off = true; }
     const inAir = this.feet.some((f) => !f.down), go = u > .08 || inAir || (off && this.poseNow.sit < .5); if (!this.frozen && go) { this.frozen = true; const far = this.feet.map((f) => Math.hypot(this.home(f, 0).x + dirx * .2 - f.x, this.home(f, 0).z + dirz * .2 - f.z)); const first = this.yawV > .4 ? 0 : this.yawV < -.4 ? 1 : far[0] >= far[1] ? 0 : 1; this.phase = duty - .02 - first * .5; } if (!go) this.frozen = false;
     if (go) this.phase = (this.phase + dt / (u > .08 ? T : .62) + 1) % 1; const TT = u > .08 ? T : .62;
@@ -198,10 +198,10 @@ export class Person {
       const S = f.side > 0 ? "L" : "R", sd = f.side; if (id["upperArm" + S] === undefined) return; if (id["shoulder" + S] !== undefined) this.inherit("shoulder" + S, q.setFromEuler(e.set(0, 0, sd * (breathe * .012 + shrug * .22 - .02)))); let want: Reach | null | undefined = i ? P.right : P.left; if (w > .5 && run > .4) want = i && P === POSES.lantern ? want : null;
       if (this.talking > .1 && still > .5) { const tt = t * 1.15 + i * 1.7, on = Math.sin(tt * .71 + i * 2.1) > (want ? .35 : -.2); if (on) want = { at: [.13 + .05 * Math.sin(tt * 1.9), .24 + .06 * Math.sin(tt * 2.7 + 1), .27 + .05 * Math.sin(tt * 2.2)], elbow: [1, -.9, -.3], twist: -.5 - .3 * Math.sin(tt * 1.6) }; }
       if (G === "point" && i && gt < 2.4) want = { at: [.10, .40, .52], elbow: [.7, -1, 0] }; if (G === "think" && i && gt < 3.4) want = { at: [-.03, .47, .20], elbow: [.5, -1, .2], twist: .8 }; if (G === "wave" && i && gt < 1.8) want = { at: [.26 + .06 * Math.sin(gt * 13), .66, .16], elbow: [1, -.5, -.1] }; if (G === "show" && gt < 1.7) want = { at: [.24, .22, .33], elbow: [1, -.8, -.4], twist: -.9 }; if (G === "reach" && i && gt < 1.3) want = { at: [.04, .30, .46], elbow: [.8, -1, -.1] }; if (shrug > .05) want = { at: [.27, .20, .22], elbow: [1, -.9, -.5], twist: -1 };
-      const Wt = want ? 1 : 0; this.armW[i] = damp(this.armW[i], Wt, want ? 6.5 : 5, dt); if (want) { const k = this.armW[i] < .05 ? 1 : 1 - Math.exp(-9 * dt); this.armAt[i].lerp(a.set(want.at[0] * sd, want.at[1], want.at[2]), k); this.armTwist[i] += ((want.twist ?? 0) - this.armTwist[i]) * k; }
+      const Wt = want ? 1 : 0; this.armW[i] = damp(this.armW[i], Wt, want ? 6.5 : 5, dt); if (want) { const k = this.armW[i] < .05 ? 1 : 1 - Math.exp(-9 * dt), hs = this.height / 1.74; this.armAt[i].lerp(a.set(want.at[0] * sd * hs, want.at[1] * hs, want.at[2] * hs + (want.at[2] > .02 ? this.belly : -this.belly * .3)), k); this.armTwist[i] += ((want.twist ?? 0) - this.armTwist[i]) * k; }
       const la = R.off[id["foreArm" + S]].length(), lb = R.off[id["hand" + S]].length(), chest = this.W.chest; this.jointAt("upperArm" + S, h);
       // free swing
-      const sw = go ? -Math.cos(ph + (sd > 0 ? 0 : Math.PI)) : 0, amp = w * lerp(.40, .72, run), swing = sw * amp + .05 + still * .02 * Math.sin(t * .7 + i), out = lerp(.15, .20, run) + shrug * .2 + (N.sit ? .1 : 0), bend = lerp(.20 + .16 * w * (.5 + .5 * sw), 1.42 + .22 * sw, run * w); a.set(Math.sin(out) * sd, -Math.cos(out) * Math.cos(swing), Math.cos(out) * Math.sin(swing)); const inward = lerp(.10, .34, run * w) * sd; b.set(Math.sin(out) * sd * .55 - inward * Math.sin(bend) , -Math.cos(swing + bend), Math.sin(swing + bend)).normalize(); a.applyQuaternion(chest); b.applyQuaternion(chest);
+      const sw = go ? -Math.cos(ph + (sd > 0 ? 0 : Math.PI)) : 0, amp = w * lerp(.40, .72, run), swing = sw * amp + .05 + still * .02 * Math.sin(t * .7 + i), wide = this.spread, out = lerp(.15, .20, run) + shrug * .2 + (N.sit ? .1 : 0) + wide, bend = lerp(.20 + .16 * w * (.5 + .5 * sw), 1.42 + .22 * sw, run * w); a.set(Math.sin(out) * sd, -Math.cos(out) * Math.cos(swing), Math.cos(out) * Math.sin(swing)); const inward = lerp(.10, .34, run * w) * sd * clamp(1 - wide * 5, .2, 1); b.set(Math.sin((out - wide) * .55 + wide * 1.15) * sd - inward * Math.sin(bend), -Math.cos(swing + bend), Math.sin(swing + bend)).normalize(); a.applyQuaternion(chest); b.applyQuaternion(chest);
       const aw = this.armW[i];
       if (aw > .003) {
         // reach: the wrist goes to a point measured from the hips' height, in front of the chest
