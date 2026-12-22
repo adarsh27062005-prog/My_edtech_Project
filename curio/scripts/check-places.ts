@@ -1,0 +1,54 @@
+/**
+ * The 3D places against the stories told in them: everything the case file names must have a spot in its
+ * place, and the player must be able to walk to every one of them from every door.
+ *   npx jiti scripts/check-places.ts
+ */
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { join } from "node:path";
+import { case01 } from "../src/game/case/case01";
+import { case01act2 } from "../src/game/case/case01-act2";
+import { case01act3 } from "../src/game/case/case01-act3";
+import { Floor } from "../src/world/floor";
+import type { PlaceInfo, V2 } from "../src/world/place";
+
+const DIR = join(__dirname, "..", "public", "game", "3d");
+const ROOM: Record<string, string> = { "dusk-bar": "inn-bar", "store-night": "store" };
+const BODY: Record<string, string> = { boys: "boy" };
+let checks = 0;
+const bad: string[] = [];
+const ok = (c: unknown, what: string) => { checks++; if (!c) bad.push(what); };
+
+const cache = new Map<string, PlaceInfo>();
+export function info(name: string): PlaceInfo | null {
+  const hit = cache.get(name); if (hit) return hit; const p = join(DIR, `${name}.place`); if (!existsSync(p)) return null;
+  const b = gunzipSync(readFileSync(p)), n = b.readUInt32LE(4), i = JSON.parse(b.subarray(8, 8 + n).toString("utf8")).place as PlaceInfo; cache.set(name, i); return i;
+}
+const people = new Set(existsSync(join(DIR, "people")) ? readdirSync(join(DIR, "people")).map((f) => f.replace(".glb", "")) : []);
+const missing = new Set<string>();
+
+/** Can the player get within reach of a spot from every way in? */
+function reach(name: string, I: PlaceInfo, what: string, to: V2, near = .4) {
+  const f = new Floor(I);
+  for (const [from, s] of Object.entries(I.starts)) { const way = f.path(s[0], s[1], to[0], to[1]), end = way?.[way.length - 1]; ok(end && Math.hypot(end[0] - to[0], end[1] - to[1]) < near, `${name}: ${what} can't be reached from ${from}${end ? ` (stops ${Math.hypot(end[0] - to[0], end[1] - to[1]).toFixed(2)} m short)` : ""}`); }
+}
+
+const seen = new Set<string>();
+for (const [act, c] of [[1, case01], [2, case01act2], [3, case01act3]] as const) for (const loc of Object.values(c.locations)) {
+  const name = ROOM[loc.id] ?? loc.id, I = info(name); if (!I) { missing.add(name); continue; }
+  for (const h of loc.hotspots) ok(I.spots[h.id], `act ${act} ${loc.id}: no spot for "${h.id}"`);
+  for (const x of loc.exits) ok(I.exits[x.id], `act ${act} ${loc.id}: no way out "${x.id}"`);
+  for (const n of loc.npcs) { ok(I.people[n.id], `act ${act} ${loc.id}: nobody stands for "${n.id}"`); ok(people.has(BODY[n.id] ?? n.id), `no body for ${n.id}`); }
+  if (loc.trail) ok(((I as { trail?: V2[] }).trail?.length ?? 0) >= 6, `${loc.id}: no trail of prints`);
+  for (const other of Object.values(c.locations)) for (const x of other.exits) if (x.to === loc.id) ok(I.starts[ROOM[other.id] ?? other.id] ?? I.starts[other.id], `${name}: nowhere to arrive from ${other.id}`);
+  if (seen.has(name)) continue; seen.add(name); const f = new Floor(I);
+  for (const [k, s] of Object.entries(I.starts)) ok(f.free(s[0], s[1], .28), `${name}: start "${k}" is inside something`);
+  for (const [k, s] of Object.entries(I.spots)) reach(name, I, `spot "${k}"`, s.stand);
+  for (const [k, s] of Object.entries(I.exits)) reach(name, I, `exit "${k}"`, s.stand);
+  for (const [k, p] of Object.entries(I.people)) { ok(f.inside(p.at[0], p.at[1]), `${name}: ${k} stands outside`); reach(name, I, `talking to ${k}`, p.talk ?? p.at, p.talk ? .4 : 1.6); }
+  const trail = (I as { trail?: V2[] }).trail; trail?.forEach((t, i) => reach(name, I, `print ${i + 1}`, t, .6));
+}
+
+bad.forEach((b) => console.log("  ✗", b));
+console.log(`${checks} checks, ${bad.length} wrong${missing.size ? `; not built yet: ${[...missing].join(", ")}` : ""}`);
+if (bad.length || missing.size) process.exit(1);

@@ -43,41 +43,52 @@ def level(a, amount):
     g = np.stack([ndi.gaussian_filter(a[..., k], 60, mode="wrap") for k in range(3)], -1)
     return np.clip(a - (g - g.mean((0, 1))) * amount, 0, 1)
 
+# A pattern on a strict grid must be cut on its own lines, not joined: (left, top, right, bottom) inside its quarter of the sheet.
+CUT = {"marble": (82, 85, 426, 429)}
+
 def tiles(sheet, names, ov=72, size=512, flat=.85):
     im = np.asarray(Image.open(HERE / f"surfaces/{sheet}.png").convert("RGB")).astype(np.float32) / 255
     h, w = im.shape[0] // 2, im.shape[1] // 2
     for i, n in enumerate(names):
         if not n: continue
         y, x = divmod(i, 2)
-        t = im[y * h + 3:(y + 1) * h - 3, x * w + 3:(x + 1) * w - 3]
-        t = level(seamless(t, ov), flat)
+        if n in CUT: l, u, r, b = CUT[n]; t = im[y * h + u:y * h + b, x * w + l:x * w + r]
+        else: t = level(seamless(im[y * h + 3:(y + 1) * h - 3, x * w + 3:(x + 1) * w - 3], ov), flat)
         OUT.mkdir(parents=True, exist_ok=True)
         Image.fromarray((np.clip(t, 0, 1) * 255).astype(np.uint8)).resize((size, size), Image.LANCZOS).save(OUT / f"{n}.webp", quality=82, method=6)
 
 # Things painted with more than we need: keep this part of the cut-out (left, top, right, bottom, each 0 to 1).
 TRIM = {"sign-inn": (.066, .305, .83, 1.)}
 
-def parts(sheet, names, longest=384):
-    """Cut a sheet of separate things on a clear background into one picture each, reading order."""
-    im = Image.open(HERE / f"surfaces/{sheet}.png").convert("RGBA"); a = np.asarray(im)
+def parts(sheet, names, longest=384, grid=None):
+    """Cut a sheet of separate things on a clear background into one picture each, reading order.
+    grid = (rows, columns) when a thing is made of several loose pieces: everything in one cell stays together."""
+    im = Image.open(HERE / f"surfaces/{sheet}.png").convert("RGBA"); a = np.asarray(im); h, w = a.shape[:2]
     m = ndi.binary_closing(a[..., 3] > 110, iterations=3)
     lab, n = ndi.label(m); obj = ndi.find_objects(lab)
-    area = ndi.sum(m, lab, range(1, n + 1))
-    keep = [(i, o) for i, o in enumerate(obj) if area[i] > a.shape[0] * a.shape[1] * .002]
-    keep.sort(key=lambda t: t[1][0].start)
-    rows = []
-    for i, o in keep:
-        cy = (o[0].start + o[0].stop) / 2
-        for r in rows:
-            if abs(r[0] - cy) < a.shape[0] * .12: r[1].append((i, o)); break
-        else: rows.append([cy, [(i, o)]])
-    flat = [t for r in rows for t in sorted(r[1], key=lambda t: t[1][1].start)]
+    area = ndi.sum(m, lab, range(1, n + 1)); least = h * w * (.00012 if grid else .002)
+    boxes = [(o[1].start, o[0].start, o[1].stop, o[0].stop) for i, o in enumerate(obj) if area[i] > least]
+    if grid:
+        cells = {}
+        for x0, y0, x1, y1 in boxes:
+            k = (int((y0 + y1) / 2 / h * grid[0]), int((x0 + x1) / 2 / w * grid[1])); q = cells.get(k, (w, h, 0, 0)); cells[k] = (min(q[0], x0), min(q[1], y0), max(q[2], x1), max(q[3], y1))
+        flat = [cells[k] for k in sorted(cells)]
+    else:
+        rows = []
+        for b in sorted(boxes, key=lambda b: b[1]):
+            cy = (b[1] + b[3]) / 2
+            for r in rows:
+                if abs(r[0] - cy) < h * .12: r[1].append(b); break
+            else: rows.append([cy, [b]])
+        flat = [t for r in rows for t in sorted(r[1])]
     assert len(flat) == len(names), f"{sheet}: found {len(flat)} things, expected {len(names)}"
     sizes = {}
-    for (i, o), nm in zip(flat, names):
-        c = im.crop((o[1].start, o[0].start, o[1].stop, o[0].stop))
-        if nm in TRIM: l, t, r, b = TRIM[nm]; c = c.crop((round(c.width * l), round(c.height * t), round(c.width * r), round(c.height * b)))
-        k = min(1, longest / max(c.size)); c = c.resize((max(4, round(c.width * k / 4) * 4), max(4, round(c.height * k / 4) * 4)), Image.LANCZOS)
+    for b, nm in zip(flat, names):
+        if not nm: continue
+        c = im.crop(b)
+        if nm in TRIM: l, t, r, q = TRIM[nm]; c = c.crop((round(c.width * l), round(c.height * t), round(c.width * r), round(c.height * q)))
+        big = longest.get(nm, 384) if isinstance(longest, dict) else longest
+        k = min(1, big / max(c.size)); c = c.resize((max(4, round(c.width * k / 4) * 4), max(4, round(c.height * k / 4) * 4)), Image.LANCZOS)
         OUT.mkdir(parents=True, exist_ok=True); c.save(OUT / f"{nm}.webp", quality=86, method=6); sizes[nm] = c.size
     return sizes
 
@@ -88,16 +99,40 @@ def sky(sheet, name, width=1536, top=0., cut=1.):
     OUT.mkdir(parents=True, exist_ok=True); im.save(OUT / f"{name}.webp", quality=84, method=6)
     return im.size
 
+def tinted(name, src, dark, light, gamma=1.0):
+    """A tile made from the brushwork of another one in new colours."""
+    a = np.asarray(Image.open(OUT / f"{src}.webp").convert("RGB")).astype(np.float32) / 255; l = a @ np.array([.3, .55, .15], np.float32); lo, hi = np.percentile(l, (2, 98)); l = np.clip((l - lo) / (hi - lo), 0, 1)[..., None] ** gamma
+    Image.fromarray((np.clip(np.array(dark) + (np.array(light) - np.array(dark)) * l, 0, 1) * 255).astype(np.uint8)).save(OUT / f"{name}.webp", quality=84, method=6)
+
+
+def bare(name, src, bark=(.20, .165, .15)):
+    """A winter tree without its snow: every pale spot becomes wet bark."""
+    a = np.asarray(Image.open(OUT / f"{src}.webp").convert("RGBA")).astype(np.float32) / 255; l = a[..., :3] @ np.array([.3, .55, .15], np.float32); k = np.clip((l - .34) / .16, 0, 1)[..., None]; n = ndi.gaussian_filter(np.random.default_rng(3).random(l.shape), 1.2); n = (n - n.min()) / np.ptp(n)
+    c = a[..., :3] * .86 * (1 - k) + np.array(bark, np.float32) * (.7 + .8 * n[..., None]) * k; Image.fromarray((np.clip(np.dstack([c, a[..., 3]]), 0, 1) * 255).astype(np.uint8)).save(OUT / f"{name}.webp", quality=86, method=6)
+
+
 SHEETS = {
+    "town-trees": ("bare", ["tree-plane", "tree-bare"], ["tree-oak", "tree-oak2"]),
+    "mud": ("tinted", ["mud"], "trodden", (.13, .10, .075), (.42, .35, .27), 1.25),
+    "sootbrick": ("tinted", ["sootbrick"], "brick", (.055, .05, .055), (.26, .215, .20), 1.1),
+    "portland": ("tinted", ["portland"], "lime", (.30, .28, .255), (.66, .62, .55), 1.3),
     "village-a": ("tiles", ["stone", "floor", "slate", "trodden"]),
     "village-b": ("tiles", ["plaster", "timber", "road", "thatch"]),
     "village-c": ("tiles", ["brick", "ashlar", "snow", "hedge"]),
     "village-parts": ("parts", ["win-tall-lit", "win-tall-dark", "win-wide-lit", "win-wide-dark", "door-inn", "door-green", "win-church", "door-cottage"]),
     "village-trees": ("parts", ["tree-oak", "tree-oak2", "tree-fir", "sign-inn"], 640),
     "village-sky": ("sky", ["sky-village"]),
+    "rooms-a": ("tiles", ["panel", "flag", "quilt", "lime"]),
+    "rooms-b": ("tiles", ["damask", "marble", "velvet", "leather"]),
+    "rooms-parts": ("parts", ["books-a", "books-b", "carpet", "curtain", "stag", "frame-man", "frame-horse", "frame-hill", "frame-cross", "clock", "warrant", "notebook"], {"carpet": 512, "books-a": 512, "books-b": 512}, (3, 4)),
+    "london-a": ("tiles", ["stock", "setts", "paving", "charred"]),
+    "london-parts": ("parts", ["sash-dark", "sash-lit", "shop-coats-lit", "shop-masks-lit", "door-black", "door-store-lit", "door-shop", "win-burnt"], {"shop-coats-lit": 640, "shop-masks-lit": 640, "door-store-lit": 448}, (2, 4)),
+    "stock-parts": ("parts", ["s-quilts", "s-hats", "s-boots", "s-cloth", "s-jars", "s-food", "s-wigs", "s-masks", "rail-coats", "rail-costumes", "stand-coat", "stand-dress"], {"rail-coats": 448, "rail-costumes": 448}, (3, 4)),
+    "london-sky": ("sky", ["sky-london"]),
+    "flat-parts": ("parts", ["flat-coat", "flat-clothes", "flat-bandages", "flat-gloves", "flat-notes", "flat-burnt", "flat-ledger", "flat-news", "flat-boxes", "flat-meal", "flat-sweets", "flat-money"], 384, (3, 4)),
 }
 if __name__ == "__main__":
     for s in (sys.argv[1:] or SHEETS):
         kind, names, *more = SHEETS[s]
-        r = {"tiles": tiles, "parts": parts}[kind](s, names, *more) if kind != "sky" else sky(s, names[0], *more)
+        r = {"tiles": tiles, "parts": parts}[kind](s, names, *more) if kind in ("tiles", "parts") else tinted(names[0], *more) if kind == "tinted" else [bare(*q) for q in zip(names, *more)] and "" if kind == "bare" else sky(s, names[0], *more)
         print(s, names, r or "")

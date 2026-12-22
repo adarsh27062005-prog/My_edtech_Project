@@ -1,0 +1,138 @@
+import * as THREE from "three";
+import { Beacon } from "./fx";
+import type { Floor } from "./floor";
+import type { Person } from "./person";
+import { ease, wrap } from "./person";
+import { fetchPlace, PRINT, Stage } from "./stage";
+import type { V2 } from "./place";
+
+// What a chapter's own director is built on: going from place to place, a companion who keeps up,
+// doors that open, the camera work of a conversation, timed scenes, and the glowing way to the next lead.
+
+type Move = { t: number; over: number; f: (k: number) => void; done?: () => void };
+const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+export class Director {
+  /** Someone who walks along with the player. */
+  mate: Person | null = null;
+  protected gone = false;
+  /** Counts places opened, so a slow one that is no longer wanted gives up. */
+  protected turn = 0;
+  protected entering = false;
+  readonly beacon: Beacon;
+  private timers: { t: number; f: () => void }[] = [];
+  private moves: Move[] = [];
+  private lead: number[] = [];
+  private way: V2[] = []; private wayAt = 0; private mateSide: 1 | -1 = -1; private mateIdle = 0;
+  /** Where the companion should stand during a talk, or null to follow. */
+  protected matePlace: V2 | null = null;
+
+  constructor(readonly stage: Stage) {
+    this.beacon = new Beacon(stage.mood); stage.scene.add(this.beacon.mesh);
+    stage.onFrame = (dt) => this.frame(dt);
+  }
+  dispose() { this.gone = true; this.turn++; this.timers = []; this.moves = []; this.stage.onFrame = null; this.stage.dispose(); }
+
+  // ------------------------------------------------------------ time
+  /** Do something after some seconds on the stage's clock (it stops while the stage is paused). */
+  after(sec: number, f: () => void) { const o = { t: this.stage.time + sec, f }; this.timers.push(o); return () => { this.timers = this.timers.filter((q) => q !== o); }; }
+  /** Change something smoothly: f gets 0 to 1. */
+  over(sec: number, f: (k: number) => void, done?: () => void) { this.moves.push({ t: 0, over: sec, f, done }); }
+  protected clearTime() { this.timers = []; for (const m of this.moves) m.f(1); this.moves = []; }
+
+  protected frame(dt: number) {
+    const now = this.stage.time; if (this.timers.length) { const due = this.timers.filter((q) => q.t <= now); if (due.length) { this.timers = this.timers.filter((q) => q.t > now); due.forEach((q) => q.f()); } }
+    if (this.moves.length) { const all = this.moves; this.moves = []; for (const m of all) { m.t += dt; const k = Math.min(1, m.t / m.over); m.f(k); if (k < 1) this.moves.push(m); else m.done?.(); } }
+    this.follow(dt);
+  }
+
+  // ------------------------------------------------------------ places
+  private dark(): Promise<void> { return new Promise((ok) => { const from = performance.now(), id = setInterval(() => { if (this.gone || this.stage.darkness >= .995 || performance.now() - from > 900) { clearInterval(id); ok(); } }, 25); }); }
+
+  /**
+   * Fade out, build the place, put everyone in it, fade in. `fill` adds the people and things.
+   * Returns false when something else was opened in the meantime.
+   */
+  async enter(name: string, o: { from: string; player: string; mate?: string | null; again?: boolean; walkIn?: boolean; fill?: () => Promise<void> | void; quiet?: boolean }): Promise<boolean> {
+    const my = ++this.turn, s = this.stage; this.entering = true; s.input.enabled = false; s.stop(); s.onNear?.(null); this.clearLead(); s.fadeTo(1); const file = fetchPlace(name);
+    try {
+      await Promise.all([this.dark(), file]); if (my !== this.turn || this.gone) return false;
+      this.clearTime(); this.matePlace = null; s.eye.show(null); for (const [id, p] of [...s.people]) if (p !== this.mate || !o.mate || p.name !== o.mate) { s.remove(id); if (p === this.mate) this.mate = null; }
+      if (s.place?.file.info.name !== name || o.again) await s.open(name); if (my !== this.turn || this.gone) return false;
+      s.prints.clear(); s.things = [];
+      if (!s.player || s.player.name !== o.player) await s.cast(o.player); if (my !== this.turn || this.gone) return false;
+      const starts = s.place!.file.info.starts, a = starts[o.from] ?? starts.start ?? Object.values(starts)[0] ?? [0, 0, 0], yaw = (a[2] * Math.PI) / 180, p = s.player!; p.place(a[0], a[1], yaw); p.look = null; p.talking = 0; s.eye.behind(yaw); s.eye.pitch = s.place!.file.info.camera?.pitch ?? .15; s.eye.snap();
+      if (o.mate) { const b = s.place!.floor.nearest(a[0] - Math.sin(yaw) * .5 + Math.cos(yaw) * .85, a[1] - Math.cos(yaw) * .5 - Math.sin(yaw) * .85); if (!this.mate) this.mate = await s.add("mate", o.mate, b[0], b[1], yaw); if (my !== this.turn || this.gone) return false; this.mate.bound = true; this.mate.radius = 0; this.mate.place(b[0], b[1], yaw); this.mateSide = 1; }
+      await o.fill?.(); if (my !== this.turn || this.gone) return false;
+      this.entering = false; s.tick(1 / 60); s.fadeTo(0);
+      if (o.walkIn !== false && !o.quiet) { const to = s.place!.floor.nearest(a[0] + Math.sin(yaw) * .9, a[1] + Math.cos(yaw) * .9); s.go(to); }
+      return true;
+    } finally { if (my === this.turn) this.entering = false; }
+  }
+
+  /** Swing a door leaf (a mover) to so many degrees from shut. */
+  door(name: string, deg: number, sec = .55) {
+    const m = this.stage.place?.movers[name], info = this.stage.place?.file.info.movers[name]; if (!m || !info) return; const a = m.rotation.y, b = ((info.ry + deg) * Math.PI) / 180; this.over(sec, (k) => { m.rotation.y = a + (b - a) * ease(0, 1, k); });
+  }
+
+  // ------------------------------------------------------------ the companion
+  private follow(dt: number) {
+    const m = this.mate, p = this.stage.player, floor = this.stage.place?.floor; if (!m || !p || !floor || this.entering) return; m.want.x = m.want.z = 0; const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); let tx: number, tz: number;
+    if (this.matePlace) [tx, tz] = this.matePlace;
+    else { const back = p.speed > .5 ? .75 : .25, wide = .82; if (this.wayAt <= 0) for (const side of [this.mateSide, -this.mateSide] as (1 | -1)[]) { if (floor.free(p.pos.x - sy * back + cy * wide * side, p.pos.z - cy * back - sy * wide * side, .3)) { this.mateSide = side; break; } } tx = p.pos.x - sy * back + cy * wide * this.mateSide; tz = p.pos.z - cy * back - sy * wide * this.mateSide; }
+    let dx = tx - m.pos.x, dz = tz - m.pos.z, d = Math.hypot(dx, dz); const near = Math.hypot(p.pos.x - m.pos.x, p.pos.z - m.pos.z);
+    // Stand still until there is a reason to move: nobody shuffles about at every step.
+    const go = m.speed > .3 ? d > .22 : d > (this.matePlace ? .3 : p.speed > .3 ? .5 : near > 1.75 || near < .5 ? .3 : 9); this.wayAt -= dt;
+    if (go) {
+      const end = d; this.mateIdle = 0; if (this.wayAt <= 0 || !this.way.length) { this.wayAt = .45; const w = floor.path(m.pos.x, m.pos.z, tx, tz); this.way = w ?? [[tx, tz]]; } while (this.way.length > 1 && Math.hypot(this.way[0][0] - m.pos.x, this.way[0][1] - m.pos.z) < .3) this.way.shift();
+      const w = this.way.length > 1 ? this.way[0] : ([tx, tz] as V2); dx = w[0] - m.pos.x; dz = w[1] - m.pos.z; d = Math.hypot(dx, dz) || 1; const v = Math.min(p.speed > 3 ? 4.7 : end > 2.6 ? 3.4 : 2.5, Math.max(.55, end * 2.4)); m.want.x = (dx / d) * v; m.want.z = (dz / d) * v;
+      // Never through the player.
+      const ax = m.pos.x - p.pos.x, az = m.pos.z - p.pos.z, q = Math.hypot(ax, az); if (q < .62) { const k = (.62 - q) * 5; m.want.x += (ax / (q || 1)) * k; m.want.z += (az / (q || 1)) * k; }
+    } else { this.mateIdle += dt; if (!this.matePlace && this.mateIdle > .5 && Math.abs(wrap(Math.atan2(p.pos.x - m.pos.x, p.pos.z - m.pos.z) - m.yaw)) > 1.3 && this.mateIdle < .6) m.turnTo(p.pos.x + sy * 2, p.pos.z + cy * 2); }
+  }
+
+  // ------------------------------------------------------------ the camera in a talk
+  private tall(floor: Floor, x: number, z: number, h = 1.35) { return !floor.inside(x, z) || floor.sight(x, z, x + .001, z, h, .12) < 1 || floor.within(x, z, h, .16); }
+  private open(from: THREE.Vector3, at: THREE.Vector3, but: (Person | null)[]): number {
+    const f = this.stage.place?.floor; if (!f) return 1; if (this.tall(f, from.x, from.z, from.y - .25)) return 0; let k = f.sight(from.x, from.z, at.x, at.z, 1.3, .06); if (k < .97) return k * .5;
+    for (const q of [...this.stage.people.values(), this.stage.player]) { if (!q || but.includes(q) || q.fade < .3) continue; const dx = at.x - from.x, dz = at.z - from.z, L = Math.hypot(dx, dz) || 1, t = ((q.pos.x - from.x) * dx + (q.pos.z - from.z) * dz) / (L * L); if (t < -.05 || t > .92) continue; const off = Math.abs((q.pos.x - from.x) * dz - (q.pos.z - from.z) * dx) / L; if (off < .4) k = Math.min(k, .35 + off); } return k;
+  }
+  /** Look at someone who speaks: over the listener's shoulder if there is room, from close by if not. */
+  faceShot(who: Person, to: { x: number; z: number } | null, o: { listener?: Person | null; close?: boolean; cut?: boolean; side?: 1 | -1; time?: number; fov?: number } = {}) {
+    const head = who.headAt(v3(0, 0, 0)), t = to ?? { x: who.pos.x + Math.sin(who.yaw), z: who.pos.z + Math.cos(who.yaw) }, dx = t.x - who.pos.x, dz = t.z - who.pos.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, first = o.side ?? this.camSide; let best: { from: THREE.Vector3; k: number; side: 1 | -1 } | null = null;
+    const near = Math.max(.92, Math.min(1.35, L - .12)); const tries: [number, number, number][] = o.listener && !o.close ? [[L + 1.0, .74, 1], [L + .8, .7, .96], [L + .55, .66, .9], [1.45, .72, .8], [1.15, .62, .72], [.95, .5, .62]] : [[near, .58, 1], [near * .9, .62, .92], [near * .8, .5, .8], [1.3, 1.0, .74], [1.0, 1.0, .7]];
+    for (const side of [first, -first] as (1 | -1)[]) for (const [d, w, q] of tries) { const from = v3(who.pos.x + ux * d - uz * w * side, head.y + .05, who.pos.z + uz * d + ux * w * side), k = this.open(from, head, [who, o.listener ?? null]) * q * (side === first ? 1 : .97); if (!best || k > best.k + .001) best = { from, k, side }; }
+    if (!best) return; this.camSide = best.side; const d = Math.hypot(best.from.x - who.pos.x, best.from.z - who.pos.z), fov = o.fov ?? (d > 1.9 ? 30 : d > 1.6 ? 34 : 38), tall = Math.tan((fov * Math.PI) / 360) * d; this.stage.eye.show({ from: best.from, at: v3(head.x, head.y - tall * .42, head.z), fov, time: o.time ?? 1, drift: .012, cut: o.cut });
+  }
+  protected camSide: 1 | -1 = 1;
+  /** Look at a thing: past the player at something high or far, from close by at anything else. */
+  thingShot(look: THREE.Vector3, o: { cut?: boolean; fov?: number; near?: number; time?: number } = {}) {
+    const p = this.stage.player; if (!p) return; const dx = p.pos.x - look.x, dz = p.pos.z - look.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, high = look.y > 2.4 || L > 3.2; let best: { from: THREE.Vector3; k: number } | null = null;
+    if (high) { for (const side of [1, -1] as const) for (const [b, w, q] of [[1.5, .62, 1], [1.2, .85, .9], [1.9, .5, .85], [.8, .7, .75]] as const) { const from = v3(p.pos.x + ux * b - uz * w * side, 1.45, p.pos.z + uz * b + ux * w * side), k = this.open(from, v3(p.pos.x - ux * .5, 0, p.pos.z - uz * .5), [p]) * q; if (!best || k > best.k + .001) best = { from, k }; } }
+    else {
+      const base = Math.atan2(dx, dz), want = o.near ?? THREE.MathUtils.clamp(1.2 + L * .45, 1.45, 2.3), y = THREE.MathUtils.clamp(look.y + .62, 1.05, 1.8), aim = v3(0, 0, 0);
+      for (const side of [1, -1] as const) for (const [deg, d, q] of [[42, 1, 1], [58, 1, .97], [30, 1.15, .92], [75, .95, .88], [42, .78, .86], [58, .75, .84], [95, .85, .7], [16, 1.45, .66], [0, .62, .5]] as const) { const an = base + (side * deg * Math.PI) / 180, from = v3(look.x + Math.sin(an) * want * d, y, look.z + Math.cos(an) * want * d); aim.lerpVectors(from, look, .8); const k = this.open(from, aim, []) * q; if (!best || k > best.k + .001) best = { from, k }; }
+    }
+    if (!best) return; const d = best.from.distanceTo(look), fov = o.fov ?? (high ? 52 : 44); this.stage.eye.show({ from: best.from, at: v3(look.x, look.y - Math.tan((fov * Math.PI) / 360) * d * (high ? .1 : .3), look.z), fov, time: o.time ?? 1.15, drift: .018, cut: o.cut });
+  }
+  /** During a shot the companion steps out of it rather than being cut off at the edge of the picture. */
+  protected tidyMate(dt: number, speaking: boolean) {
+    const m = this.mate, s = this.stage; if (!m || this.entering) return; let want = 1; if (s.eye.busy && !speaking) { const c = s.eye.cam.position, d = Math.hypot(m.pos.x - c.x, m.pos.z - c.z), q = s.project(m.headAt(v3(0, 0, 0))); if (d < .95 || (q.z < 1 && (q.x < .13 || q.x > .87) && q.x > -.35 && q.x < 1.35 && d < 3)) want = 0; } m.fade += (want - m.fade) * Math.min(1, dt * 9);
+  }
+  /** Both people in the frame, from the side. */
+  pairShot(a: Person, b: Person, o: { cut?: boolean } = {}) {
+    const mx = (a.pos.x + b.pos.x) / 2, mz = (a.pos.z + b.pos.z) / 2, dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, L = Math.hypot(dx, dz) || 1, at = v3(mx, 1.05, mz); let best: { from: THREE.Vector3; k: number } | null = null;
+    for (const side of [this.camSide, -this.camSide]) for (const [d, q] of [[2.7, 1], [2.2, .9], [1.8, .8]]) { const from = v3(mx - (dz / L) * d * side + (dx / L) * .4, 1.6, mz + (dx / L) * d * side + (dz / L) * .4), k = this.open(from, at, [a, b]) * q; if (!best || k > best.k) best = { from, k }; }
+    if (best) this.stage.eye.show({ from: best.from, at, fov: 42, time: 1.1, drift: .02, cut: o.cut });
+  }
+
+  // ------------------------------------------------------------ the way to the next lead
+  clearLead() { this.lead.forEach((i) => this.stage.prints.drop(i)); this.lead = []; this.beacon.hide(); }
+  /** Glowing boot prints from the player's feet to a spot, and a marker over the thing itself. */
+  drawLead(to: V2, mark: THREE.Vector3 | null) {
+    this.clearLead(); const s = this.stage, p = s.player, f = s.place?.floor; if (!p || !f) return; const way = f.path(p.pos.x, p.pos.z, to[0], to[1]); if (!way) return; const pts: V2[] = [[p.pos.x, p.pos.z], ...way]; let left = .75, side: 1 | -1 = 1, n = 0;
+    for (let i = 1; i < pts.length && n < 80; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], L = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bx - ax, bz - az); let d = left; while (d < L && n < 80) { const x = ax + ((bx - ax) * d) / L + Math.cos(yaw) * .1 * side, z = az + ((bz - az) * d) / L - Math.sin(yaw) * .1 * side; this.lead.push(s.prints.add(x, z, yaw, side, PRINT.gold, 9e4, n * .05, 1.08)); side = -side as 1 | -1; d += .56; n++; } left = d - L; }
+    if (mark) this.beacon.show(mark, to);
+  }
+  get leading() { return this.lead.length > 0 || this.beacon.mesh.visible; }
+}

@@ -13,6 +13,11 @@ type Screen = "title" | "play" | "act-done";
 type Modal = null | "casebook" | "board" | "reenact" | "confront" | "match" | "trail" | "choice" | "controls" | "book" | "log";
 
 const CONTROLS_SEEN = "curio-controls-seen";
+/**
+ * Set by whatever shows the place: how long the scene of the haunted room plays before Wren speaks,
+ * and whether someone can be seen talking (their painted portrait is only needed when they can't).
+ */
+export const stagecraft: { replayMs: number; seen: (who: string) => boolean } = { replayMs: 300, seen: () => false };
 /** Whether the player has seen how to play (it opens by itself once, when play first begins). */
 export const controlsSeen = () => typeof window === "undefined" || localStorage.getItem(CONTROLS_SEEN) === "1";
 export const markControlsSeen = () => localStorage.setItem(CONTROLS_SEEN, "1");
@@ -83,6 +88,12 @@ interface Live {
   /** Wren's last hint, so she doesn't say the same thing twice in a row. */
   lastHint: string | null;
   loadProgress: number;
+  /** The detective's eye is on: the room dims and clues stand out. */
+  keen: boolean;
+  /** The choice just answered rightly, so the scene behind it can play on. */
+  picked: string | null;
+  /** On the way into a place: nobody speaks until it can be seen. */
+  arriving: boolean;
 }
 
 interface Actions {
@@ -275,6 +286,9 @@ export const useGame = create<GameState>()(
         boardCall: false,
         lastHint: null,
         loadProgress: 0,
+        keen: false,
+        picked: null,
+        arriving: false,
 
         begin: (fresh) => {
           if (fresh || get().startedAt === null) {
@@ -411,7 +425,7 @@ export const useGame = create<GameState>()(
           }
           set({ modal: null, replayTick: get().replayTick + 1 });
           // Let the replay play before Wren speaks.
-          setTimeout(() => say(r.solved, { effects: r.effects }), 2600);
+          setTimeout(() => say(r.solved, { effects: r.effects }), stagecraft.replayMs);
         },
 
         solveBoard: () => {
@@ -429,7 +443,7 @@ export const useGame = create<GameState>()(
 
         resolveChoice: () => {
           const c = CASE.choices?.[get().choice ?? ""];
-          set({ modal: null, choice: null });
+          set({ modal: null, choice: null, picked: null });
           if (c) apply(c.effects);
           afterOverlays();
         },

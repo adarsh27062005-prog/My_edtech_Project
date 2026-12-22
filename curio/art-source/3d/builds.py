@@ -102,25 +102,26 @@ def roof(s, w, d, y, pitch=48, mat="slate", over=.45, gable=.35, thick=.14, snow
     return y + rise
 
 
-def chimney(s, x, y, z, h=1.6, w=.8, d=.6, mat="brick", smoke=True, pots=2):
-    s.box(x, y, z, w, h, d, mat, skip="u"); s.box(x, y + h, z, w + .16, .14, d + .16, mat); s.snow_cap(x, y + h + .13, z, w, d, .12, over=.04)
+def chimney(s, x, y, z, h=1.6, w=.8, d=.6, mat="brick", smoke=True, pots=2, snow=True):
+    s.box(x, y, z, w, h, d, mat, skip="u"); s.box(x, y + h, z, w + .16, .14, d + .16, mat)
+    if snow: s.snow_cap(x, y + h + .13, z, w, d, .12, over=.04)
     for i in range(pots):
         px = x + (i - (pots - 1) / 2) * w * .5
         s.lathe(px, y + h + .14, z, [(.13, 0), (.1, .1), (.1, .36), (.13, .4), (.13, .45), (.09, .45)], 9, "brick")
     if smoke: s.fx("smoke", x, y + h + .6, z, rate=1)
 
 
-def dormer(s, x, y, z, w=1.15, h=1.15, d=1.7, mat="plaster", lit=True, pitch=46):
+def dormer(s, x, y, z, w=1.15, h=1.15, d=1.7, mat="plaster", lit=True, pitch=46, snow=True, kind="win-tall"):
     with s.at(x, y, z):
         s.box(0, 0, -d / 2, w, h, d, mat, skip="but")
-        window(s, 0, .16, "win-tall", w * .62, h * .8, lit, sill="timber")
+        window(s, 0, .16, kind, w * .62, h * .8, lit, sill="timber", snow=snow)
         for k in (-1, 1): post(s, k * (w / 2 - .05), 0, h, .12, .08)
         s2 = roof(s, w, d, h, 40, "slate", over=0, gable=.16, thick=.07, snow=.9, sag=.01, icicles=False) if False else None
         rise = w / 2 * math.tan(math.radians(pitch)); o = .16
         for k in (1, -1):
             f = lambda u, v, k=k: (k * (w / 2 + o) * (1 - v), h - o * math.tan(math.radians(pitch)) + (rise + o * math.tan(math.radians(pitch))) * v + .05, (.16 - (d + .16) * u) if k > 0 else (-d + (d + .16) * u))
             s.grid(f, 3, 2, "slate", smooth=False)
-            s.grid(lambda u, v, f=f: (lambda p: (p[0], p[1] + .02 + .09 * min(1, v * 6) ** .5 * min(1, min(u, 1 - u) * 6 + .15) ** .5, p[2]))(f(u, .12 + .88 * v)), 6, 5, "snow", size=6)
+            if snow: s.grid(lambda u, v, f=f: (lambda p: (p[0], p[1] + .02 + .09 * min(1, v * 6) ** .5 * min(1, min(u, 1 - u) * 6 + .15) ** .5, p[2]))(f(u, .12 + .88 * v)), 6, 5, "snow", size=6)
         s.face([(-w / 2, h, 0), (w / 2, h, 0), (0, h + rise, 0)], mat)
         for k in (1, -1): s.beam((k * (w / 2 + o), h - o * .8, .17), (0, h + rise + .05, .17), .05, .15)
 
@@ -163,16 +164,16 @@ def bracket_lantern(s, x, y, out=.45, **k):
     lantern(s, x, y + .12, out, hang=.12, **k)
 
 
-def lamp_post(s, x, z, h=3.1, **k):
+def lamp_post(s, x, z, h=3.1, snow=True, **k):
     with s.props():
         s.lathe(x, 0, z, [(.17, 0), (.17, .1), (.1, .22), (.085, .5), (.06, .55), (.05, h - .35), (.08, h - .32), (.05, h - .28), (.04, h - .1)], 8, "iron")
         s.beam((x - .3, h - .55, z), (x + .3, h - .55, z), .03, .03, "iron")
-        s.snow_cap(x, h + .31, z, .16, .16, .07, over=0); s.snow_cap(x, 0, z, .5, .5, .1)
+        if snow: s.snow_cap(x, h + .31, z, .16, .16, .07, over=0); s.snow_cap(x, 0, z, .5, .5, .1)
     lantern(s, x, h + .08, z, r=.17, **k); s.round(x, z, .14, h)
 
 
 # width / height of the painted trees
-TREES = {"tree-oak": .744, "tree-oak2": .388, "tree-fir": .488}
+TREES = {"tree-oak": .744, "tree-oak2": .388, "tree-fir": .488, "tree-plane": .744, "tree-bare": .388}
 
 def tree(s, kind, x, z, h, y=0, block=True, planes=3):
     """A painted tree: crossed pictures (seen from both sides by the game), so it has body all the way round."""

@@ -20,6 +20,11 @@ export class Mood {
     uTorchColor: { value: new THREE.Color(1, .8, .5) },
     uTorchCone: { value: new THREE.Vector2(.55, .92) },
     uRes: { value: new THREE.Vector2(1280, 720) },
+    /** Wet ground: how wet, the picture of the world upside down, and where to find it. */
+    uWet: { value: 0 },
+    uPool: { value: null as THREE.Texture | null },
+    uPoolAt: { value: new THREE.Matrix4() },
+    uRain: { value: 0 },
   };
 }
 
@@ -113,6 +118,26 @@ varying vec3 vG2;
 #ifdef GROUND
 uniform sampler2D map2, map3; uniform vec3 uTile; varying float vBlend;
 #endif
+#ifdef WET
+uniform sampler2D uPool; uniform mat4 uPoolAt; uniform float uWet, uRain;
+// Rings where drops fall: one cell at a time, each on its own clock.
+vec2 rings(vec2 p){
+  vec2 o = vec2(0); for (int k = 0; k < 2; k++) { vec2 q = p * (k == 0 ? 2.6 : 3.7) + float(k) * 17., i = floor(q), f = fract(q) - .5; float r = hash(i), t = fract(uTime * (.7 + r * .5) + r * 9.); vec2 c = (vec2(hash(i + 3.), hash(i + 7.)) - .5) * .5, d = f - c; float l = length(d); o += d / max(l, .02) * sin((l - t * .5) * 60.) * smoothstep(.06, .0, abs(l - t * .5)) * (1. - t); }
+  return o;
+}
+vec3 wetted(vec3 c, vec3 tex, float dist){
+  vec3 V = normalize(vP - cameraPosition); float lum = dot(tex, vec3(.3, .5, .2)), up = smoothstep(.9, .985, vN.y);
+  float n = noise(vP.xz * .42 + 3.) * .62 + noise(vP.xz * 1.35 + 11.) * .38, pool = smoothstep(.53, .66, n + (.16 - lum) * .8) * up, film = uWet * up;
+  vec2 rough = vec2(noise(vP.xz * 13.), noise(vP.zx * 13. + 5.)) - .5, bend = rough * mix(vec2(.012, .034), vec2(.004, .006), pool); if (uRain > 0.) bend += rings(vP.xz) * .02 * pool * uRain;
+  #ifdef MIRROR
+  vec4 m = uPoolAt * vec4(vP.x, 0., vP.z, 1.); vec2 at = m.xy / m.w; float lod = mix(3.4, .7, pool), dy = mix(.045, .004, pool); vec3 r = textureLod(uPool, at + bend, lod).rgb * .4 + textureLod(uPool, at + bend + vec2(0., dy), lod).rgb * .3 + textureLod(uPool, at + bend - vec2(0., dy), lod).rgb * .3; r = r * r * (.3 + .7 * r);
+  #else
+  vec3 r = uFog * .9;
+  #endif
+  float f = 1. - max(-V.y, 0.), fres = mix(.05, .12, pool) + mix(.6, .8, pool) * f * f * f * f; 
+  return c * mix(1., mix(.62, .36, pool), film) + r * fres * film * mix(.8 + lum, 1.25, pool);
+}
+#endif
 vec3 lit(){
   #ifdef LIGHTMAP
   vec3 b = texture2D(uLight, vUv2).rgb;
@@ -154,13 +179,19 @@ void main(){
   #ifdef PLAIN
   vec4 t = vec4(uColor, 1.);
   #elif defined(GROUND)
-  vec3 snow = texture2D(map, vP.xz * vec2(1., -1.) / uTile.x).rgb, trod = texture2D(map2, vP.xz * vec2(1., -1.) / uTile.y + .13).rgb;
-  #ifdef ALONG_Z
+  #ifdef UPRIGHT
+  vec2 gp = vUv; vec3 snow = texture2D(map, gp / uTile.x).rgb, trod = texture2D(map2, gp / uTile.y).rgb;
+  #else
+  vec2 gp = vP.xz; vec3 snow = texture2D(map, gp * vec2(1., -1.) / uTile.x).rgb, trod = texture2D(map2, gp * vec2(1., -1.) / uTile.y + .13).rgb;
+  #endif
+  #ifdef UPRIGHT
+  vec3 road = texture2D(map3, gp / uTile.z + .25).rgb;
+  #elif defined(ALONG_Z)
   vec3 road = texture2D(map3, vP.xz / uTile.z + vec2(.0, .25)).rgb;
   #else
   vec3 road = texture2D(map3, vP.zx / uTile.z + vec2(.0, .25)).rgb;
   #endif
-  float n = noise(vP.xz * 1.7) * .6 + noise(vP.xz * 5.3) * .4, m = vBlend + (n - .5) * .55;
+  float n = noise(gp * 1.7) * .6 + noise(gp * 5.3) * .4, m = vBlend + (n - .5) * .55;
   float a = smoothstep(.12, .42, m), b = smoothstep(.52, .86, m);
   vec4 t = vec4(mix(mix(snow, trod, a), road, b), 1.);
   #else
@@ -176,6 +207,9 @@ void main(){
   // The warm panes of a lit window shine by themselves; the frame round them doesn't.
   float hot = smoothstep(.10, .42, t.r - t.b) * smoothstep(.22, .6, t.r); c = mix(c, t.rgb * 1.7 * uSelf, hot);
   #endif
+  #ifdef VIEW
+  c = t.rgb * uSelf * .92;
+  #endif
   #ifdef SHINE
   c = uColor * uSelf * mix(1., 1.25, noise(vec2(uTime * 7., vP.x * 3.)));
   #endif
@@ -184,17 +218,21 @@ void main(){
   vec3 v = normalize(cameraPosition - vP); vec2 g = vP.xz * 46., cell = floor(g), o = fract(g) - .5; float h = hash(cell); float tw = sin(h * 90. + dot(v, vec3(37., 23., 41.)) * 3.);
   c += (1. - a) * step(.985, h) * smoothstep(.72, 1., tw) * smoothstep(.42, .1, length(o)) * l * 2.2 * (1. - smoothstep(4., 15., dist));
   #endif
+  #ifdef WET
+  if (uWet > 0.) c = wetted(c, t.rgb, dist);
+  #endif
   gl_FragColor = vec4(finish(c, dist, vP.y), alpha);
 }`;
 
 /** Metres covered by one repeat of the painted grounds. */
-const TILE: Record<string, number> = { snow: 6, trodden: 4.5, road: 4.2 };
+const TILE: Record<string, number> = { snow: 6, trodden: 4.5, road: 4.2, setts: 1.7, paving: 2.3, mud: 4.5, flag: 1.9, plaster: 3, floor: 1.9, brick: 1.12, stock: 1.12, sootbrick: 1.12, charred: 2.4 };
 
 /** Plain colours for things too small to need a painted tile. */
 const PLAIN: Record<string, [number, number, number]> = {
   iron: [.035, .036, .045], brass: [.42, .27, .08], glass: [.10, .16, .16], white: [.8, .78, .72], black: [.012, .012, .014], red: [.42, .05, .035], green: [.05, .16, .09],
   blue: [.05, .1, .26], cream: [.66, .56, .38], wax: [.75, .68, .5], linen: [.62, .57, .47], ember: [.5, .12, .03], ash: [.12, .11, .11], paper: [.66, .58, .42], silver: [.4, .41, .42],
-  pink: [.62, .16, .28], yellow: [.7, .45, .06], purple: [.22, .06, .28], skin: [.3, .15, .08], steel: [.2, .22, .25], rope: [.36, .26, .14], teal: [.05, .24, .24], orange: [.62, .2, .03], brown: [.12, .06, .03],
+  pink: [.62, .16, .28], yellow: [.7, .45, .06], purple: [.22, .06, .28], copper: [.4, .16, .07], ironwork: [.09, .15, .18], skin: [.3, .15, .08], steel: [.2, .22, .25], rope: [.36, .26, .14], teal: [.05, .24, .24], orange: [.62, .2, .03], brown: [.12, .06, .03],
+  lead: [.04, .042, .05], oak: [.17, .085, .036], walnut: [.085, .042, .022], soot: [.018, .016, .016], bark: [.1, .065, .04], bottle: [.035, .075, .03], amber: [.2, .085, .015], pewter: [.23, .25, .28], enamel: [.42, .33, .16], maroon: [.16, .022, .03], navy: [.03, .045, .11], tan: [.36, .24, .12], ink: [.015, .018, .05], felt: [.13, .08, .045], greatcoat: [.085, .085, .07], charcoal: [.05, .05, .055], flesh: [.52, .27, .17], slab: [.3, .3, .29], water: [.05, .09, .13], moss: [.09, .13, .04], steam: [.24, .28, .30],
 };
 
 const loader = new THREE.TextureLoader();
@@ -217,18 +255,24 @@ export function texturesReady(): Promise<void> {
 
 export type Lightmaps = { base: THREE.Texture; glow: THREE.Texture[]; max: number; glowMax: number[] };
 
-export function worldMaterial(kind: string, mood: Mood, light: Lightmaps, lit: boolean, sway: { value: number }): THREE.ShaderMaterial {
+export function worldMaterial(kind: string, mood: Mood, light: Lightmaps, lit: boolean, sway: { value: number }, mirror = true): THREE.ShaderMaterial {
+  // "setts~wet" is the painted tile "setts" after rain.
+  const wet = kind.endsWith("~wet"); if (wet) kind = kind.slice(0, -4);
   const [type, name] = kind.includes(":") ? (kind.split(":") as [string, string]) : ["tile", kind];
   const plain = type === "tile" && name in PLAIN, shine = name === "glow", ground = type === "mix", mix = name.split("|");
   const defines: Record<string, string | number> = { GLOW_MAPS: Math.ceil(light.glowMax.length / 3) };
   if (lit) defines.LIGHTMAP = "";
   if (plain || shine) defines.PLAIN = "";
   if (shine) defines.SHINE = "";
+  if (wet) defines.WET = "";
+  if (wet && mirror) defines.MIRROR = "";
   if (ground) defines.GROUND = "";
   if (ground && mix[3] === "z") defines.ALONG_Z = "";
+  if (ground && mix[3] === "w") defines.UPRIGHT = "";
   if (ground && mix[0] === "snow") defines.SPARKLE = "";
   if (type === "pic" || type === "cut") defines.CUT = "";
   if (type === "cut") defines.SWAY = "";
+  if (name.startsWith("view-")) defines.VIEW = "";
   if (/-lit$/.test(name) || name === "door-inn") defines.PANES = "";
   const gm = [0, 1, 2].map((i) => new THREE.Vector3(...[0, 1, 2].map((k) => light.glowMax[i * 3 + k] ?? 0)));
   return new THREE.ShaderMaterial({
@@ -264,7 +308,7 @@ export function inkLines(points: Float32Array, mood: Mood, width = .017): THREE.
         c.xy += (vec2(-d.y, d.x) * position.y + d * (position.x < .5 ? -1. : 1.) * .6) * w * .5 / (uRes * .5) * c.w;
         vD = c.w; vY = mix(a.y, b.y, position.x); gl_Position = c;
       }`,
-    fragmentShader: /* glsl */ `${COMMON} varying float vA, vD, vY; void main(){ gl_FragColor = vec4(finish(vec3(.018, .016, .022), vD, vY), vA * .9 * (1. - smoothstep(uFogAt.y * .55, uFogAt.y * .95, vD))); }`,
+    fragmentShader: /* glsl */ `${COMMON} varying float vA, vD, vY; void main(){ gl_FragColor = vec4(finish(vec3(.0055, .005, .0075), vD, vY), vA * .9 * (1. - smoothstep(uFogAt.y * .55, uFogAt.y * .95, vD))); }`,
   });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 2;
   return mesh;
@@ -317,8 +361,8 @@ void main(){
   // A person has to read against the scenery: a little lift in the shadows and a cool edge from behind.
   l = max(l * 1.22, all * .55) + all * .10; float rim = pow(1. - max(dot(n, v), 0.), 3.2); l += torch(vP, n);
   vec3 c = (t * l + rim * (.35 + .65 * max(n.y, 0.)) * all * vec3(.55, .68, .95) * .55 * step(.5, outer)) * outer;
-  if (uGhost > 0.) { float w = noise(vP.xy * 7. + uTime * .9) * .5 + noise(vP.zy * 15. - uTime * 1.3) * .5; c = mix(c, vec3(.62, .8, 1.) * (.15 + rim * 1.5 + smoothstep(.62, .75, w) * .5), uGhost); }
-  gl_FragColor = vec4(finish(c, dist, vP.y), uGhost > 0. ? mix(1., clamp(.10 + rim * .9, 0., .8), uGhost) : 1.);
+  if (uGhost > 0.) { float w = noise(vP.xy * 7. + uTime * .9) * .5 + noise(vP.zy * 15. - uTime * 1.3) * .5; c = mix(c, vec3(.62, .8, 1.) * (.15 + rim * 1.3 + smoothstep(.58, .8, w) * .14), uGhost); }
+  gl_FragColor = vec4(finish(c, dist, vP.y), uGhost > 0. ? mix(1., clamp(.07 + rim * .85, 0., .75), uGhost) : 1.);
   #endif
 }`;
 const SHADOW_V = /* glsl */ `
@@ -329,7 +373,7 @@ void main(){
   #include <skinbase_vertex>
   vec3 transformed = position;
   #include <skinning_vertex>
-  vec4 p = modelMatrix * vec4(transformed, 1.); vH = p.y; p.xz -= uToLight.xz * (max(p.y, 0.) / max(uToLight.y, .35)); p.y = .012; vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p;
+  float g = modelMatrix[3].y; vec4 p = modelMatrix * vec4(transformed, 1.); vH = p.y - g; p.xz -= uToLight.xz * (max(vH, 0.) / max(uToLight.y, .35)); p.y = g + .012; vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p;
 }`;
 
 export function skinMaterial(map: THREE.Texture, mood: Mood, light: SkinLight, hull: boolean): THREE.ShaderMaterial {
@@ -356,7 +400,7 @@ export function sky(mood: Mood, pic: THREE.Texture | null, top: THREE.Color): TH
       void main(){ vec3 d = normalize(vD); float e = d.y; vec3 c = mix(uFog, uTop, smoothstep(-.02, .75, e));
         #ifdef PIC
         float a = atan(d.x, -d.z) / 6.2831853; vec2 uv = vec2(a * 2., clamp((e + .06) / .62, .002, .998)); uv.x = abs(fract(uv.x * .5 + .5) * 2. - 1.);
-        vec3 t = texture2D(map, uv).rgb; c = mix(mix(uFog, t, smoothstep(-.03, .10, e)), mix(t, uTop, .5), smoothstep(.45, .75, e));
+        vec3 t = texture2D(map, uv).rgb; c = mix(mix(uFog, t, smoothstep(-.03, .10, e)), uTop, smoothstep(.30, .55, e));
         #endif
         gl_FragColor = vec4(finish(c, 0., 0.), 1.); }`,
   });

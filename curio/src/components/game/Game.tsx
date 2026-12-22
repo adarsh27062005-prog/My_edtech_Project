@@ -1,12 +1,10 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { TurnSideways } from "@/components/TurnSideways";
-import * as Phaser from "phaser";
-import { BootScene } from "@/game/scenes/BootScene";
-import { LocationScene, STAGE_H, STAGE_W } from "@/game/scenes/LocationScene";
 import { useGame } from "@/game/state/store";
 import { renderPreview, setMood } from "@/game/audio/music";
+import World from "./World";
 import TitleScreen from "./TitleScreen";
 import Hud from "./Hud";
 import HoverTag from "./HoverTag";
@@ -32,7 +30,6 @@ import { logLine } from "@/components/chapter/logStore";
 import { CASE } from "@/game/state/store";
 
 export default function Game() {
-  const hostRef = useRef<HTMLDivElement>(null);
   const screen = useGame((s) => s.screen);
   const modal = useGame((s) => s.modal);
   const closeModal = useGame((s) => s.closeModal);
@@ -43,42 +40,10 @@ export default function Game() {
     if (screen === "play") logLine("footprints", { kind: "place", text: CASE.locations[location]?.name ?? location });
   }, [screen, location]);
   const reveal = useGame((s) => s.reveals[0]);
-  const gameRef = useRef<Phaser.Game | null>(null);
 
   useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-    let game: Phaser.Game | null = null;
-    // Deferred so React StrictMode's mount/unmount/mount never leaves two games behind.
-    const frame = requestAnimationFrame(() => {
-      game = new Phaser.Game({
-        type: Phaser.AUTO,
-        parent: host,
-        width: STAGE_W,
-        height: STAGE_H,
-        backgroundColor: "#0d0c11",
-        scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-        audio: { noAudio: true },
-        render: { antialias: true, roundPixels: false },
-        scene: [BootScene, LocationScene],
-      });
-      gameRef.current = game;
-      if (process.env.NODE_ENV === "development") Object.assign(window, { __curio: { game, store: useGame }, __music: { renderPreview } });
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      game?.destroy(true);
-      gameRef.current = null;
-    };
+    if (process.env.NODE_ENV === "development") Object.assign(window, { __curio: { store: useGame }, __music: { renderPreview } });
   }, []);
-
-  // While the book is open the scene behind it stands still, so the page turns get the whole machine.
-  useEffect(() => {
-    const loop = gameRef.current?.loop;
-    if (!loop || (modal !== "book" && modal !== "log")) return;
-    loop.sleep();
-    return () => loop.wake();
-  }, [modal]);
 
   // Music: tense while catching a liar, calm otherwise. ChapterFrame stops it when you leave.
   useEffect(() => setMood(modal === "confront" ? "tense" : "calm"), [modal]);
@@ -105,7 +70,7 @@ export default function Game() {
   return (
     <>
       <div className="stage">
-        <div ref={hostRef} className="absolute inset-0" />
+        <World />
         {screen === "title" && <TitleScreen />}
         {screen === "play" && (
           <>

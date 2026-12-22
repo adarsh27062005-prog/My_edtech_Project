@@ -36,6 +36,7 @@ function Choice({ id }: { id: string }) {
     const o = c.options[i];
     if (o.correct) {
       sfx.solved();
+      useGame.setState({ picked: id });
       setReply({ ok: true, lines: o.reply });
       return;
     }

@@ -1,0 +1,123 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Director } from "./director";
+import type { Stick } from "./input";
+import { Stage } from "./stage";
+
+/** Remembered choice of the painted view, for devices where the 3D world is too much. */
+export const SIMPLE_KEY = "curio-simple-view";
+export const wantsSimple = () => typeof window !== "undefined" && localStorage.getItem(SIMPLE_KEY) === "1";
+export function setSimple(on: boolean) {
+  localStorage.setItem(SIMPLE_KEY, on ? "1" : "0");
+  window.dispatchEvent(new Event(SIMPLE_KEY));
+}
+
+let able: boolean | null = null;
+/** Can this browser draw the world at all? */
+export function canDraw(): boolean {
+  if (able !== null) return able;
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    able = !!gl;
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  } catch {
+    able = false;
+  }
+  return able;
+}
+
+type Built = Director & { onFail: ((e: unknown) => void) | null };
+
+/**
+ * The 3D world of a chapter: makes the stage, hands it to the chapter's director, and covers what can go
+ * wrong (no WebGL, a file that didn't arrive). `fallback` is the painted view that needs neither.
+ */
+export function WorldView({ create, paused = false, fallback }: { create: (stage: Stage) => Built; paused?: boolean; fallback: React.ReactNode }) {
+  const [simple, setSimpleNow] = useState<boolean | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [round, setRound] = useState(0);
+  const [stick, setStick] = useState<Stick>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const stage = useRef<Stage | null>(null);
+  const make = useRef(create);
+
+  useEffect(() => {
+    const read = () => setSimpleNow(wantsSimple() || !canDraw());
+    read();
+    window.addEventListener(SIMPLE_KEY, read);
+    return () => window.removeEventListener(SIMPLE_KEY, read);
+  }, []);
+
+  useEffect(() => {
+    if (simple !== false || !host.current) return;
+    const el = host.current;
+    let director: Built | null = null;
+    // Deferred, so React's mount-unmount-mount in development never leaves two worlds behind.
+    const id = requestAnimationFrame(() => {
+      try {
+        const s = new Stage(el);
+        stage.current = s;
+        s.input.onStick = setStick;
+        director = make.current(s);
+        director.onFail = (e) => {
+          console.error(e);
+          setFailed(true);
+        };
+        if (process.env.NODE_ENV === "development") Object.assign(window, { __stage: s, __director: director });
+      } catch (e) {
+        console.error(e);
+        setFailed(true);
+      }
+    });
+    return () => {
+      cancelAnimationFrame(id);
+      director?.dispose();
+      stage.current = null;
+      setStick(null);
+    };
+  }, [simple, round]);
+
+  // A book or the story log over the world: let it rest, so the page turns get the whole machine.
+  useEffect(() => {
+    if (stage.current) stage.current.paused = paused;
+  }, [paused, round, simple]);
+
+  const again = useCallback(() => {
+    setFailed(false);
+    setRound((n) => n + 1);
+  }, []);
+
+  if (simple === null) return null;
+  if (simple) return fallback;
+  return (
+    <>
+      <div ref={host} className="absolute inset-0 overflow-hidden bg-[#0b0d14]" key={round} />
+      {stick && (
+        <div aria-hidden className="pointer-events-none absolute z-10" style={{ left: stick.x, top: stick.y }}>
+          <span className="absolute h-[21cqh] w-[21cqh] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/35 bg-white/[0.06]" />
+          <span
+            className="absolute h-[8.5cqh] w-[8.5cqh] rounded-full border border-white/50 bg-white/25"
+            style={{ transform: `translate(calc(-50% + ${stick.dx * 8}cqh), calc(-50% + ${stick.dy * 8}cqh))` }}
+          />
+        </div>
+      )}
+      {failed && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-[rgba(8,7,11,0.86)] text-center text-[#efe7da]">
+          <div className="max-w-[46cqw]">
+            <h2 className="font-fell text-[2.6cqw] leading-tight text-lamp-soft">This place didn&apos;t load</h2>
+            <p className="mt-[1cqw] text-[1.25cqw] leading-relaxed text-[#cfc6b6]">Check your internet connection, then try again. Your progress is saved.</p>
+            <div className="mt-[1.8cqw] flex justify-center gap-[1cqw]">
+              <button type="button" onClick={again} data-primary className="lamp-focus rounded-[0.35cqw] bg-lamp px-[1.6cqw] py-[0.7cqw] text-[1.2cqw] font-semibold text-[#21170c] hover:bg-lamp-soft">
+                Try again
+              </button>
+              <button type="button" onClick={() => { setFailed(false); setSimple(true); }} className="lamp-focus rounded-[0.35cqw] px-[1.6cqw] py-[0.7cqw] text-[1.2cqw] ring-1 ring-white/30 hover:ring-lamp">
+                Use the simple view
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

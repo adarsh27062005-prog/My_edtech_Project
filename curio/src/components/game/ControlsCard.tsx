@@ -56,6 +56,9 @@ export default function ControlsCard() {
           ),
           or: "or click the ground",
         },
+        { what: "Look around", keys: <Or>drag with the mouse; the wheel comes closer</Or> },
+        { what: "Run", keys: <Keycap wide>Shift</Keycap>, or: "held while you walk" },
+        { what: "Look closely: clues stand out", keys: <Keycap>Q</Keycap>, or: "held" },
         { what: "Talk, look, or go through a door", keys: <Keycap>E</Keycap>, or: "when its name shows above it, or click it" },
         {
           what: "Next line",
@@ -87,7 +90,9 @@ export default function ControlsCard() {
         { what: "Close a window", keys: <Keycap wide>Esc</Keycap> },
       ]
     : [
-        { what: "Walk", keys: <Tap>Tap the ground</Tap> },
+        { what: "Walk", keys: <Tap>Drag on the left side, or tap the ground</Tap> },
+        { what: "Look around", keys: <Tap>Drag on the right side</Tap> },
+        { what: "Look closely: clues stand out", keys: <Tap>Look closely, at the top</Tap> },
         { what: "Talk, look, or go through a door", keys: <Tap>Tap it, or the name above it</Tap> },
         { what: "Next line", keys: <Tap>Tap the words</Tap> },
         { what: "Ask Wren for a hint", keys: <Tap>Tap Wren</Tap> },
@@ -99,13 +104,13 @@ export default function ControlsCard() {
   return (
     <div data-own-keys className="fade absolute inset-0 z-40 flex items-center justify-center bg-[rgba(8,7,11,0.74)]" onClick={done}>
       <div
-        className="rise w-[56cqw] rounded-[0.6cqw] bg-[rgba(20,17,24,0.96)] px-[3cqw] pb-[2.2cqw] pt-[2.4cqw] text-[#efe7da] shadow-[0_1.5cqw_4cqw_rgba(0,0,0,0.6)] ring-1 ring-lamp/30"
+        className="rise w-[58cqw] rounded-[0.6cqw] bg-[rgba(20,17,24,0.96)] px-[3cqw] pb-[1.7cqw] pt-[1.8cqw] text-[#efe7da] shadow-[0_1.5cqw_4cqw_rgba(0,0,0,0.6)] ring-1 ring-lamp/30"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-label="How to play"
       >
         <h2 className="font-fell text-[2.6cqw] leading-none text-lamp-soft">How to play</h2>
-        <dl className="mt-[1.6cqw] grid grid-cols-[1fr_auto] items-center gap-x-[2cqw] gap-y-[0.95cqw] text-[1.2cqw]">
+        <dl className="mt-[1.2cqw] grid grid-cols-[1fr_auto] items-center gap-x-[2cqw] gap-y-[0.62cqw] text-[1.16cqw]">
           {rows.map((r) => (
             <div key={r.what} className="contents">
               <dt>{r.what}</dt>
@@ -116,10 +121,10 @@ export default function ControlsCard() {
             </div>
           ))}
         </dl>
-        <p className="mt-[1.6cqw] border-t border-white/10 pt-[1.2cqw] text-[1.1cqw] leading-snug text-[#cfc6b6]">
+        <p className="mt-[1.1cqw] border-t border-white/10 pt-[0.9cqw] text-[1.1cqw] leading-snug text-[#cfc6b6]">
           Not sure where to go? Stand still for a moment and glowing footprints show the way to your next lead.
         </p>
-        <div className="mt-[1.4cqw] flex items-center justify-between">
+        <div className="mt-[1cqw] flex items-center justify-between">
           <span className="text-[0.95cqw] text-[#a99f8f]">
             {keyboard ? "Open this again any time with ? or the Controls button." : "Open this again from the Controls button."}
           </span>

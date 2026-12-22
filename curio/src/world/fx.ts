@@ -16,7 +16,11 @@ const FACING: Record<string, { move: string; paint: string; additive: boolean; c
   },
   fire: {
     additive: true, copies: 3, upright: true, move: "c.y += s.y * .92; c.xz += vec2(sin(k * 2.4 + seed), cos(k * 1.7)) * s.x * .28; s *= vec2(1. - k * .16, 1. - k * .13);",
-    paint: "vec2 p = vec2(q.x, q.y * .5 + .5); float t = uTime * 1.35 + vK * 3.7; float n = noise(vec2(p.x * 2.6 + vK * 9., p.y * 2.2 - t * 1.9)) * .62 + noise(vec2(p.x * 5.7, p.y * 4.6 - t * 3.1)) * .38; float w = (1. - p.y) * (.42 + .4 * smoothstep(0., .22, p.y)); float d = abs(p.x + (n - .5) * .75 * p.y) / max(w, .02); float a = smoothstep(1., .15, d) * smoothstep(1., .42, p.y + (n - .5) * .5) ; a = floor(a * 5. + .5) / 5.; col = mix(vec3(1.5, .30, .04), vec3(1.7, 1.05, .34), smoothstep(.35, .95, a - p.y * .35)) * a * .85;",
+    paint: "vec2 p = vec2(q.x, q.y * .5 + .5); float t = uTime * 1.35 + vK * 3.7; float n = noise(vec2(p.x * 2.6 + vK * 9., p.y * 2.2 - t * 1.9)) * .62 + noise(vec2(p.x * 5.7, p.y * 4.6 - t * 3.1)) * .38; float w = (1. - p.y) * (.42 + .4 * smoothstep(0., .22, p.y)); float wd = abs(p.x + (n - .5) * .75 * p.y) / max(w, .02); float a = smoothstep(1., .15, wd) * smoothstep(1., .42, p.y + (n - .5) * .5) ; a = floor(a * 5. + .5) / 5.; col = mix(vec3(1.5, .30, .04), vec3(1.7, 1.05, .34), smoothstep(.35, .95, a - p.y * .35)) * a * .85;",
+  },
+  embers: {
+    additive: true, copies: 9, move: "float t = fract(uTime * (.22 + .13 * fract(k * .37 + seed)) + k * .618 + seed); c += vec3(sin(uTime * 1.9 + k * 4.) * .10 * t + (fract(k * .71) - .5) * .5, t * 1.15, (fract(k * .43) - .5) * .2); s = vec2(.007 + .006 * fract(k * .53)); vA *= smoothstep(0., .1, t) * (1. - t);",
+    paint: "col = vec3(1.6, .62, .16) * smoothstep(1., .2, length(q));",
   },
   steam: {
     additive: false, copies: 5, move: "float t = fract(uTime * .22 + k / 5. + seed); c += vec3(sin(uTime * .9 + k * 2.) * .05, t * .7, 0.); s *= .4 + t; vA = smoothstep(0., .2, t) * (1. - t) * .28;",
@@ -55,7 +59,7 @@ export function weather(kind: "snow" | "rain" | "dust" | "embers", mood: Mood, c
   const V = {
     snow: ["vec3(24., 11., 24.)", "vec3(.55, -1.05, .2)", "vec3(sin(uTime * .9 + seed.w * 30.) * .35, 0., cos(uTime * .7 + seed.x * 40.) * .35)", "vec2(.012 + .02 * seed.w * seed.w)"],
     rain: ["vec3(18., 11., 18.)", "vec3(1.1, -9.5, .5)", "vec3(0.)", "vec2(.0045, .26)"],
-    dust: ["vec3(9., 4., 9.)", "vec3(.03, -.02, .02)", "vec3(sin(uTime * .31 + seed.w * 30.) * .3, sin(uTime * .23 + seed.y * 20.) * .2, cos(uTime * .27 + seed.x * 40.) * .3)", "vec2(.004 + .005 * seed.w)"],
+    dust: ["vec3(9., 4., 9.)", "vec3(.03, -.02, .02)", "vec3(sin(uTime * .31 + seed.w * 30.) * .3, sin(uTime * .23 + seed.y * 20.) * .2, cos(uTime * .27 + seed.x * 40.) * .3)", "vec2(.0022 + .0026 * seed.w)"],
     embers: ["vec3(12., 6., 12.)", "vec3(.25, .55, .1)", "vec3(sin(uTime * 1.3 + seed.w * 30.) * .3, 0., cos(uTime * 1.1 + seed.x * 40.) * .3)", "vec2(.007 + .006 * seed.w)"],
   }[kind];
   const m = new THREE.ShaderMaterial({
@@ -69,7 +73,7 @@ export function weather(kind: "snow" | "rain" | "dust" | "embers", mood: Mood, c
       void main(){ ${{
         snow: "float a = smoothstep(1., .35, length(vQ)) * vA * .85; gl_FragColor = vec4(finish(vec3(.62, .70, .88), vD * .8, 1.), a);",
         rain: "float a = (1. - abs(vQ.x)) * (1. - abs(vQ.y)) * vA; gl_FragColor = vec4(vec3(.42, .5, .62) * a * .42 * (1. - uDark), 1.);",
-        dust: "float a = smoothstep(1., .2, length(vQ)) * vA; gl_FragColor = vec4(vec3(.62, .48, .28) * a * .38 * (1. - uDark), 1.);",
+        dust: "float a = smoothstep(1., .2, length(vQ)) * vA; gl_FragColor = vec4(vec3(.62, .48, .28) * a * .26 * (1. - uDark), 1.);",
         embers: "float a = smoothstep(1., .2, length(vQ)) * vA; gl_FragColor = vec4(vec3(1., .5, .15) * a * .8 * (1. - uDark), 1.);",
       }[kind]} }`,
   });
@@ -81,16 +85,17 @@ export const PRINT = { boot: 0, bare: 1, gold: 2, mud: 3, ghost: 4 } as const;
 
 /** Footprints on the ground, up to a few hundred; the oldest gives way to the newest. */
 export class Prints {
-  readonly mesh: THREE.Mesh; private a: THREE.InstancedBufferAttribute; private b: THREE.InstancedBufferAttribute; private next = 0; private readonly max: number;
+  readonly mesh: THREE.Mesh; private a: THREE.InstancedBufferAttribute; private b: THREE.InstancedBufferAttribute; private h: THREE.InstancedBufferAttribute; private next = 0; private readonly max: number;
+  /** Height of the ground, so prints lie on steps and pavements too. */ floor: (x: number, z: number) => number = () => 0;
   constructor(mood: Mood, max = 260) {
     this.max = max; const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(QUAD, 3)); g.setIndex([0, 2, 1, 0, 3, 2]);
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.b = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.a.setUsage(THREE.DynamicDrawUsage); this.b.setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute("a", this.a); g.setAttribute("b", this.b); g.instanceCount = max;
+    this.h = new THREE.InstancedBufferAttribute(new Float32Array(max), 1); this.h.setUsage(THREE.DynamicDrawUsage); g.setAttribute("a", this.a); g.setAttribute("b", this.b); g.setAttribute("h", this.h); g.instanceCount = max;
     const m = new THREE.ShaderMaterial({
       name: "prints", transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide, uniforms: { ...mood.u },
-      vertexShader: /* glsl */ `attribute vec4 a, b; uniform float uTime; varying vec2 vQ; varying float vK, vA, vD; varying vec3 vP;
+      vertexShader: /* glsl */ `attribute vec4 a, b; attribute float h; uniform float uTime; varying vec2 vQ; varying float vK, vA, vD; varying vec3 vP;
         void main(){ float age = uTime - b.x, life = b.y; vK = b.z; vA = age < 0. || life <= 0. ? 0. : smoothstep(0., .18, age) * (1. - smoothstep(life * .7, life, age)); vQ = vec2(position.x * a.w, position.y);
-          float c = cos(a.z), s = sin(a.z), k = b.w; vec2 p = position.xy * vec2(.066, .155) * k; vP = vec3(a.x + p.x * c + p.y * s, .014, a.y - p.x * s + p.y * c); vD = distance(vP, cameraPosition); if (vA <= 0.) { gl_Position = vec4(2., 2., 2., 1.); return; } gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
+          float c = cos(a.z), s = sin(a.z), k = b.w; vec2 p = position.xy * vec2(.066, .155) * k; vP = vec3(a.x + p.x * c + p.y * s, h + .014, a.y - p.x * s + p.y * c); vD = distance(vP, cameraPosition); if (vA <= 0.) { gl_Position = vec4(2., 2., 2., 1.); return; } gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
       fragmentShader: /* glsl */ `${COMMON} varying vec2 vQ; varying float vK, vA, vD; varying vec3 vP;
         float el(vec2 q, vec2 c, vec2 r){ return length((q - c) / r) - 1.; }
         void main(){ vec2 q = vQ; float d;
@@ -107,7 +112,7 @@ export class Prints {
   private time: { value: number };
   /** delay lets a whole trail appear one step after another. */
   add(x: number, z: number, yaw: number, side: 1 | -1, kind: number = PRINT.boot, life = 40, delay = 0, size = 1): number {
-    const i = this.next; this.next = (i + 1) % this.max; this.a.setXYZW(i, x, z, yaw, side); this.b.setXYZW(i, this.time.value + delay, life, kind, size); this.a.needsUpdate = this.b.needsUpdate = true;
+    const i = this.next; this.next = (i + 1) % this.max; this.a.setXYZW(i, x, z, yaw, side); this.h.setX(i, this.floor(x, z)); this.h.needsUpdate = true; this.b.setXYZW(i, this.time.value + delay, life, kind, size); this.a.needsUpdate = this.b.needsUpdate = true;
     return i;
   }
   /** Fade one out now. */
@@ -122,19 +127,42 @@ export class Glints {
     const g = (this.g = new THREE.InstancedBufferGeometry()); g.setAttribute("position", new THREE.BufferAttribute(QUAD, 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute("a", this.a); g.instanceCount = 0;
     const m = new THREE.ShaderMaterial({
-      name: "glints", transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { ...mood.u },
-      vertexShader: /* glsl */ `attribute vec4 a; varying vec2 vQ; varying float vA; uniform float uTime; void main(){ vQ = position.xy; float d = distance(a.xyz, cameraPosition); float t = uTime * 1.7 + a.x * 3.; vA = (.45 + .55 * pow(.5 + .5 * sin(t), 3.)) * (1. - smoothstep(9., 17., d)) * a.w; vec4 p = viewMatrix * vec4(a.xyz, 1.); p.xy += position.xy * (.10 + .012 * d) * (.7 + .3 * vA); gl_Position = projectionMatrix * p; }`,
+      name: "glints", transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, uniforms: { ...mood.u },
+      vertexShader: /* glsl */ `attribute vec4 a; varying vec2 vQ; varying float vA; uniform float uTime; void main(){ vQ = position.xy; float d = distance(a.xyz, cameraPosition); float t = uTime * 1.7 + a.x * 3.; vA = (.45 + .55 * pow(.5 + .5 * sin(t), 3.)) * (1. - smoothstep(9., 17., d)) * a.w; vec4 p = viewMatrix * vec4(a.xyz, 1.); p.xyz *= 1. - min(.32 / max(.4, -p.z), .5); p.xy += position.xy * (.10 + .012 * d) * (.7 + .3 * vA); gl_Position = projectionMatrix * p; }`,
       fragmentShader: /* glsl */ `varying vec2 vQ; varying float vA; uniform float uDark; void main(){ vec2 q = abs(vQ); float s = max(0., 1. - (q.x * 9. + q.y)) + max(0., 1. - (q.x + q.y * 9.)) + max(0., 1. - length(q) * 3.4) * .8; gl_FragColor = vec4(vec3(1., .86, .5) * s * vA * (1. - uDark), 1.); }`,
     });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 9;
   }
+  /** Shine through walls too (the detective's eye). */
+  through(on: boolean) { (this.mesh.material as THREE.ShaderMaterial).depthTest = !on; }
   set(points: readonly (readonly [number, number, number])[], power = 1) { const n = Math.min(points.length, this.a.count); for (let i = 0; i < n; i++) this.a.setXYZW(i, points[i][0], points[i][1], points[i][2], power); this.a.needsUpdate = true; this.g.instanceCount = n; }
+}
+
+/** The mark over the next lead: a small gold diamond in the air and a soft ring on the floor where to stand. */
+export class Beacon {
+  readonly mesh: THREE.Group; private gem: THREE.Mesh; private ring: THREE.Mesh;
+  constructor(mood: Mood) {
+    const q = new THREE.BufferGeometry(); q.setAttribute("position", new THREE.BufferAttribute(QUAD, 3)); q.setIndex([0, 1, 2, 0, 2, 3]);
+    const gem = new THREE.ShaderMaterial({
+      name: "beacon", transparent: true, depthWrite: false, depthTest: false, uniforms: { ...mood.u },
+      vertexShader: /* glsl */ `varying vec2 vQ; varying float vD; uniform float uTime; void main(){ vQ = position.xy; vec4 p = modelViewMatrix * vec4(0., .05 * sin(uTime * 2.2), 0., 1.); vD = -p.z; p.xy += position.xy * (.17 + .026 * max(0., vD - 2.)); gl_Position = projectionMatrix * p; }`,
+      fragmentShader: /* glsl */ `varying vec2 vQ; varying float vD; uniform float uTime, uDark; void main(){ vec2 q = vQ * vec2(1.35, 1.); float d = abs(q.x) + abs(q.y), e = fwidth(d) * 1.4; float body = smoothstep(.62 + e, .62 - e, d), edge = body - smoothstep(.44 + e, .44 - e, d), halo = max(0., 1. - length(vQ)) * .38; float p = .8 + .2 * sin(uTime * 3.); vec3 c = mix(vec3(1., .74, .28), vec3(1., .93, .7), smoothstep(.1, -.5, q.x - q.y * .4) * .7); c = mix(c, vec3(.16, .09, .03), edge * .85); float a = max(body, halo * p); if (a < .01) discard; gl_FragColor = vec4(c, a * smoothstep(.7, 1.5, vD) * (1. - uDark)); }`,
+    });
+    const ring = new THREE.ShaderMaterial({
+      name: "beacon-ring", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { ...mood.u },
+      vertexShader: /* glsl */ `varying vec2 vQ; void main(){ vQ = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x * .52, .016, position.y * .52, 1.); }`,
+      fragmentShader: /* glsl */ `varying vec2 vQ; uniform float uTime, uDark; void main(){ float r = length(vQ), t = fract(uTime * .45); float a = smoothstep(.09, .0, abs(r - .72)) * .55 + smoothstep(.12, 0., abs(r - .72 * t)) * (1. - t) * .5 + max(0., 1. - r) * .16; gl_FragColor = vec4(vec3(1., .74, .3) * a * step(r, 1.) * (1. - uDark), 1.); }`, side: THREE.DoubleSide,
+    });
+    this.gem = new THREE.Mesh(q, gem); this.ring = new THREE.Mesh(q, ring); this.gem.renderOrder = 12; this.ring.renderOrder = 2; this.gem.frustumCulled = this.ring.frustumCulled = false; this.mesh = new THREE.Group(); this.mesh.add(this.gem, this.ring); this.mesh.visible = false;
+  }
+  show(at: THREE.Vector3, stand: readonly [number, number] | null) { this.gem.position.copy(at); this.ring.visible = !!stand; if (stand) this.ring.position.set(stand[0], 0, stand[1]); this.mesh.visible = true; }
+  hide() { this.mesh.visible = false; }
 }
 
 export function effects(list: Fx[], groups: string[], mood: Mood): THREE.Object3D[] {
   const out: THREE.Object3D[] = [];
   const by = (kind: string) => list.filter((f) => f.kind === kind);
   const add = (kind: string, size: (f: Fx) => [number, number]) => { const m = facing(kind, by(kind).map((f) => ({ at: f.at, size: size(f), color: f.color, group: f.group ? groups.indexOf(f.group) : undefined })), mood); if (m) out.push(m); };
-  add("glow", (f) => [(f.size ?? 2) / 2, (f.size ?? 2) / 2]); add("smoke", () => [.5, .5]); add("steam", (f) => [f.size ?? .16, f.size ?? .16]); add("fire", (f) => [(f.size ?? .5) * .62, f.size ?? .5]);
+  add("glow", (f) => [(f.size ?? 2) / 2, (f.size ?? 2) / 2]); add("smoke", () => [.5, .5]); add("steam", (f) => [f.size ?? .16, f.size ?? .16]); add("fire", (f) => [(f.size ?? .5) * .62, f.size ?? .5]); add("embers", () => [.01, .01]);
   return out;
 }

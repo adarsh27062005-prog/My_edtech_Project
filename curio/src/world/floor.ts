@@ -6,11 +6,12 @@ const CELL = .25, BODY = .3;
 
 export class Floor {
   private rects: { x: number; z: number; c: number; s: number; hw: number; hd: number; h: number }[]; private rounds: { x: number; z: number; r: number; h: number }[];
-  readonly bounds: V2[]; private x0: number; private z0: number; readonly nx: number; readonly nz: number; private open: Uint8Array;
+  private levels: NonNullable<PlaceInfo["levels"]>; readonly bounds: V2[]; private x0: number; private z0: number; readonly nx: number; readonly nz: number; private open: Uint8Array;
   /** People and other things that move or come and go. */
   extra: { x: number; z: number; r: number }[] = [];
 
-  constructor(info: Pick<PlaceInfo, "blocks" | "rounds" | "bounds">) {
+  constructor(info: Pick<PlaceInfo, "blocks" | "rounds" | "bounds" | "levels">) {
+    this.levels = info.levels ?? [];
     this.rects = info.blocks.map(([x, z, w, d, ry, h]) => { const t = (ry * Math.PI) / 180; return { x, z, c: Math.cos(t), s: Math.sin(t), hw: w / 2, hd: d / 2, h }; });
     this.rounds = info.rounds.map(([x, z, r, h]) => ({ x, z, r, h })); this.bounds = info.bounds;
     const xs = info.bounds.map((b) => b[0]), zs = info.bounds.map((b) => b[1]); this.x0 = Math.min(...xs); this.z0 = Math.min(...zs);
@@ -33,6 +34,23 @@ export class Floor {
     for (const q of this.rounds) if (Math.hypot(x - q.x, z - q.z) < q.r + r) return false;
     for (const q of this.rects) { const dx = x - q.x, dz = z - q.z, lx = dx * q.c - dz * q.s, lz = dx * q.s + dz * q.c; if (Math.hypot(Math.max(0, Math.abs(lx) - q.hw), Math.max(0, Math.abs(lz) - q.hd)) < r) return false; }
     return true;
+  }
+
+  /** How high the ground is here. */
+  y(x: number, z: number): number {
+    let y = 0; for (const [x0, z0, x1, z1, y0, y1, along] of this.levels) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) y = Math.max(y, y0 + (y1 - y0) * (along === "x" ? (x - x0) / (x1 - x0) : (z - z0) / (z1 - z0)));
+    return y;
+  }
+
+  /** Push a point sideways out of thin upright things (lamp posts, trees): the camera must not look out of one. */
+  dodge(p: { x: number; y: number; z: number }, gap = .34) {
+    for (const q of this.rounds) { if (q.h < p.y - .1 || q.r > .6) continue; const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), m = q.r + gap; if (d < m) { const k = d > .01 ? m / d : 0; p.x = q.x + (k ? dx * k : m); p.z = q.z + (k ? dz * k : 0); } }
+  }
+
+  /** Is this spot inside something at least h tall? */
+  within(x: number, z: number, h: number, pad = 0): boolean {
+    for (const q of this.rects) { if (q.h < h) continue; const dx = x - q.x, dz = z - q.z; if (Math.abs(dx * q.c - dz * q.s) < q.hw + pad && Math.abs(dx * q.s + dz * q.c) < q.hd + pad) return true; }
+    return this.rounds.some((q) => q.h >= h && Math.hypot(x - q.x, z - q.z) < q.r + pad);
   }
 
   /** Slide a body out of anything it ran into. */

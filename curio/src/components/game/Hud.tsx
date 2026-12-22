@@ -63,6 +63,7 @@ export default function Hud() {
               className={state.boardFresh ? "pulse-lamp ring-1 ring-lamp" : ""}
             />
           )}
+          <HudButton onClick={lookClosely} label="Look closely" keyHint="Q" disabled={locked} className={state.keen ? "ring-1 ring-lamp" : ""} />
           <HudButton onClick={() => state.hint()} label="Ask Wren" keyHint="H" disabled={locked} />
           <HudButton onClick={() => state.openModal("controls")} label="Controls" keyHint="?" disabled={locked} />
         </nav>
@@ -76,6 +77,12 @@ export default function Hud() {
       </div>
     </div>
   );
+}
+
+/** One press on the button is a good long look; the Q key works as long as it is held. */
+function lookClosely() {
+  useGame.setState({ keen: true });
+  setTimeout(() => useGame.setState({ keen: false }), 5000);
 }
 
 /** True for a few seconds after the lead changes (not when the chapter first opens), with a soft chime. */

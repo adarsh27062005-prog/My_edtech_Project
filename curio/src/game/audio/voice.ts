@@ -26,6 +26,10 @@ export function voiceKey(who: string, text: string) {
 }
 
 let queue: { who: string; text: string }[] = [];
+let speaker: string | null = null;
+
+/** Who can be heard right now, so the person on the stage moves their lips. */
+export const speakingNow = () => (current && !current.paused ? speaker : null);
 
 export function stopVoice() {
   queue = [];
@@ -46,6 +50,7 @@ function playNext() {
   const a = new Audio(`/game/vo-natural/${key}.mp3`);
   a.volume = 0.95;
   current = a;
+  speaker = next.who;
   duck(true);
   a.onended = () => {
     if (current !== a) return;

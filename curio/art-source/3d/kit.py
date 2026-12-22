@@ -16,13 +16,18 @@ from mathutils import Matrix, Vector
 
 HERE = Path(__file__).parent
 WORK = HERE.parent.parent.parent / "tools/scratch/3d/places"
+TEX = HERE.parent.parent / "public/game/3d/tex"
 Y = Vector((0, 1, 0))
 
 # Metres covered by one repeat of a painted tile, and its average colour for bounced light.
-TILE = {
+class Sizes(dict):
+    """Metres one painted tile covers. "setts~wet" is the tile "setts" after rain."""
+    def get(self, k, d=None): return dict.get(self, k[:-4] if isinstance(k, str) and k.endswith("~wet") else k, d)
+TILE = Sizes({
     "stone": 2.2, "floor": 1.9, "slate": 2.4, "trodden": 4.5, "plaster": 3.0, "timber": 1.6, "road": 4.2, "thatch": 2.6,
     "brick": 1.5, "ashlar": 2.6, "snow": 6.0, "hedge": 1.5,
-}
+    "panel": 1.05, "flag": 1.9, "quilt": 1.1, "lime": 3.0, "damask": 1.5, "marble": 2.2, "velvet": 3.0, "leather": .8, "stock": 1.5, "setts": 1.7, "paving": 2.3, "charred": 2.4, "mud": 4.5, "portland": 3.0, "sootbrick": 1.12,
+})
 
 
 class Mesh:
@@ -54,7 +59,8 @@ class Set:
 
     @contextmanager
     def props(self):
-        old = self.target; self.target = self.small
+        old = self.target
+        if self.target is self.big: self.target = self.small          # pieces of a mover stay with the mover
         try: yield self
         finally: self.target = old
 
@@ -173,7 +179,8 @@ class Set:
     # ------------------------------------------------ walls with holes in them
     def wall(self, a, b, y0, y1, mat, thick=0.0, holes=(), reveal=None, back=None):
         """Upright wall from a to b (x, z), facing the left-hand side of the walk from b to a (so list corners
-        anticlockwise from above for a house seen from outside). holes: (from, bottom, to, top) in metres along it."""
+        anticlockwise from above for a house seen from outside). holes: (from, bottom, to, top) in metres along it.
+        thick gives the holes depth; back=False leaves out the far side of the wall (nobody sees it from a room)."""
         A, B = Vector((a[0], 0, a[1])), Vector((b[0], 0, b[1])); L = (B - A).length; d = (B - A) / L; n = d.cross(Y)
         us = sorted({0, L, *[h[0] for h in holes], *[h[2] for h in holes]}); vs = sorted({y0, y1, *[h[1] for h in holes], *[h[3] for h in holes]})
         inside = lambda u, v: any(h[0] < u < h[2] and h[1] < v < h[3] for h in holes)
@@ -183,7 +190,7 @@ class Set:
                 if inside((us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2): continue
                 q = [(us[i], vs[j]), (us[i + 1], vs[j]), (us[i + 1], vs[j + 1]), (us[i], vs[j + 1])]
                 self.face([pt(*p) for p in q], mat)
-                if thick: self.face([pt(*p, thick) for p in q[::-1]], back or mat)
+                if thick and back is not False: self.face([pt(*p, thick) for p in q[::-1]], back or mat)
         if thick:
             for h in holes:
                 r = reveal or mat
@@ -268,18 +275,23 @@ class Set:
 def to_blender(p): return (p[0], -p[2], p[1])
 
 
-COLOR = {"stone": (.52, .46, .36), "floor": (.36, .22, .11), "slate": (.22, .3, .42), "trodden": (.72, .78, .9), "plaster": (.72, .62, .44), "timber": (.13, .09, .06), "road": (.36, .3, .26), "thatch": (.42, .32, .16), "brick": (.42, .16, .1), "ashlar": (.42, .4, .34), "snow": (.82, .87, .95), "hedge": (.2, .28, .26), "iron": (.05, .05, .06)}
+COLOR = {"stone": (.52, .46, .36), "floor": (.36, .22, .11), "slate": (.22, .3, .42), "trodden": (.72, .78, .9), "plaster": (.72, .62, .44), "timber": (.13, .09, .06), "road": (.36, .3, .26), "thatch": (.42, .32, .16), "brick": (.42, .16, .1), "ashlar": (.42, .4, .34), "snow": (.82, .87, .95), "hedge": (.2, .28, .26), "iron": (0.035, 0.036, 0.045), "panel": (0.18, 0.09, 0.03), "flag": (0.34, 0.3, 0.23), "quilt": (0.25, 0.19, 0.16), "lime": (0.55, 0.54, 0.51), "damask": (0.05, 0.06, 0.03), "marble": (0.32, 0.29, 0.23), "velvet": (0.09, 0.01, 0.02), "leather": (0.11, 0.06, 0.03), "stock": (0.19, 0.13, 0.06), "setts": (0.08, 0.1, 0.14), "paving": (0.18, 0.19, 0.19), "charred": (0.08, 0.05, 0.03), "brass": (0.42, 0.27, 0.08), "glass": (0.1, 0.16, 0.16), "white": (0.8, 0.78, 0.72), "black": (0.012, 0.012, 0.014), "red": (0.42, 0.05, 0.035), "green": (0.05, 0.16, 0.09), "blue": (0.05, 0.1, 0.26), "cream": (0.66, 0.56, 0.38), "wax": (0.75, 0.68, 0.5), "linen": (0.62, 0.57, 0.47), "ember": (0.5, 0.12, 0.03), "ash": (0.12, 0.11, 0.11), "paper": (0.66, 0.58, 0.42), "silver": (0.4, 0.41, 0.42), "pink": (0.62, 0.16, 0.28), "yellow": (0.7, 0.45, 0.06), "purple": (0.22, 0.06, 0.28), "copper": (0.40, 0.16, 0.07), "ironwork": (0.09, 0.15, 0.18), "skin": (0.3, 0.15, 0.08), "steel": (0.2, 0.22, 0.25), "rope": (0.36, 0.26, 0.14), "teal": (0.05, 0.24, 0.24), "orange": (0.62, 0.2, 0.03), "brown": (0.12, 0.06, 0.03), "lead": (0.04, 0.042, 0.05), "oak": (0.17, 0.085, 0.036), "walnut": (0.085, 0.042, 0.022), "soot": (0.018, 0.016, 0.016), "bark": (0.1, 0.065, 0.04), "bottle": (0.035, 0.075, 0.03), "amber": (0.2, 0.085, 0.015), "pewter": (0.23, 0.25, 0.28), "enamel": (0.42, 0.33, 0.16), "maroon": (0.16, 0.022, 0.03), "navy": (0.03, 0.045, 0.11), "tan": (0.36, 0.24, 0.12), "ink": (0.015, 0.018, 0.05), "felt": (0.13, 0.08, 0.045), "greatcoat": (0.085, 0.085, 0.07), "charcoal": (0.05, 0.05, 0.055), "flesh": (0.52, 0.27, 0.17), "slab": (0.3, 0.3, 0.29), "water": (0.05, 0.09, 0.13), "moss": (0.09, 0.13, 0.04), "mud": (.16, .11, .07), "steam": (.24, .28, .30), "portland": (.24, .22, .18), "sootbrick": (.03, .024, .022)}
 
 
 def material(name):
-    """Only the average colour matters here: it tints the light that bounces off."""
+    """Only the average colour matters here: it tints the light that bounces off. Cut-out pictures let light through where they are empty."""
     m = bpy.data.materials.get(name)
     if m: return m
-    m = bpy.data.materials.new(name); m.use_nodes = True
-    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree
+    b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    if name.endswith("~wet"): name = name[:-4]
     key = name.split(":")[1].split("|")[0] if name.startswith("mix:") else name
     b.inputs["Base Color"].default_value = (*COLOR.get(key, (.45, .4, .35)), 1); b.inputs["Roughness"].default_value = 1
     if "Specular IOR Level" in b.inputs: b.inputs["Specular IOR Level"].default_value = 0
+    f = TEX / f"{name.split(':')[1]}.webp" if name.startswith(("pic:", "cut:")) else None
+    if f and f.exists():
+        uv = nt.nodes.new("ShaderNodeUVMap"); uv.uv_map = "paint"; im = nt.nodes.new("ShaderNodeTexImage"); im.image = bpy.data.images.load(str(f), check_existing=True); im.name = "cutout"
+        nt.links.new(uv.outputs[0], im.inputs[0]); nt.links.new(im.outputs["Alpha"], b.inputs["Alpha"])
     return m
 
 
@@ -318,7 +330,7 @@ def arrays(ob):
     return out
 
 
-NO_INK = {"snow", "glow", "water"}
+NO_INK = {"snow", "glow", "water", "lead"}
 
 
 def creases(ob, angle=38, shortest=.09):
@@ -387,7 +399,7 @@ def build(s: Set, light=1024, samples=256, sky=(.2, .28, .5), sky_power=1.0, moo
         for d in pr.devices: d.use = d.type == "OPTIX"
         sc.cycles.device = "GPU"
     except Exception as e: print("no GPU:", e)
-    sc.cycles.max_bounces = bounces; sc.cycles.diffuse_bounces = bounces; sc.cycles.use_adaptive_sampling = False
+    sc.cycles.max_bounces = bounces; sc.cycles.diffuse_bounces = bounces; sc.cycles.use_adaptive_sampling = False; sc.cycles.sample_clamp_indirect = 2.0; sc.cycles.transparent_max_bounces = 12
     w = bpy.data.worlds.new("sky"); sc.world = w; w.use_nodes = True
     bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND"); bg.inputs[0].default_value = (*sky, 1); bg.inputs[1].default_value = sky_power
     lamps = {None: []} | {g: [] for g in s.groups}

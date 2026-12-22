@@ -224,6 +224,11 @@ for k_, ys in enumerate((57, 65, 71)):
     fr.append(np.stack([fx * (1 + .03 * k_), H(ys + drop + 4 * smooth(20, 40, np.abs(fx))), zz + [1.5, 4.5, 3.2][k_]], -1))
 fringe = strip("fringe", np.array(fr)); fringe.bones = [("head", np.ones((3, 1)))]; fringe.paint = {"swatch": ("front", 250, 62, 280, 74)}; fringe.flip = True
 
+# The hair at the back goes right down into the scarf.
+tn = np.radians(np.linspace(-76, 76, 21))
+nape = strip("nape", np.array([np.stack([w * np.sin(tn), np.full(21, H(y)), 13 - (13 - zb) * np.cos(tn)], -1) for y, w, zb in ((88, 45.5, -37), (96, 47.5, -41), (106, 46.5, -40.5), (115, 43.5, -38), (123, 39.5, -34), (131, 35.5, -29), (138, 32, -25))]))
+nape.bones = [("head", np.array([1, 1, 1, 1, .9, .7, .6])[:, None]), ("neck", np.array([0, 0, 0, 0, .1, .3, .4])[:, None])]; nape.paint = {"swatch": ("back", 1241, 92, 1301, 114)}; nape.texel = 1.4
+
 neckp = tube("neck", [dict(y=H(y), z=F(z), w=w, d=d) for y, z, w, d in ((116, 764, 21, 24), (130, 765, 21, 23), (146, 768, 22, 23), (164, 772, 25, 25))], 12)
 neckp.bones = [("head", np.array([.7, .4, 0, 0])[:, None]), ("neck", np.array([.3, .6, 1, .6])[:, None]), ("chest", np.array([0, 0, 0, .4])[:, None])]; neckp.paint = {"swatch": SKIN_PATCH}
 
@@ -242,7 +247,7 @@ end.paint = {"views": ("front",), "erode": 2}
 rig.add("scarf1", "chest", (36, H(172), 56)).add("scarf2", "scarf1", (36, H(203), 65)).add("scarf3", "scarf2", (36, H(234), 71.5))
 
 rename = lambda b: b[:-1] + "R" if b.endswith("L") else b
-own = [coat, belt, sleeve, *hand, leg, shaft, shoe, head, ear, hat, button, brim, fringe, neckp, scarf, end]
+own = [coat, belt, sleeve, *hand, leg, shaft, shoe, head, ear, hat, button, brim, fringe, nape, neckp, scarf, end]
 pairs = [flipped(p, p.name + "R", rename) for p in [sleeve, *hand, leg, shaft, shoe]] + [earR]
 
 if __name__ == "__main__":

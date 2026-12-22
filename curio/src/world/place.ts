@@ -21,7 +21,13 @@ export type PlaceInfo = {
   groups: Record<string, { color: V3; level: number; flicker: number }>;
   sky?: { pic?: string; fog: V3; near: number; far: number; top?: V3 };
   indoor?: boolean;
+  /** Height of a room: the camera stays under it. */
+  ceiling?: number;
   camera?: { dist?: number; pitch?: number; fov?: number };
+  /** Raised ground (kerbs, steps, stages): from height y0 to y1, rising along x or z. */
+  levels?: [x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, along: "x" | "z"][];
+  /** Ground that shines after rain, 0 to 1. */
+  wet?: number;
 };
 
 export type Part = {

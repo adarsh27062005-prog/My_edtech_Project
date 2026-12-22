@@ -291,6 +291,7 @@ def bake(part: Part, sheet: Sheet, w, h, pad=3):
         hid = np.zeros_like(mask)
         for o in paint.get("hidden", []): hid |= raster_mask(sheet, view, o.P, o.normals(), o.wrap, middle(part))
         if hid.any(): hid = ndi.binary_dilation(hid, iterations=5)
+        if view in paint.get("keep", {}): hid &= ~paint["keep"][view]
         if view in paint.get("hide", {}): hid |= paint["hide"][view]
         mask &= ~hid
         if not mask.any(): continue

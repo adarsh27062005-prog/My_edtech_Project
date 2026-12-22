@@ -14,9 +14,10 @@ OUT = HERE.parent.parent / "public/game/3d"
 
 
 def soften(a, r=2, s=.10):
-    """Take the grain out of the baked light but keep shadow edges (bilateral, on the square root)."""
+    """Take the grain out of the baked light but keep shadow edges: stray bright dots first, then the rest (on the square root)."""
     import cv2
     q = np.sqrt(np.maximum(a, 0)).astype(np.float32)
+    for k in range(3): m = cv2.medianBlur(q[..., k].copy(), 5); w = q[..., k] > m * 1.12 + .012; q[..., k] = np.where(w, m, q[..., k])
     return cv2.bilateralFilter(q, r * 2 + 1, s, r) ** 2
 
 

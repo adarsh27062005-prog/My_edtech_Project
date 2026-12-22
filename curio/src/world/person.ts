@@ -67,8 +67,9 @@ export class Person {
   /** Wanted movement over the ground, metres a second. */
   want = { x: 0, z: 0 };
   /** What the eyes follow (a point in the world), or null. */
-  look: THREE.Vector3 | null = null; pose: Pose = POSES.stand; talking = 0; fade = 1;
+  look: THREE.Vector3 | null = null; pose: Pose = POSES.stand; talking = 0; fade = 1; /** Kept out of walls as it walks. */ bound = false;
   onStep: ((e: StepEvent) => void) | null = null;
+  /** How high the ground is where they stand. */ floor: ((x: number, z: number) => number) | null = null;
   speed = 0; readonly light = skinLight(); readonly scale: number; radius = .3; height = 1.74; private spread = 0; private belly = 0;
   private rest!: Rest; private bones: Record<string, THREE.Bone> = {}; private id: Record<string, number> = {}; private W: Record<string, THREE.Quaternion> = {}; private restQ: Record<string, THREE.Quaternion> = {};
   private meshes: THREE.SkinnedMesh[] = []; private toLight = { value: new THREE.Vector3(.4, 1, .3) }; private shade = { value: .4 };
@@ -111,7 +112,7 @@ export class Person {
 
   /** Put the person somewhere at once, standing still. */
   place(x: number, z: number, yaw: number) {
-    this.pos.set(x, 0, z); this.yaw = yaw; this.face = yaw; this.yawV = 0; this.speed = 0; this.gait = 0; this.want.x = this.want.z = 0; this.lastV.set(0, 0, 0);
+    this.pos.set(x, this.floor?.(x, z) ?? 0, z); this.yaw = yaw; this.face = yaw; this.yawV = 0; this.speed = 0; this.gait = 0; this.want.x = this.want.z = 0; this.lastV.set(0, 0, 0);
     for (const f of this.feet) { const h = this.home(f, 0); f.x = h.x; f.z = h.z; f.yaw = yaw; f.down = true; } for (const s of this.strands) s.p = [];
     this.root.position.copy(this.pos); this.root.rotation.y = yaw; if (this.ready) this.update(1e-4);
   }
@@ -136,6 +137,7 @@ export class Person {
     // ---------------- over the ground
     const wx = this.want.x, wz = this.want.z, wv = Math.hypot(wx, wz), v0 = this.lastV; const rate = wv > Math.hypot(v0.x, v0.z) ? 7 : 11; const vx = damp(v0.x, wx, rate, dt), vz = damp(v0.z, wz, rate, dt); const px = pos.x, pz = pos.z;
     pos.x += vx * dt; pos.z += vz * dt; if (wv > .01 || Math.hypot(vx, vz) > .02) settle?.(pos); const rx = (pos.x - px) / dt, rz = (pos.z - pz) / dt; this.accel.set((rx - v0.x) / dt, 0, (rz - v0.z) / dt); if (this.accel.length() > 14) this.accel.setLength(14); v0.set(dt < 1e-3 ? 0 : rx, 0, dt < 1e-3 ? 0 : rz); if (v0.length() > 7) v0.setLength(7); const v = (this.speed = v0.length());
+    if (this.floor) { const y = this.floor(pos.x, pos.z); pos.y = Math.abs(y - pos.y) > 1.2 ? y : damp(pos.y, y, 15, dt); }
     if (wv > .15) this.face = Math.atan2(wx, wz); const turn = wrap(this.face - this.yaw), maxT = 7.5; this.yawV = damp(this.yawV, clamp(turn * 9, -maxT, maxT), 16, dt); if (Math.abs(turn) < .004 && Math.abs(this.yawV) < .02) this.yawV = 0; this.yaw = wrap(this.yaw + this.yawV * dt);
     // ---------------- footwork
     const u = v / S, run = ease(2.5, 3.4, u), w = (this.gait = damp(this.gait, ease(.05, .8, u), 9, dt)); this.stride = (.84 + .52 * u) * (this.rest.hem < .4 ? .74 : 1); const T = clamp(this.stride / Math.max(u, .05), .5, 1.05), duty = lerp(.62, .37, run); const c = Math.cos(this.yaw), s = Math.sin(this.yaw), dirx = v > .05 ? v0.x / v : s, dirz = v > .05 ? v0.z / v : c;
@@ -156,7 +158,7 @@ export class Person {
         const y = lerp(f.fy, land.y, ease(.05, .95, t)) + lift; const dx = wxp - pos.x, dz = wzp - pos.z; f.ankle.set((dx * c - dz * s) / S, Math.max(y, rest * .9), (dx * s + dz * c) / S); const drop = -lerp(.55, 1.25, run) * w; f.pitch = t < .22 ? lerp(f.fp, drop, ease(0, .22, t)) : t < .7 ? lerp(drop, .06 * w, ease(.22, .7, t)) : lerp(.06 * w, strike, ease(.7, 1, t)); f.yaw = f.yaw + wrap(ny - f.yaw) * Math.min(1, dt * 9);
       }
     });
-    this.pose_(dt, w, run, duty, go); this.root.position.set(pos.x, 0, pos.z); this.root.rotation.y = this.yaw; this.light.uFade.value = this.fade; this.root.visible = this.fade > .01;
+    this.pose_(dt, w, run, duty, go); this.root.position.copy(pos); this.root.rotation.y = this.yaw; this.light.uFade.value = this.fade; this.root.visible = this.fade > .01;
   }
   private toWorld(a: THREE.Vector3) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw), x = a.x * this.scale, z = a.z * this.scale; return { x: this.pos.x + x * c + z * s, z: this.pos.z - x * s + z * c }; }
 

@@ -1,0 +1,39 @@
+# People: where this stands
+
+`python cast.py wren mrs-hall landlord` builds those people (about 10 s each), `python cast.py all` builds everyone in `CAST`,
+and `python detective.py` builds the detective. All write `public/game/3d/people/<name>.glb` and `sheets/<name>-atlas.jpg`.
+
+Built: detective, wren, mrs-hall, landlord, clergyman, clergy-wife, jaffers, assistant, reporter, shopkeeper, boy, griffin.
+Looked at in the engine (standing, walking from two sides, talking, side of the face): all twelve.
+
+## Known blemishes
+- mrs-hall: the shawl gapes when her arms are folded. Don't use the `folded` pose for her.
+- landlord: a dark gap shows beside the apron from the side when his arms are folded.
+- assistant: a darker patch at the nape and temple. reporter: a thin outline round the ear. shopkeeper: a stray ink line on the upper arm.
+- Everyone: at a full stride the legs reach a little further than a real walk would.
+
+## Adding a person
+1. Paint a turnaround sheet (front, left side, back, same height, green or clear background) into `sheets/<name>.png`.
+2. Read the landmarks off ruled views, in front-view rows and sheet pixels. Side views often sit 3 to 6 px lower at the head:
+   give `align={"side": [(row in the side view, row in the front view), ...]}`.
+3. Write a function in `cast.py` and add it to `CAST`. Order of calls: bones, measure, hang, clothes, sleeves, hands, legs, shoes,
+   head, neck, hats and hair pieces, build. Ring counts must be multiples of 4.
+4. Bare ears: pass the `face` half widths by hand, or the skin finder swallows the ears.
+5. Look at them in the engine from all sides, walking and talking, before calling it done.
+
+## Still to paint and build
+The heist and mela casts.
+
+# Places
+
+Built: village, inn-bar (also the bar at dusk), inn-room, study, jaffers, london-street, burnt-house, drury-lane, store (day and night).
+
+- `kit.py` is the drawing kit, `builds.py` houses and outdoor things, `rooms.py` interiors, `city.py` London terraces, shopfronts and kerbs.
+- `python data.py <place>` changes spots, starts, people and effects without baking again.
+- Wet ground: a tile name ending in `~wet` shines once `s.data["wet"]` is above 0, and mirrors the place on fast machines.
+- Raised ground (steps, kerbs): `s.data["levels"]`.
+- `mix:a|b|c|w` blends three tiles up a wall by the wall's own metres; `sooty()` in `city.py` uses it.
+- Leave at least 0.9 m between solid things or nobody can walk through.
+- `npx jiti scripts/check-places.ts` proves that every clue, door and person in the case has a spot you can walk to.
+
+Small things to fix at the next bake: a bottle and candle stand on the very edge of a table in inn-bar; the east end of london-street is open.

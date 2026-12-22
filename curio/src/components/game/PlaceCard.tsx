@@ -6,6 +6,8 @@ import { CASE, useGame } from "@/game/state/store";
 /** The place name fades in at the bottom-left each time the detective arrives somewhere. */
 export default function PlaceCard() {
   const location = useGame((s) => s.location);
+  const arriving = useGame((s) => s.arriving);
+  if (arriving) return null;
   // A fresh card (and timer) for every new place.
   return <Card key={location} location={location} />;
 }

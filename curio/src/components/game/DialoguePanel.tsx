@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { canConfront, CASE, topicsFor, useGame } from "@/game/state/store";
+import { canConfront, CASE, stagecraft, topicsFor, useGame } from "@/game/state/store";
 import { sfx } from "@/game/audio/sound";
 import { speak, stopVoice } from "@/game/audio/voice";
 import { Portrait, speakerName } from "./parts";
@@ -14,7 +14,7 @@ const CPS = 58; // characters per second
 
 export default function DialoguePanel() {
   const d = useGame((s) => s.dialogue);
-  const blocked = useGame((s) => s.reveals.length > 0 || s.modal !== null);
+  const blocked = useGame((s) => s.reveals.length > 0 || s.modal !== null || s.arriving);
   if (!d || blocked) return null;
   return d.menu ? <TopicMenu /> : <LineView key={`${d.npc ?? "x"}-${d.lines.length}-${d.lines[0]?.text}-${d.i}`} />;
 }
@@ -85,6 +85,8 @@ function LineView() {
   const name = speakerName(line.who);
   const tint = CASE.characters[line.who]?.tint;
   const isDetective = line.who === "detective";
+  // Someone standing right there needs no painted portrait beside their words.
+  const portrait = !!name && !isDetective && !stagecraft.seen(line.who);
 
   return (
     // A div, not a button: Space/Enter are handled once, by the window listener above.
@@ -95,8 +97,8 @@ function LineView() {
       className="ink-fade absolute inset-x-0 bottom-0 z-30 flex h-[31cqh] cursor-pointer items-end text-left outline-none"
       aria-live="polite"
     >
-      {name && !isDetective && <Portrait who={line.who} toward="right" className="rise absolute bottom-0 left-[2.5cqw] h-[29cqh] w-[17cqw]" key={line.who} />}
-      <div className={`relative mb-[3.4cqh] mr-[6cqw] max-w-[62ch] ${name && !isDetective ? "ml-[21cqw]" : "ml-[8cqw]"}`}>
+      {portrait && <Portrait who={line.who} toward="right" className="rise absolute bottom-0 left-[2.5cqw] h-[29cqh] w-[17cqw]" key={line.who} />}
+      <div className={`relative mb-[3.4cqh] mr-[6cqw] max-w-[62ch] ${portrait ? "ml-[21cqw]" : "ml-[16cqw]"}`}>
         {name && (
           <div className="font-fell mb-[0.4cqw] text-[1.7cqw]" style={{ color: isDetective ? "#c9d4e0" : tint }}>
             {name}
@@ -122,6 +124,7 @@ function TopicMenu() {
   const state = useGame();
   const npc = d.npc!;
   const c = CASE.characters[npc];
+  const portrait = !stagecraft.seen(npc);
   const topics = topicsFor(npc, state);
   const confront = canConfront(npc, state);
   const items: { id: string; text: string; heard: boolean; special?: boolean }[] = [
@@ -149,8 +152,8 @@ function TopicMenu() {
 
   return (
     <div data-menu="list" className="ink-fade-tall absolute inset-x-0 bottom-0 z-30 flex h-[46cqh] items-end">
-      <Portrait who={npc} toward="right" className="absolute bottom-0 left-[2.5cqw] h-[29cqh] w-[17cqw]" />
-      <div className="mb-[3cqh] ml-[21cqw] mr-[4cqw] flex-1">
+      {portrait && <Portrait who={npc} toward="right" className="absolute bottom-0 left-[2.5cqw] h-[29cqh] w-[17cqw]" />}
+      <div className={`mb-[3cqh] mr-[4cqw] flex-1 ${portrait ? "ml-[21cqw]" : "ml-[14cqw]"}`}>
         <div className="font-fell mb-[0.6cqw] text-[1.7cqw]" style={{ color: c.tint }}>
           {c.name}
         </div>

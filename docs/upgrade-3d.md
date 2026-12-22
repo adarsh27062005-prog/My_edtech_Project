@@ -56,7 +56,7 @@ All three chapters move into walkable 3D places drawn in the same inked-gouache 
 
 ## Status
 - [x] Engine, detective, village
-- [ ] English people, English places, director, play-through
+- [x] English people, English places, director. A script followed the leads to the end of all three acts on 23 December 2026 (puzzle answers filled in by the script)
 - [ ] Maths people, places, director, play-through
 - [ ] Science people, place, director, play-through
 - [ ] Study features

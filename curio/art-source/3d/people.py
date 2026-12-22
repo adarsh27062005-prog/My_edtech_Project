@@ -57,10 +57,11 @@ class Figure:
         return self
 
     # ------------------------------------------------------------ how wide and how deep the body is, row by row
-    def measure(self, half=(), front=(), back=(), soft=1.6, inside=None):
+    def measure(self, half=(), front=(), back=(), soft=1.6, inside=None, keep=None):
         """
         half: [(row, most half width)] keeps the arms out of the body. front, back: [(row, column)] take over from the
-        silhouette where a scarf, a plait or a bow sticks out past the body.
+        silhouette where a scarf, a plait or a bow sticks out past the body. keep: from this row down a hem curves up in the
+        painting, so the cloth stays as wide as it is here.
         """
         sh, rows = self.sh, np.arange(0, self.FOOT + 1); n = len(rows); self.wl, self.wr, self.wwl, self.wwr, self.f, self.b = (np.zeros(n) for _ in range(6))
         on = (sh.a > .5)
@@ -78,6 +79,8 @@ class Figure:
                     elif y > y1 + 3: break
         for tab, arr in ((front, self.f), (back, self.b)):
             if len(tab): y0, y1 = tab[0][0], tab[-1][0]; k = (rows >= y0) & (rows <= y1); arr[k] = table(tab, rows)[k]
+        if keep:
+            for a in (self.wl, self.wr, self.wwl, self.wwr, self.f, self.b): a[keep:keep + 40] = a[keep]
         for a in (self.wl, self.wr, self.wwl, self.wwr, self.f, self.b): a[self.TOP:] = ndi.gaussian_filter1d(a[self.TOP:], soft, mode="nearest")
         return self
 
@@ -272,6 +275,26 @@ class Figure:
     def dome(self, name, st, S=32, n=2.1, bone="head", texel=1.3, paint=None, **kw):
         """Hats and hair: st = [(row, tilt, z of the middle, half width, half depth)]."""
         p = tube(name, [dict(y=self.H(y), tilt=a, z=z, w=w, d=d, n=n) for y, a, z, w, d in st], S, **kw); p.bones = [(bone, np.ones((len(st), 1)))]; p.paint = paint or {"erode": 3, "sharp": 1.6}; p.texel = texel; self.parts.append(p); return p
+
+    def peak(self, name, row, tilt, z, w, d, out, up=6., thick=2.6, span=74, side=.42, paint=None, texel=1.2):
+        """The stiff peak of a cap, growing from the ring (row, tilt, z, w, d) of its band: out = how far it reaches, up = how much it rises on the way."""
+        phi = np.radians(np.linspace(-span, span, 21)); ext = out * np.clip(np.cos(phi * 88 / span), 0, 1) ** .75; xi, zi = w * np.sin(phi), z + d * np.cos(phi); yi = row - tilt * d * np.cos(phi); xo, zo = xi + ext * side * np.sin(phi), zi + ext * np.cos(phi * .55); yo = yi - up * np.cos(phi) ** 2; P = []
+        for t, dy in ((0, 0), (.45, -.6), (.9, -.2), (1., .5 * thick), (.95, 1.15 * thick), (.45, thick), (0, .9 * thick)): P.append(np.stack([lerp(xi, xo, t), self.H(lerp(yi, yo, t) - 1.6 * np.sin(np.pi * t) * np.cos(phi) + dy), lerp(zi, zo, t)], -1))
+        p = strip(name, np.array(P)); p.bones = [("head", np.ones((7, 1)))]; p.paint = paint or {"views": ("front", "side"), "erode": 2, "sharp": 1}; p.flip = True; p.texel = texel; self.parts.append(p); return p
+
+    def hollow(self, name, rim, deep, close, paint, bones, steps=5):
+        """The dark inside of something empty: from a rim (a ring of points) down to a point. deep: pixels, close: how narrow it gets on the way."""
+        c = rim.mean(0); flat = rim - c; P = [rim]
+        for q in np.linspace(0, 1, steps): k = .01 if q == 1 else lerp(.9, close, q); r = c + flat * np.array([k, 1 if q < 1 else .2, k]); P.append(r + np.array([0, -1 - deep * q, 0]))
+        p = Part(name, np.array(P), True); p.bones = [(b, np.full((len(P), 1), w)) for b, w in bones]; p.paint = paint; p.texel = .5; p.flip = True; self.parts.append(p); return p
+
+    def box(self, x0, y0, x1, y1):
+        """A mask over one rectangle of the sheet, for the paint keys hide, keep and only."""
+        m = np.zeros((self.sh.h, self.sh.w), bool); m[int(y0):int(y1), int(x0):int(x1)] = True; return m
+
+    def dark(self, limit=.3, r=3, grow=4):
+        """A mask of the blobs in the painting darker than limit (thin ink lines don't count)."""
+        m = self.sh.rgb.mean(-1) < limit; return ndi.binary_dilation(ndi.binary_opening(m, iterations=r), iterations=grow)
 
     def ball(self, name, x, row, col, rx, ry, rz, S=20, R=9, bone="head", paint=None, texel=1.2):
         q = np.linspace(-1, 1, R); p = tube(name, [dict(y=self.H(row) - ry * np.sin(v * np.pi / 2), x=x, z=self.F(col), w=max(.1, rx * np.cos(v * np.pi / 2)), d=max(.1, rz * np.cos(v * np.pi / 2)), n=2.05) for v in q], S); p.bones = [(bone, np.ones((R, 1)))]; p.paint = paint or {"erode": 2, "sharp": 2}; p.texel = texel; self.parts.append(p); return p
