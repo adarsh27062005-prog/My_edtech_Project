@@ -140,7 +140,7 @@ export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => vo
       <div className="flex h-full items-center justify-between gap-[2cqw]">
         <div className="flex h-full min-w-0 flex-1 items-center justify-center gap-[1.6cqw]">
           {beat.plan && (
-            <div className="w-[12cqw] shrink-0 rounded-[0.5cqw] bg-[#f6ecd6] px-[0.6cqw] py-[0.8cqw] text-center text-[0.9em] text-[#2b2236]">
+            <div className="w-[12cqw] shrink-0 rounded-[0.5cqw] bg-[#f6ecd6] px-[0.6cqw] py-[0.8cqw] text-center text-[max(0.9em,10.5px)] text-[#2b2236]">
               The diagram
               <Diagram board={setKeys(beat.plan, false)} />
             </div>
@@ -175,7 +175,7 @@ export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => vo
                     const yes = tick(board, findTag(board, beat.goal.of)!, c.test);
                     return (
                       <li key={c.text} className={`flex items-center gap-[0.7cqw] ${yes ? "text-[var(--leaf)]" : ""}`}>
-                        <span className={`flex h-[1.5cqw] w-[1.5cqw] shrink-0 items-center justify-center rounded-[0.3cqw] border text-[0.85em] leading-none ${yes ? "border-[var(--leaf)]" : "border-[var(--cream-dim)]/60"}`}>{yes ? "✓" : ""}</span>
+                        <span className={`flex h-[1.5cqw] w-[1.5cqw] shrink-0 items-center justify-center rounded-[0.3cqw] border text-[max(0.85em,10.5px)] leading-none ${yes ? "border-[var(--leaf)]" : "border-[var(--cream-dim)]/60"}`}>{yes ? "✓" : ""}</span>
                         {c.text}
                       </li>
                     );
@@ -183,9 +183,9 @@ export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => vo
                 </ul>
               )}
               <div>
-                <p className="mb-[0.5cqw] flex items-baseline justify-between text-[0.95em] text-[var(--cream-dim)]">
+                <p className="mb-[0.5cqw] flex items-baseline justify-between text-[max(0.95em,10.5px)] text-[var(--cream-dim)]">
                   Bua&rsquo;s tin
-                  <span className="text-[0.9em]">{free ? "plenty of everything" : burnt < TIN ? `${TIN - burnt} spares left` : "no spares left, only what’s in her pocket"}</span>
+                  <span className="text-[max(0.9em,10.5px)]">{free ? "plenty of everything" : burnt < TIN ? `${TIN - burnt} spares left` : "no spares left, only what’s in her pocket"}</span>
                 </p>
                 <div className={`grid gap-[0.6cqw] ${beat.tray.length > 6 ? "grid-cols-4" : "grid-cols-3"}`}>
                   {beat.tray.map((t, i) => (
@@ -196,7 +196,7 @@ export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => vo
                       disabled={left(i) < 1 || judge.solved}
                       aria-pressed={hand === i}
                       onClick={(e) => tapTray(i, e)}
-                      className={`mela-focus flex flex-col items-center rounded-[0.5cqw] border px-[0.4cqw] py-[0.5cqw] text-[0.85em] leading-tight transition disabled:opacity-35 ${hand === i ? "border-[var(--marigold)] bg-[var(--marigold)]/25" : "border-[var(--cream-dim)]/30 bg-black/20 hover:bg-white/10"}`}
+                      className={`mela-focus flex flex-col items-center rounded-[0.5cqw] border px-[0.4cqw] py-[0.5cqw] text-[max(0.85em,10.5px)] leading-tight transition disabled:opacity-35 ${hand === i ? "border-[var(--marigold)] bg-[var(--marigold)]/25" : "border-[var(--cream-dim)]/30 bg-black/20 hover:bg-white/10"}`}
                     >
                       <PartIcon p={t.part} />
                       <span>
@@ -252,7 +252,7 @@ export function BuildBench({ beat, onDone }: { beat: BuildBeat; onDone: () => vo
                   </Btn>
                 ) : (
                   <div>
-                    <p className="mb-[0.5cqw] text-[0.95em] text-[var(--cream-dim)]">Put the key in. What will happen?</p>
+                    <p className="mb-[0.5cqw] text-[max(0.95em,10.5px)] text-[var(--cream-dim)]">Put the key in. What will happen?</p>
                     <div className="flex flex-wrap gap-[0.6cqw]">
                       {(["works", "nothing", "burns"] as Call[]).map((c, i) => (
                         <Btn key={c} num={i + 1} onClick={() => call(c)}>
@@ -282,9 +282,9 @@ function freeReport(b: Board, s: Solved): string {
 
 /** What you have picked up, and what can be done with it. Always the same height, so nothing jumps. */
 function Hand({ picked, empty, holding, done, onTurn, onOff, onSlide }: { picked?: Part; empty: boolean; holding?: Part; done: boolean; onTurn: () => void; onOff: () => void; onSlide: (by: number) => void }) {
-  const small = "!px-[1cqw] !py-[0.45cqw] text-[0.95em]";
+  const small = "!px-[1cqw] !py-[0.45cqw] text-[max(0.95em,10.5px)]";
   return (
-    <div className="flex min-h-[7.4cqw] flex-col justify-center gap-[0.6cqw] rounded-[0.5cqw] border border-dashed border-[var(--cream-dim)]/25 px-[1cqw] py-[0.6cqw] text-[0.95em]">
+    <div className="flex min-h-[7.4cqw] flex-col justify-center gap-[0.6cqw] rounded-[0.5cqw] border border-dashed border-[var(--cream-dim)]/25 px-[1cqw] py-[0.6cqw] text-[max(0.95em,10.5px)]">
       {picked && !done ? (
         <>
           <p>
@@ -376,7 +376,7 @@ export function OhmBench({ beat, onDone }: { beat: OhmBeat; onDone: () => void }
         <div className="flex h-full min-w-0 flex-1 flex-col justify-center gap-[1cqw]">
           <div className="flex items-start gap-[1.4cqw]">
             <table className="math shrink-0 text-center leading-snug">
-              <thead className="text-[0.85em] text-[var(--cream-dim)]">
+              <thead className="text-[max(0.85em,10.5px)] text-[var(--cream-dim)]">
                 <tr>
                   <th className="px-[0.7cqw] font-normal">Cells</th>
                   <th className="px-[0.7cqw] font-normal">V (V)</th>
@@ -444,7 +444,7 @@ function Graph({ points, line }: { points: [number, number][]; line: boolean }) 
       {[0.3, 0.6, 0.9, 1.2].map((i) => (
         <g key={i}>
           <line x1={x(i)} y1="20" x2={x(i)} y2="190" stroke="var(--cream)" strokeOpacity="0.12" />
-          <text x={x(i)} y="204" textAnchor="middle" fontSize="11" fill="var(--cream-dim)">
+          <text x={x(i)} y="204" textAnchor="middle" fontSize="11" className="pointer-coarse:text-[16px]" fill="var(--cream-dim)">
             {i}
           </text>
         </g>
@@ -452,16 +452,16 @@ function Graph({ points, line }: { points: [number, number][]; line: boolean }) 
       {[1.5, 3, 4.5, 6].map((v) => (
         <g key={v}>
           <line x1="40" y1={y(v)} x2="240" y2={y(v)} stroke="var(--cream)" strokeOpacity="0.12" />
-          <text x="34" y={y(v) + 4} textAnchor="end" fontSize="11" fill="var(--cream-dim)">
+          <text x="34" y={y(v) + 4} textAnchor="end" fontSize="11" className="pointer-coarse:text-[16px]" fill="var(--cream-dim)">
             {v}
           </text>
         </g>
       ))}
       <path d="M40 14 V190 H244" fill="none" stroke="var(--cream)" strokeWidth="1.6" />
-      <text x="14" y="18" fontSize="12" fill="var(--cream)">
+      <text x="14" y="18" fontSize="12" className="pointer-coarse:text-[16px]" fill="var(--cream)">
         V
       </text>
-      <text x="236" y="217" fontSize="12" fill="var(--cream)">
+      <text x="236" y="217" fontSize="12" className="pointer-coarse:text-[16px]" fill="var(--cream)">
         I
       </text>
       {line && <line x1={x(0)} y1={y(0)} x2={x(1.28)} y2={y(6.4)} stroke="var(--marigold)" strokeWidth="2" strokeDasharray="6 5" />}

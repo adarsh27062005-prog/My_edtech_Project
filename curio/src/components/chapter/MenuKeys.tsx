@@ -173,7 +173,7 @@ export function focusSoon(selector: string) {
 export function MenuHint({ select = "Choose", back, className = "" }: { select?: string; back?: string; className?: string }) {
   if (!useHasKeyboard()) return null;
   return (
-    <p className={`flex items-center gap-[0.5cqw] text-[0.95cqw] text-[#b5ab9c] ${className}`} aria-hidden>
+    <p className={`flex items-center gap-[0.5cqw] text-[max(0.95cqw,10.5px)] text-[#b5ab9c] ${className}`} aria-hidden>
       <Keycap>↑</Keycap>
       <Keycap>↓</Keycap>
       <span className="mr-[0.8cqw]">Move</span>

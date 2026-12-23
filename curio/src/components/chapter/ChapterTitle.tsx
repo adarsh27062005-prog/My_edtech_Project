@@ -44,18 +44,18 @@ export default function ChapterTitle({
       {background}
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(10,9,14,0.92)_0%,rgba(10,9,14,0.7)_38%,rgba(10,9,14,0)_70%)]" />
       <div className="absolute left-[2.6cqw] top-[2.4cqw] flex items-baseline gap-[1.6cqw]">
-        <span className="font-fell text-[1.5cqw] text-[#d8cfbf]">Curio</span>
+        <span className="font-fell text-[max(1.5cqw,11px)] text-[#d8cfbf]">Curio</span>
         <Link
           href="/chapters"
           transitionTypes={["step-out"]}
-          className="lamp-focus relative text-[1cqw] text-[#a99f90] before:absolute before:-inset-x-[1cqw] before:-inset-y-[1.6cqw] pointer-coarse:text-[1.5cqw] underline decoration-dotted underline-offset-4 hover:text-[#ece4d6]"
+          className="lamp-focus relative text-[max(1cqw,10.5px)] text-[#a99f90] before:absolute before:-inset-x-[1cqw] before:-inset-y-[1.6cqw] pointer-coarse:text-[max(1.5cqw,11px)] underline decoration-dotted underline-offset-4 hover:text-[#ece4d6]"
         >
           All chapters
         </Link>
       </div>
       <div className="absolute left-[7cqw] top-1/2 max-w-[44cqw] -translate-y-1/2">
         <h1 className={`rise text-[6.4cqw] leading-[0.95] text-[#f6eee0] [text-shadow:0_0.3cqw_2cqw_rgba(0,0,0,0.6)] ${titleClassName}`}>{title}</h1>
-        <p className="rise mt-[1.6cqw] max-w-[34cqw] text-[1.45cqw] leading-relaxed text-[#ddd4c4]" style={{ animationDelay: "120ms" }}>
+        <p className="rise mt-[1.6cqw] max-w-[34cqw] text-[max(1.45cqw,11px)] leading-relaxed text-[#ddd4c4]" style={{ animationDelay: "120ms" }}>
           {blurb}
         </p>
         <div className="rise mt-[2.6cqw] flex items-center gap-[1cqw]" style={{ animationDelay: "240ms" }}>
@@ -77,7 +77,7 @@ export default function ChapterTitle({
         <div className="rise mt-[2cqw]" style={{ animationDelay: "300ms" }}>
           <AudioSwitches framed />
         </div>
-        <p className="rise mt-[2.6cqw] text-[1cqw] italic pointer-coarse:text-[1.4cqw] text-[#a99f90]" style={{ animationDelay: "360ms" }}>
+        <p className="rise mt-[2.6cqw] text-[max(1cqw,10.5px)] italic pointer-coarse:text-[max(1.4cqw,11px)] text-[#a99f90]" style={{ animationDelay: "360ms" }}>
           {source}. Best with sound on.
         </p>
       </div>

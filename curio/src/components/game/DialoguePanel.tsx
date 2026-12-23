@@ -104,13 +104,14 @@ function LineView() {
             {name}
           </div>
         )}
-        <p className={`text-[1.42cqw] leading-[1.6] ${line.who === "narration" ? "italic text-[#d9d2c4]" : "text-[#f1ebdf]"}`}>
+        <p className={`text-[max(1.42cqw,11px)] leading-[1.6] ${line.who === "narration" ? "italic text-[#d9d2c4]" : "text-[#f1ebdf]"}`}>
           {line.text.slice(0, shown)}
           <span className="opacity-0">{line.text.slice(shown)}</span>
         </p>
       </div>
-      <span className={`absolute bottom-[3cqh] right-[2.6cqw] text-[1cqw] text-lamp transition-opacity ${done ? "opacity-90" : "opacity-0"}`}>
-        Click to continue
+      <span className={`absolute bottom-[3cqh] right-[2.6cqw] text-[max(1cqw,10.5px)] text-lamp transition-opacity ${done ? "opacity-90" : "opacity-0"}`}>
+        <span className="pointer-coarse:hidden">Click</span>
+        <span className="hidden pointer-coarse:inline">Tap</span> to continue
       </span>
       <span className="absolute bottom-[6.2cqh] right-[2.2cqw] text-[#efe7da]">
         <EarlierLines onOpen={() => openLog("log")} />
@@ -170,13 +171,13 @@ function TopicMenu() {
                   sfx.select();
                   state.ask(it.id);
                 }}
-                className={`menu-row group flex w-full items-baseline gap-[0.9cqw] rounded-[0.3cqw] px-[0.6cqw] py-[0.3cqw] text-left text-[1.35cqw] transition-colors ${
+                className={`menu-row group flex w-full items-baseline gap-[0.9cqw] rounded-[0.3cqw] px-[0.6cqw] py-[0.3cqw] text-left text-[max(1.35cqw,10.5px)] transition-colors ${
                   it.special ? "text-lamp" : it.heard ? "text-[#a59d90]" : "text-[#f1ebdf]"
                 }`}
               >
-                <span className="w-[1.2cqw] shrink-0 text-right text-[1cqw] text-[#8c8478] tabular-nums">{i + 1}</span>
+                <span className="w-[1.2cqw] shrink-0 text-right text-[max(1cqw,10.5px)] text-[#8c8478] tabular-nums">{i + 1}</span>
                 <span className="group-focus:text-lamp-soft">{it.text}</span>
-                {it.heard && <span className="text-[0.95cqw] italic text-[#7f786d]">asked</span>}
+                {it.heard && <span className="text-[max(0.95cqw,10.5px)] italic text-[#7f786d]">asked</span>}
               </button>
             </li>
           ))}
@@ -186,7 +187,7 @@ function TopicMenu() {
               ref={next < 0 ? start : undefined}
               onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })}
               onClick={() => state.leaveConversation()}
-              className="menu-row flex w-full items-baseline gap-[0.9cqw] rounded-[0.3cqw] px-[0.6cqw] py-[0.3cqw] text-left text-[1.2cqw] text-[#8f887c] focus:text-[#d9d2c4]"
+              className="menu-row flex w-full items-baseline gap-[0.9cqw] rounded-[0.3cqw] px-[0.6cqw] py-[0.3cqw] text-left text-[max(1.2cqw,10.5px)] text-[#8f887c] focus:text-[#d9d2c4]"
             >
               <span className="w-[1.2cqw] shrink-0" />
               Leave the conversation

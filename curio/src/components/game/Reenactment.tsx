@@ -82,7 +82,7 @@ export default function Reenactment() {
           <Portrait who="wren" toward="right" className="h-[8cqw] w-[6.5cqw] shrink-0 rounded-[0.4cqw] bg-black/25" />
           <div>
             <h2 className="font-fell text-[2.4cqw] leading-tight text-[#eaf2ff]">{r.title ?? "What happened in this room?"}</h2>
-            <p className="text-[1.2cqw] text-[#c8d6ea]">
+            <p className="text-[max(1.2cqw,10.5px)] text-[#c8d6ea]">
               {r.prompt} {held === null ? "To move a card, choose it, then choose its new place." : "Now choose its new place. Or choose it again to take it off."}
             </p>
           </div>
@@ -102,8 +102,8 @@ export default function Reenactment() {
                   id ? "paper shadow-[0_0.5cqw_1.2cqw_rgba(0,0,0,0.45)]" : "border border-dashed border-[#9fb6d6]/50 text-[#9fb6d6]"
                 } ${held === i ? "-translate-y-[0.5cqw] ring-2 ring-lamp" : held !== null ? "hover:ring-2 hover:ring-lamp/60" : ""}`}
               >
-                <span className={`font-fell leading-none ${n > 4 ? "text-[1.5cqw]" : "text-[2cqw]"}`}>{i + 1}</span>
-                <span className={`mt-auto leading-snug ${n > 4 ? "text-[0.98cqw]" : "text-[1.12cqw]"}`}>{id ? text(id) : i === 0 ? "First…" : i === n - 1 ? "Last…" : "Then…"}</span>
+                <span className={`font-fell leading-none ${n > 4 ? "text-[max(1.5cqw,11px)]" : "text-[2cqw]"}`}>{i + 1}</span>
+                <span className={`mt-auto leading-snug ${n > 4 ? "text-[max(0.98cqw,10.5px)]" : "text-[max(1.12cqw,10.5px)]"}`}>{id ? text(id) : i === 0 ? "First…" : i === n - 1 ? "Last…" : "Then…"}</span>
               </button>
             </li>
           ))}
@@ -123,7 +123,7 @@ export default function Reenactment() {
                   if (byKey(e)) focusSoon(slots.filter(Boolean).length + 1 >= n ? "[data-finish]" : "[data-moment]:not(:disabled)");
                 }}
                 disabled={used}
-                className={`lamp-focus rounded-[0.4cqw] bg-[rgba(170,205,255,0.1)] p-[1cqw] text-left ${n > 4 ? "text-[1cqw]" : "text-[1.15cqw]"} leading-snug text-[#eaf2ff] ring-1 ring-[#9fb6d6]/35 transition-all hover:bg-[rgba(170,205,255,0.2)] disabled:opacity-25`}
+                className={`lamp-focus rounded-[0.4cqw] bg-[rgba(170,205,255,0.1)] p-[1cqw] text-left ${n > 4 ? "text-[max(1cqw,10.5px)]" : "text-[max(1.15cqw,10.5px)]"} leading-snug text-[#eaf2ff] ring-1 ring-[#9fb6d6]/35 transition-all hover:bg-[rgba(170,205,255,0.2)] disabled:opacity-25`}
               >
                 {m.text}
               </button>
@@ -132,7 +132,7 @@ export default function Reenactment() {
         </div>
 
         <div className="flex min-h-[3cqw] items-center justify-between gap-[2cqw]">
-          <p className="text-[1.15cqw] italic text-[#ffd9a8]" aria-live="polite">
+          <p className="text-[max(1.15cqw,10.5px)] italic text-[#ffd9a8]" aria-live="polite">
             {msg}
           </p>
           <Button finish onClick={check} disabled={!full} className="shrink-0">

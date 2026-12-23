@@ -63,7 +63,7 @@ export default function MatchPuzzle() {
             <Portrait who="wren" toward="right" className="h-[8cqw] w-[6.5cqw] shrink-0 rounded-[0.4cqw] bg-black/25" />
             <h2 className="font-fell text-[2.3cqw] leading-tight text-[#f6eee0]">The stock book</h2>
           </div>
-          <p className="text-[1.2cqw] leading-relaxed text-[#d8cfbf]">{m.prompt}</p>
+          <p className="text-[max(1.2cqw,10.5px)] leading-relaxed text-[#d8cfbf]">{m.prompt}</p>
           <ul className="flex flex-col gap-[0.6cqw]">
             {m.items.map((it) => (
               <li key={it.id}>
@@ -77,7 +77,7 @@ export default function MatchPuzzle() {
                     setHeld(held === it.id ? null : it.id);
                     if (byKey(e) && held !== it.id) focusSoon("[data-slot]:not(:disabled)");
                   }}
-                  className={`lamp-focus w-full rounded-[0.3cqw] px-[1.2cqw] py-[0.7cqw] text-left font-fell text-[1.45cqw] transition-all disabled:line-through disabled:opacity-30 ${
+                  className={`lamp-focus w-full rounded-[0.3cqw] px-[1.2cqw] py-[0.7cqw] text-left font-fell text-[max(1.45cqw,11px)] transition-all disabled:line-through disabled:opacity-30 ${
                     held === it.id ? "paper translate-x-[0.6cqw] ring-2 ring-lamp" : "bg-white/7 text-[#efe7da] ring-1 ring-white/12 hover:bg-white/13"
                   }`}
                 >
@@ -86,7 +86,7 @@ export default function MatchPuzzle() {
               </li>
             ))}
           </ul>
-          <p className="min-h-[3cqw] text-[1.1cqw] italic text-[#ffd9a8]" aria-live="polite">
+          <p className="min-h-[3cqw] text-[max(1.1cqw,10.5px)] italic text-[#ffd9a8]" aria-live="polite">
             {msg ?? (held ? `Now choose where ${itemText(held).toLowerCase()} would go.` : "")}
           </p>
           <div className="flex gap-[0.8cqw]">
@@ -102,7 +102,7 @@ export default function MatchPuzzle() {
         </div>
 
         <div className="relative flex-1">
-          <p className="mb-[0.6cqw] text-center font-fell text-[1.3cqw] italic text-[#bfb5a4]">The stranger at Iping, as Mrs Hall saw him</p>
+          <p className="mb-[0.6cqw] text-center font-fell text-[max(1.3cqw,10.5px)] italic text-[#bfb5a4]">The stranger at Iping, as Mrs Hall saw him</p>
           <div className="relative mx-auto aspect-[3/4] h-[44cqw]">
             <EmptyHead />
             {m.slots.map((s) => {
@@ -116,9 +116,9 @@ export default function MatchPuzzle() {
                   onClick={(e) => drop(s.id, byKey(e))}
                   disabled={!!item}
                   style={{ left: `${at.x}%`, top: `${at.y}%` }}
-                  className={`lamp-focus absolute w-[22cqw] -translate-x-1/2 -translate-y-1/2 rounded-[0.3cqw] px-[1cqw] py-[0.55cqw] text-center text-[1.1cqw] transition-all ${
+                  className={`lamp-focus absolute w-[22cqw] -translate-x-1/2 -translate-y-1/2 rounded-[0.3cqw] px-[1cqw] py-[0.55cqw] text-center text-[max(1.1cqw,10.5px)] transition-all ${
                     item
-                      ? "paper font-fell text-[1.3cqw] shadow-[0_0.4cqw_1cqw_rgba(0,0,0,0.5)]"
+                      ? "paper font-fell text-[max(1.3cqw,10.5px)] shadow-[0_0.4cqw_1cqw_rgba(0,0,0,0.5)]"
                       : `border border-dashed border-[#e3c08a]/60 bg-black/45 text-[#e9dcc4] ${held ? "hover:bg-lamp/25" : ""}`
                   } ${shake === s.id ? "shake" : ""}`}
                 >

@@ -57,7 +57,7 @@ All three chapters move into walkable 3D places drawn in the same inked-gouache 
 ## Status
 - [x] Engine, detective, village
 - [x] English people, English places, director. A script followed the leads to the end of all three acts on 23 December 2026 (puzzle answers filled in by the script)
-- [ ] Maths people, places, director, play-through
-- [ ] Science people, place, director, play-through
-- [ ] Study features
-- [ ] Technical overview updated
+- [x] Maths people, places, director. All eight stages walked by a script (puzzle answers filled in by the script)
+- [x] Science people, place, director. All eight stalls walked by a script (puzzles skipped by the script)
+- [x] Study features: today's five, progress page with report and progress file, revision sheets with answers to cover. Left out: working offline, because the lock on the test link would stop it and it would store the NCERT text on students' devices
+- [x] Technical overview updated

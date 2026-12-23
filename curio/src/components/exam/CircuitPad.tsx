@@ -78,7 +78,7 @@ export default function CircuitPad({
           {tools.map((t) => (
             <button key={t} type="button" disabled={locked} aria-pressed={tool === t} onClick={() => setTool(t)} className={toolLook(tool === t)}>
               <SymbolIcon p={t === "key" ? { ...drawnPart(t), closed: true } : drawnPart(t)} className="h-[1.7em] w-[3.4em]" />
-              <span className="text-[0.8em]">{NAMES[t]}</span>
+              <span className="text-[max(0.8em,10.5px)]">{NAMES[t]}</span>
             </button>
           ))}
           <button type="button" disabled={locked} aria-pressed={tool === "rubber"} onClick={() => setTool("rubber")} className={toolLook(tool === "rubber")}>
@@ -86,7 +86,7 @@ export default function CircuitPad({
               <rect x="10" y="-7" width="30" height="14" rx="3" fill="#e8a0a8" stroke="#1d2b45" strokeWidth="1.5" />
               <path d="M20 -7 V7" stroke="#1d2b45" strokeWidth="1.5" />
             </svg>
-            <span className="text-[0.8em]">rubber</span>
+            <span className="text-[max(0.8em,10.5px)]">rubber</span>
           </button>
           <button
             type="button"
@@ -95,7 +95,7 @@ export default function CircuitPad({
               sfx.select();
               onChange({});
             }}
-            className="self-center px-[0.5em] text-[0.9em] underline decoration-dotted underline-offset-4 disabled:opacity-40"
+            className="self-center px-[0.5em] text-[max(0.9em,10.5px)] underline decoration-dotted underline-offset-4 disabled:opacity-40"
           >
             Start again
           </button>

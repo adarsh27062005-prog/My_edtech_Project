@@ -126,11 +126,11 @@ export default function DeductionBoard() {
         </div>
         <div className="flex flex-1 items-end gap-[0.8cqw]">
           <Portrait who="wren" toward="left" className="h-[8cqw] w-[6.5cqw] shrink-0 rounded-[0.4cqw] bg-black/25" />
-          <p key={say} className="rise rounded-[0.4cqw] bg-[rgba(14,12,18,0.82)] px-[1.1cqw] py-[0.8cqw] text-[1.15cqw] leading-snug text-[#f1ebdf]" aria-live="polite">
+          <p key={say} className="rise rounded-[0.4cqw] bg-[rgba(14,12,18,0.82)] px-[1.1cqw] py-[0.8cqw] text-[max(1.15cqw,10.5px)] leading-snug text-[#f1ebdf]" aria-live="polite">
             {say}
           </p>
         </div>
-        <Button tone="quiet" onClick={close} className="shrink-0 !text-[1cqw]">
+        <Button tone="quiet" onClick={close} className="shrink-0 !text-[max(1cqw,10.5px)]">
           Close board
         </Button>
       </header>
@@ -154,7 +154,7 @@ export default function DeductionBoard() {
                 <Tack color={done ? "#3f6b45" : "#9b2c24"} />
                 <p className="font-fell mt-[0.6cqw] text-[1.55cqw] leading-tight">{c.text}</p>
                 {done && (
-                  <span className="stamp absolute -right-[1.4cqw] -top-[2.6cqw] flex h-[4.2cqw] w-[4.2cqw] items-center justify-center rounded-full bg-wax font-fell text-[1.05cqw] italic text-[#f3dcc8] shadow-[0_0.3cqw_0.8cqw_rgba(0,0,0,0.5)]">
+                  <span className="stamp absolute -right-[1.4cqw] -top-[2.6cqw] flex h-[4.2cqw] w-[4.2cqw] items-center justify-center rounded-full bg-wax font-fell text-[max(1.05cqw,10.5px)] italic text-[#f3dcc8] shadow-[0_0.3cqw_0.8cqw_rgba(0,0,0,0.5)]">
                     Proven
                   </span>
                 )}
@@ -162,7 +162,7 @@ export default function DeductionBoard() {
 
               <div className="relative mt-[4.5cqh] flex min-h-[14cqw] w-full items-start justify-center gap-[0.8cqw]">
                 {pins[c.id].length === 0 && !done && (
-                  <p className="mt-[2cqw] max-w-[18cqw] text-center text-[1.02cqw] italic text-[#f0dcc0]/80">
+                  <p className="mt-[2cqw] max-w-[18cqw] text-center text-[max(1.02cqw,10.5px)] italic text-[#f0dcc0]/80">
                     {held ? "Pin the card here." : "Pick a card from the bottom, then pin it here."}
                   </p>
                 )}
@@ -185,7 +185,7 @@ export default function DeductionBoard() {
                       <span ref={setAnchor(`pin:${c.id}:${id}`)} className="absolute left-1/2 top-[0.3cqw] h-[0.2cqw] w-[0.2cqw]" />
                       <Tack small />
                       <span className="mt-[0.3cqw] block aspect-[16/10] w-full rounded-[1px]" style={cropStyle(e.art)} />
-                      <span className="font-fell mt-[0.3cqw] block text-[1.1cqw] leading-tight">{e.title}</span>
+                      <span className="font-fell mt-[0.3cqw] block text-[max(1.1cqw,10.5px)] leading-tight">{e.title}</span>
                     </button>
                   );
                 })}
@@ -193,7 +193,7 @@ export default function DeductionBoard() {
 
               {!done && (
                 <span onClick={(e) => e.stopPropagation()}>
-                  <Button tone="paper" className="mt-[2.4cqh] !text-[1.02cqw]" disabled={pins[c.id].length === 0} onClick={() => checkClaim(c.id)}>
+                  <Button tone="paper" className="mt-[2.4cqh] !text-[max(1.02cqw,10.5px)]" disabled={pins[c.id].length === 0} onClick={() => checkClaim(c.id)}>
                     Does this prove it?
                   </Button>
                 </span>
@@ -239,7 +239,7 @@ export default function DeductionBoard() {
                   }`}
                 >
                   <span className={`block w-full rounded-[1px] ${many ? "aspect-[16/6]" : "aspect-[16/10]"}`} style={cropStyle(e.art)} />
-                  <span className="font-fell mt-[0.3cqw] block text-[0.92cqw] leading-tight">{e.title}</span>
+                  <span className="font-fell mt-[0.3cqw] block text-[max(0.92cqw,10.5px)] leading-tight">{e.title}</span>
                 </button>
               );
             })}

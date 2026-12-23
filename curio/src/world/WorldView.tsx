@@ -106,12 +106,12 @@ export function WorldView({ create, paused = false, fallback }: { create: (stage
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-[rgba(8,7,11,0.86)] text-center text-[#efe7da]">
           <div className="max-w-[46cqw]">
             <h2 className="font-fell text-[2.6cqw] leading-tight text-lamp-soft">This place didn&apos;t load</h2>
-            <p className="mt-[1cqw] text-[1.25cqw] leading-relaxed text-[#cfc6b6]">Check your internet connection, then try again. Your progress is saved.</p>
+            <p className="mt-[1cqw] text-[max(1.25cqw,10.5px)] leading-relaxed text-[#cfc6b6]">Check your internet connection, then try again. Your progress is saved.</p>
             <div className="mt-[1.8cqw] flex justify-center gap-[1cqw]">
-              <button type="button" onClick={again} data-primary className="lamp-focus rounded-[0.35cqw] bg-lamp px-[1.6cqw] py-[0.7cqw] text-[1.2cqw] font-semibold text-[#21170c] hover:bg-lamp-soft">
+              <button type="button" onClick={again} data-primary className="lamp-focus rounded-[0.35cqw] bg-lamp px-[1.6cqw] py-[0.7cqw] text-[max(1.2cqw,10.5px)] font-semibold text-[#21170c] hover:bg-lamp-soft">
                 Try again
               </button>
-              <button type="button" onClick={() => { setFailed(false); setSimple(true); }} className="lamp-focus rounded-[0.35cqw] px-[1.6cqw] py-[0.7cqw] text-[1.2cqw] ring-1 ring-white/30 hover:ring-lamp">
+              <button type="button" onClick={() => { setFailed(false); setSimple(true); }} className="lamp-focus rounded-[0.35cqw] px-[1.6cqw] py-[0.7cqw] text-[max(1.2cqw,10.5px)] ring-1 ring-white/30 hover:ring-lamp">
                 Use the simple view
               </button>
             </div>

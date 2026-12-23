@@ -158,19 +158,19 @@ function HintBox({ hints, show }: Help) {
     setShown(shown + 1);
     if (shown + 1 === 3) setOpen(true);
   };
-  const link = "mela-focus whitespace-nowrap text-[0.9em] text-[var(--marigold)] underline decoration-dotted underline-offset-4 hover:text-[#ffd18a] pointer-coarse:py-[1.2cqw]";
+  const link = "mela-focus whitespace-nowrap text-[max(0.9em,10.5px)] text-[var(--marigold)] underline decoration-dotted underline-offset-4 hover:text-[#ffd18a] pointer-coarse:py-[1.2cqw]";
   const panel = (
     <div role="region" data-menu-part aria-label="Show me how" className="rise absolute bottom-[2.5cqh] right-[2cqw] z-20 w-[46cqw] rounded-[0.7cqw] border border-[var(--marigold)]/60 bg-[var(--night)] px-[1.4cqw] py-[1cqw] shadow-[0_1cqw_3cqw_rgba(0,0,0,0.6)]">
       <div className="mb-[0.6cqw] flex items-center justify-between">
         <p className="font-rozha text-[1.15em] text-[var(--marigold)]">Show me how</p>
-        <button type="button" onClick={() => setOpen(false)} className="mela-focus text-[0.85em] text-[var(--cream-dim)] underline decoration-dotted underline-offset-4 hover:text-[var(--cream)]">
+        <button type="button" onClick={() => setOpen(false)} className="mela-focus text-[max(0.85em,10.5px)] text-[var(--cream-dim)] underline decoration-dotted underline-offset-4 hover:text-[var(--cream)]">
           Hide
         </button>
       </div>
       <ol className="flex flex-col gap-[0.5cqw]">
         {show.map((line, i) => (
-          <li key={i} className="flex gap-[0.8cqw] text-[0.95em] leading-snug">
-            <span className="flex h-[1.6cqw] w-[1.6cqw] shrink-0 items-center justify-center rounded-full bg-[var(--marigold)] text-[0.8em] font-semibold text-[var(--night)]">{i + 1}</span>
+          <li key={i} className="flex gap-[0.8cqw] text-[max(0.95em,10.5px)] leading-snug">
+            <span className="flex h-[max(1.6cqw,15px)] w-[max(1.6cqw,15px)] shrink-0 items-center justify-center rounded-full bg-[var(--marigold)] text-[max(0.8em,10.5px)] font-semibold text-[var(--night)]">{i + 1}</span>
             <span>
               <Worked text={line} />
             </span>
@@ -182,7 +182,7 @@ function HintBox({ hints, show }: Help) {
   return (
     <div className="flex shrink-0 flex-col items-end gap-[0.4cqw]">
       {(shown === 1 || shown === 2) && (
-        <p className="max-w-[34cqw] rounded-[0.5cqw] border border-[var(--marigold)]/40 bg-[var(--night)]/80 px-[1cqw] py-[0.5cqw] text-[0.92em] leading-snug">{hints[shown - 1]}</p>
+        <p className="max-w-[34cqw] rounded-[0.5cqw] border border-[var(--marigold)]/40 bg-[var(--night)]/80 px-[1cqw] py-[0.5cqw] text-[max(0.92em,10.5px)] leading-snug">{hints[shown - 1]}</p>
       )}
       {shown < 3 ? (
         <button type="button" className={link} onClick={ask}>

@@ -24,12 +24,12 @@ export default function NearPrompt() {
         type="button"
         key={near.label}
         onClick={() => near.use()}
-        className="rise lamp-focus pointer-events-auto mb-[0.6cqw] flex items-center gap-[0.6cqw] whitespace-nowrap rounded-[0.35cqw] bg-[rgba(14,12,18,0.88)] py-[0.4cqw] pl-[0.45cqw] pr-[0.9cqw] text-[1.1cqw] text-[#f1ebdf] shadow-[0_0.3cqw_1.2cqw_rgba(0,0,0,0.55)] ring-1 ring-lamp/50 hover:ring-lamp"
+        className="rise lamp-focus pointer-events-auto mb-[0.6cqw] flex items-center gap-[0.6cqw] whitespace-nowrap rounded-[0.35cqw] bg-[rgba(14,12,18,0.88)] py-[0.4cqw] pl-[0.45cqw] pr-[0.9cqw] text-[max(1.1cqw,10.5px)] text-[#f1ebdf] shadow-[0_0.3cqw_1.2cqw_rgba(0,0,0,0.55)] ring-1 ring-lamp/50 hover:ring-lamp"
       >
-        {keyboard ? <Keycap>E</Keycap> : <span className="rounded-[0.25cqw] bg-lamp px-[0.45cqw] py-[0.1cqw] text-[0.9cqw] font-semibold text-[#21170c]">Tap</span>}
+        {keyboard ? <Keycap>E</Keycap> : <span className="rounded-[0.25cqw] bg-lamp px-[0.45cqw] py-[0.1cqw] text-[max(0.9cqw,10.5px)] font-semibold text-[#21170c]">Tap</span>}
         <span className={done ? "text-[#bdb3a3]" : ""}>{near.label}</span>
         {done && (
-          <span className="text-[0.95cqw] text-[#9fc79a]" title="Already looked at">
+          <span className="text-[max(0.95cqw,10.5px)] text-[#9fc79a]" title="Already looked at">
             ✓ seen
           </span>
         )}

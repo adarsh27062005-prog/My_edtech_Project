@@ -212,8 +212,8 @@ export function PlotBench({ beat, onDone }: Props<PlotBeat>) {
               ))}
             </tbody>
           </table>
-          <p className="max-w-[30cqw] text-[0.95em] text-[var(--chalk-dim)]">
-            Click a point on the screen where the equation is true. Pick a value for one letter and work out the other.
+          <p className="max-w-[30cqw] text-[max(0.95em,10.5px)] text-[var(--chalk-dim)]">
+            Choose a point on the screen where the equation is true. Pick a value for one letter and work out the other.
           </p>
         </div>
       </div>
@@ -352,7 +352,7 @@ export function BlurBench({ beat, onDone }: Props<BlurBeat>) {
                     if (o.correct) j.done(o.reply);
                     else j.miss(o.reply);
                   }}
-                  className={`heist-focus max-w-[30cqw] rounded-[0.5cqw] border-[0.12cqw] px-[1.2cqw] py-[0.6cqw] text-left text-[0.85em] transition ${picked === i && o.correct ? "border-[var(--go)] text-[var(--go)]" : picked === i ? "border-[#ff8a80]/70" : "border-[var(--chalk-dim)]/40 hover:bg-white/10"}`}
+                  className={`heist-focus max-w-[30cqw] rounded-[0.5cqw] border-[0.12cqw] px-[1.2cqw] py-[0.6cqw] text-left text-[max(0.85em,10.5px)] transition ${picked === i && o.correct ? "border-[var(--go)] text-[var(--go)]" : picked === i ? "border-[#ff8a80]/70" : "border-[var(--chalk-dim)]/40 hover:bg-white/10"}`}
                 >
                   {o.text}
                 </button>
@@ -472,7 +472,7 @@ export function HallBench({ beat, onDone }: Props<HallBeat>) {
                     setRead(now);
                     const say =
                       r.kind === "unique"
-                        ? "Yes: they cross once. Now click the crossing point for Bunty."
+                        ? "Yes: they cross once. Now choose the crossing point for Bunty."
                         : r.kind === "none"
                           ? "Yes: parallel beams. No point fits both, so this door can't be cut."
                           : "Yes: one beam lies right on top of the other. Every point on it fits both.";
@@ -598,7 +598,7 @@ export function RatioBench({ beat, onDone }: Props<RatioBeat>) {
           {rows.map((row, i) => (
             <tr key={row.id} className="border-t border-[var(--chalk-dim)]/20">
               <td className="py-[0.7cqw] pr-[1.2cqw]">
-                <div className="font-rozha text-[0.9em] text-[var(--brass)]">{row.label}</div>
+                <div className="font-rozha text-[max(0.9em,10.5px)] text-[var(--brass)]">{row.label}</div>
                 <div className="text-[1.08em] leading-tight">
                   <Eq>{row.equations[0]}</Eq>
                   <span className="sr-only"> and </span>
@@ -632,7 +632,7 @@ export function RatioBench({ beat, onDone }: Props<RatioBeat>) {
                         setVerdict(verdict.map((x, m) => (m === i ? v : x)));
                         j.good(explain(i));
                       }}
-                      className={`heist-focus rounded-[0.4cqw] border px-[0.7cqw] py-[0.2cqw] text-[0.92em] disabled:cursor-default pointer-coarse:min-h-[5.4cqw] pointer-coarse:px-[1cqw] ${verdict[i] === v ? "border-[var(--go)] bg-[var(--go)]/15 text-[var(--go)]" : "border-[var(--chalk-dim)]/40 hover:bg-white/10 disabled:opacity-35"}`}
+                      className={`heist-focus rounded-[0.4cqw] border px-[0.7cqw] py-[0.2cqw] text-[max(0.92em,10.5px)] disabled:cursor-default pointer-coarse:min-h-[5.4cqw] pointer-coarse:px-[1cqw] ${verdict[i] === v ? "border-[var(--go)] bg-[var(--go)]/15 text-[var(--go)]" : "border-[var(--chalk-dim)]/40 hover:bg-white/10 disabled:opacity-35"}`}
                     >
                       {v === "cross" ? "cross" : v === "parallel" ? "are parallel" : "are the same"}
                     </button>
@@ -657,7 +657,7 @@ export function RatioBench({ beat, onDone }: Props<RatioBeat>) {
                       className={`absolute left-[0.25cqw] right-[0.25cqw] h-[1.3cqw] rounded-[0.25cqw] bg-[var(--brass)] transition-all ${pull[i] ? "bottom-[0.25cqw]" : "top-[0.25cqw]"}`}
                     />
                   </button>
-                  <div aria-hidden className={`mt-[0.2cqw] text-[0.85em] font-semibold ${pull[i] ? "text-[var(--go)]" : "text-[var(--chalk-dim)]"}`}>
+                  <div aria-hidden className={`mt-[0.2cqw] text-[max(0.85em,10.5px)] font-semibold ${pull[i] ? "text-[var(--go)]" : "text-[var(--chalk-dim)]"}`}>
                     {pull[i] ? "Yes" : "No"}
                   </div>
                 </td>
@@ -667,7 +667,7 @@ export function RatioBench({ beat, onDone }: Props<RatioBeat>) {
         </tbody>
       </table>
       {!allRead && (
-        <p className="mt-[0.9cqw] flex flex-wrap gap-x-[2cqw] text-[0.95em] text-[var(--chalk-dim)]">
+        <p className="mt-[0.9cqw] flex flex-wrap gap-x-[2cqw] text-[max(0.95em,10.5px)] text-[var(--chalk-dim)]">
           <span className="text-[var(--brass)]">Remember</span>
           {beat.remember.map((r) => (
             <span key={r}>

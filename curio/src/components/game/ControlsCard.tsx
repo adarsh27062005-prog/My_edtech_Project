@@ -8,7 +8,7 @@ import { LogGlyph } from "@/components/chapter/StoryLog";
 
 type Row = { what: string; keys: React.ReactNode; or?: string };
 
-const Or = ({ children }: { children: React.ReactNode }) => <span className="text-[0.95cqw] italic text-[#a99f8f]">{children}</span>;
+const Or = ({ children }: { children: React.ReactNode }) => <span className="text-[max(0.95cqw,10.5px)] italic text-[#a99f8f]">{children}</span>;
 
 /**
  * How to play, the way games show it before you start: every key on one card, with the
@@ -110,7 +110,7 @@ export default function ControlsCard() {
         aria-label="How to play"
       >
         <h2 className="font-fell text-[2.6cqw] leading-none text-lamp-soft">How to play</h2>
-        <dl className="mt-[1.2cqw] grid grid-cols-[1fr_auto] items-center gap-x-[2cqw] gap-y-[0.62cqw] text-[1.16cqw]">
+        <dl className="mt-[1.2cqw] grid grid-cols-[1fr_auto] items-center gap-x-[2cqw] gap-y-[0.62cqw] text-[max(1.16cqw,10.5px)]">
           {rows.map((r) => (
             <div key={r.what} className="contents">
               <dt>{r.what}</dt>
@@ -121,17 +121,17 @@ export default function ControlsCard() {
             </div>
           ))}
         </dl>
-        <p className="mt-[1.1cqw] border-t border-white/10 pt-[0.9cqw] text-[1.1cqw] leading-snug text-[#cfc6b6]">
+        <p className="mt-[1.1cqw] border-t border-white/10 pt-[0.9cqw] text-[max(1.1cqw,10.5px)] leading-snug text-[#cfc6b6]">
           Not sure where to go? Stand still for a moment and glowing footprints show the way to your next lead.
         </p>
         <div className="mt-[1cqw] flex items-center justify-between">
-          <span className="text-[0.95cqw] text-[#a99f8f]">
+          <span className="text-[max(0.95cqw,10.5px)] text-[#a99f8f]">
             {keyboard ? "Open this again any time with ? or the Controls button." : "Open this again from the Controls button."}
           </span>
           <button
             type="button"
             onClick={done}
-            className="lamp-focus rounded-[0.35cqw] bg-lamp px-[1.6cqw] py-[0.6cqw] text-[1.2cqw] font-semibold text-[#21170c] hover:bg-lamp-soft"
+            className="lamp-focus rounded-[0.35cqw] bg-lamp px-[1.6cqw] py-[0.6cqw] text-[max(1.2cqw,10.5px)] font-semibold text-[#21170c] hover:bg-lamp-soft"
           >
             {keyboard ? "Press any key to play" : "Start playing"}
           </button>
@@ -142,7 +142,7 @@ export default function ControlsCard() {
 }
 
 function Tap({ children }: { children: React.ReactNode }) {
-  return <span className="text-[1.1cqw] text-lamp-soft">{children}</span>;
+  return <span className="text-[max(1.1cqw,10.5px)] text-lamp-soft">{children}</span>;
 }
 
 /** The book icon as it appears top right, with its key (or how to tap it). */

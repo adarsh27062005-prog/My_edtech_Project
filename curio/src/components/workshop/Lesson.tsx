@@ -104,7 +104,7 @@ export default function Lesson({ beat, onDone }: { beat: LessonBeat; onDone: () 
         <div className="flex h-full w-[36cqw] shrink-0 flex-col">
           <p className="flex items-baseline justify-between text-[var(--cream-dim)]">
             <span>{beat.title}</span>
-            <span className="math text-[0.9em]">
+            <span className="math text-[max(0.9em,10.5px)]">
               {Math.min(i + 1, beat.steps.length)} of {beat.steps.length}
             </span>
           </p>

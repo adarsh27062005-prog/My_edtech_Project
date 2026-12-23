@@ -38,7 +38,7 @@ export function DrawBench({ beat, onDone }: { beat: DrawBeat; onDone: () => void
           />
         </div>
         <div className="flex w-[22cqw] flex-col gap-[1.2cqw]">
-          <p className="leading-snug text-[var(--cream-dim)]">Choose a symbol, then click between two dots to draw it there. Click a cell again to turn it round.</p>
+          <p className="leading-snug text-[var(--cream-dim)]">Choose a symbol, then a gap between two dots to draw it there. Choose a cell again to turn it round.</p>
           {!judge.solved && (
             <Btn
               primary
@@ -146,7 +146,7 @@ function CoilPlan({ metal, turns, rows, volts }: { metal: keyof typeof METAL; tu
   const d = `M30 150 h20 ${Array.from({ length: turns }, () => `c${-w * 0.3} -86 ${w * 1.5} -86 ${w * 1.25} 0 c${-w * 0.1} 34 ${-w * 0.45} 34 ${-w * 0.25} 0`).join(" ")} h20`;
   return (
     <div className="w-[42cqw] rounded-[0.5cqw] bg-[#f6ecd6] px-[1.6cqw] py-[1.2cqw] text-[#2b2236] shadow-[0_0.8cqw_2cqw_rgba(0,0,0,0.4)]">
-      <p className="flex justify-between text-[0.95em]">
+      <p className="flex justify-between text-[max(0.95em,10.5px)]">
         <span className="font-medium">Plan: stove coil</span>
         <span>{volts} V, main switch off</span>
       </p>
@@ -163,7 +163,7 @@ function CoilPlan({ metal, turns, rows, volts }: { metal: keyof typeof METAL; tu
       <dl className="grid grid-cols-3 gap-[1cqw] text-center">
         {rows.map(([k, v]) => (
           <div key={k}>
-            <dt className="text-[0.9em] text-[#6b5a50]">{k}</dt>
+            <dt className="text-[max(0.9em,10.5px)] text-[#6b5a50]">{k}</dt>
             <dd className="math text-[1.4em] font-semibold">{v}</dd>
           </div>
         ))}
@@ -227,7 +227,7 @@ export function MatchBench({ beat, onDone }: { beat: MatchBeat; onDone: () => vo
               >
                 <span>
                   {s.text}
-                  {on && <span className="block text-[0.85em] text-[#dccdbb]">{s.why}</span>}
+                  {on && <span className="block text-[max(0.85em,10.5px)] text-[#dccdbb]">{s.why}</span>}
                 </span>
                 <span className="shrink-0 font-semibold text-[var(--leaf)]">{on ? beat.items[placed[i]].split(",")[0] : ""}</span>
               </button>
@@ -279,7 +279,7 @@ export function ProbeBench({ beat, onDone }: { beat: ProbeBeat; onDone: () => vo
             {Array.from({ length: beat.lamps }, (_, i) => (
               <Btn key={i} num={i + 1} tone="ghost" onClick={() => test(i)} className={`min-w-[5cqw] ${at === i ? "!border-[var(--marigold)] !bg-[var(--marigold)]/25" : ""}`}>
                 {i + 1}
-                {read.includes(i) && <span className="math ml-[0.5cqw] text-[0.85em] text-[var(--marigold)]">{show(i === beat.dead ? beat.volts : 0).replace(/\.?0+$/, "") || "0"} V</span>}
+                {read.includes(i) && <span className="math ml-[0.5cqw] text-[max(0.85em,10.5px)] text-[var(--marigold)]">{show(i === beat.dead ? beat.volts : 0).replace(/\.?0+$/, "") || "0"} V</span>}
               </Btn>
             ))}
             <Btn primary disabled={at === null} onClick={change} className="ml-[1cqw]">

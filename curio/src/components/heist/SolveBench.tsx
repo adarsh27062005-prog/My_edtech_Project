@@ -452,10 +452,10 @@ export function SolveBench({ beat, onDone }: { beat: SolveBeat; onDone: () => vo
           {eqs.map((e, i) => (
             <p key={i} className="flex items-baseline gap-[0.8cqw]">
               <Eq>{beat.equations[i]}</Eq>
-              <span className="text-[0.8em] text-[var(--chalk-dim)]">({i + 1})</span>
+              <span className="text-[max(0.8em,10.5px)] text-[var(--chalk-dim)]">({i + 1})</span>
             </p>
           ))}
-          <p className="mt-[0.6cqw] text-[0.72em] leading-snug text-[var(--chalk-dim)]">
+          <p className="mt-[0.6cqw] text-[max(0.72em,10.5px)] leading-snug text-[var(--chalk-dim)]">
             {beat.letters.map((l) => `${l}: ${beat.meaning[l]}`).join(". ")}.
           </p>
         </div>

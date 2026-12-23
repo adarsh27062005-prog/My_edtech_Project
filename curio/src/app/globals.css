@@ -1033,7 +1033,7 @@ body {
 .notebook .book-head {
   font-family: var(--font-hind), sans-serif;
   font-style: normal;
-  font-size: 0.8cqw;
+  font-size: max(0.8cqw, 10px);
   letter-spacing: 0.04em;
   color: rgba(58, 100, 160, 0.7);
 }
@@ -1046,7 +1046,7 @@ body {
 .nb-text {
   hyphens: manual;
   font-family: var(--font-kalam), cursive;
-  font-size: 1.3cqw;
+  font-size: max(1.3cqw, 10.5px);
   line-height: var(--lh);
   font-weight: 400;
 }
@@ -1068,7 +1068,7 @@ body {
   text-underline-offset: 0.35cqw;
 }
 .nb-ref {
-  font-size: 0.95cqw;
+  font-size: max(0.95cqw, 10px);
   font-weight: 400;
   color: #6b6860;
   text-decoration: none;

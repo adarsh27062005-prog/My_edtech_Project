@@ -69,7 +69,7 @@ export default function Confrontation() {
           {conf.statements.map((s, i) => (
             <span key={s.id} className={`h-[0.7cqw] w-[2.4cqw] rounded-full ${i < step ? "bg-lamp" : i === step ? "bg-lamp/60" : "bg-white/15"}`} />
           ))}
-          <span className="ml-[0.6cqw] font-fell text-[1.2cqw] italic text-lamp">{conf.title}</span>
+          <span className="ml-[0.6cqw] font-fell text-[max(1.2cqw,10.5px)] italic text-lamp">{conf.title}</span>
         </div>
 
         {!introDone ? (
@@ -103,7 +103,7 @@ export default function Confrontation() {
               <p className="font-fell text-[3cqw] leading-[1.15] text-[#f6eee0]">“{st.says}”</p>
             </blockquote>
             <div>
-              <p className="mb-[0.8cqw] text-[1.1cqw] text-[#cfc6b6]">Which card proves this wrong? You only see the titles, so think about what each one showed.</p>
+              <p className="mb-[0.8cqw] text-[max(1.1cqw,10.5px)] text-[#cfc6b6]">Which card proves this wrong? You only see the titles, so think about what each one showed.</p>
               <div className="grid grid-cols-3 gap-[0.7cqw]">
                 {evidence.map((id) => (
                   <button
@@ -115,7 +115,7 @@ export default function Confrontation() {
                       if (byKey(e)) focusSoon("[data-finish]");
                     }}
                     aria-pressed={picked === id}
-                    className={`lamp-focus rounded-[0.3cqw] px-[1cqw] py-[0.8cqw] text-left font-fell text-[1.25cqw] leading-tight transition-all ${
+                    className={`lamp-focus rounded-[0.3cqw] px-[1cqw] py-[0.8cqw] text-left font-fell text-[max(1.25cqw,10.5px)] leading-tight transition-all ${
                       picked === id ? "paper -translate-y-[0.2cqw] ring-2 ring-lamp" : "bg-white/6 text-[#efe7da] ring-1 ring-white/12 hover:bg-white/12"
                     }`}
                   >
@@ -142,11 +142,11 @@ function Said({ line, big = false }: { line: Line; big?: boolean }) {
   return (
     <div className="rise">
       {name && (
-        <div className="font-fell text-[1.5cqw]" style={{ color: tint }}>
+        <div className="font-fell text-[max(1.5cqw,11px)]" style={{ color: tint }}>
           {name}
         </div>
       )}
-      <p className={`${big ? "text-[1.7cqw]" : "text-[1.45cqw]"} leading-relaxed text-[#f1ebdf]`}>{line.text}</p>
+      <p className={`${big ? "text-[1.7cqw]" : "text-[max(1.45cqw,11px)]"} leading-relaxed text-[#f1ebdf]`}>{line.text}</p>
     </div>
   );
 }

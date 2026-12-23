@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 export function Keycap({ children, wide = false, className = "" }: { children: React.ReactNode; wide?: boolean; className?: string }) {
   return (
     <kbd
-      className={`inline-flex h-[1.9cqw] items-center justify-center rounded-[0.3cqw] border border-[#d8cdb6]/70 bg-[#efe7da] px-[0.45cqw] font-sans text-[0.95cqw] font-semibold leading-none text-[#21170c] shadow-[0_0.18cqw_0_#8a7c63] ${wide ? "min-w-[4.2cqw]" : "min-w-[1.9cqw]"} ${className}`}
+      className={`inline-flex h-[1.9cqw] items-center justify-center rounded-[0.3cqw] border border-[#d8cdb6]/70 bg-[#efe7da] px-[0.45cqw] font-sans text-[max(0.95cqw,10.5px)] font-semibold leading-none text-[#21170c] shadow-[0_0.18cqw_0_#8a7c63] ${wide ? "min-w-[4.2cqw]" : "min-w-[1.9cqw]"} ${className}`}
     >
       {children}
     </kbd>

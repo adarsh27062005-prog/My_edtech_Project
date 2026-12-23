@@ -13,6 +13,7 @@ import { isMusicOn, onMusicChange, setMusicOn } from "@/game/audio/music";
 export function ToolButton({
   onClick,
   label,
+  short,
   sub,
   keyHint,
   disabled = false,
@@ -20,6 +21,8 @@ export function ToolButton({
 }: {
   onClick: () => void;
   label: string;
+  /** A shorter name for the crowded bar on a phone. */
+  short?: string;
   sub?: string;
   keyHint?: string;
   disabled?: boolean;
@@ -31,17 +34,24 @@ export function ToolButton({
       onClick={onClick}
       disabled={disabled}
       title={keyHint ? `${label} (${keyHint})` : label}
-      className={`lamp-focus flex items-center gap-[0.5cqw] rounded-[0.3cqw] bg-[rgba(14,12,18,0.72)] px-[0.9cqw] py-[0.5cqw] text-[1.02cqw] text-[#efe7da] shadow-[0_0.4cqw_1.4cqw_rgba(0,0,0,0.4)] backdrop-blur-[2px] transition-colors hover:bg-[rgba(40,34,44,0.9)] hover:text-lamp-soft ${className}`}
+      className={`lamp-focus flex shrink-0 items-center gap-[0.5cqw] whitespace-nowrap rounded-[0.3cqw] bg-[rgba(14,12,18,0.72)] px-[0.9cqw] py-[0.5cqw] text-[max(1.02cqw,10.5px)] text-[#efe7da] shadow-[0_0.4cqw_1.4cqw_rgba(0,0,0,0.4)] backdrop-blur-[2px] transition-colors hover:bg-[rgba(40,34,44,0.9)] hover:text-lamp-soft ${className}`}
     >
-      {label}
-      {sub !== undefined && <span className="rounded-full bg-lamp px-[0.45cqw] text-[0.85cqw] font-semibold text-[#21170c] tabular-nums">{sub}</span>}
+      {short ? (
+        <>
+          <span className="pointer-coarse:hidden">{label}</span>
+          <span className="hidden pointer-coarse:inline">{short}</span>
+        </>
+      ) : (
+        label
+      )}
+      {sub !== undefined && <span className="rounded-full bg-lamp px-[0.45cqw] text-[max(0.85cqw,10.5px)] font-semibold text-[#21170c] tabular-nums">{sub}</span>}
     </button>
   );
 }
 
 /** Music and sound switches: in a chapter's top bar, and on its opening screen (framed). */
 export function AudioSwitches({ framed = false }: { framed?: boolean }) {
-  const ring = framed ? "ring-1 ring-white/20 pointer-coarse:px-[1.4cqw] pointer-coarse:py-[1cqw] pointer-coarse:text-[1.4cqw]" : "";
+  const ring = framed ? "ring-1 ring-white/20 pointer-coarse:px-[1.4cqw] pointer-coarse:py-[1cqw] pointer-coarse:text-[max(1.4cqw,11px)]" : "";
   const [muted, setM] = useState(isMuted());
   const [music, setMu] = useState(isMusicOn());
   useEffect(() => {
@@ -82,7 +92,7 @@ export function TitleButton({
       onClick={onClick}
       disabled={disabled}
       data-primary={primary || undefined}
-      className={`lamp-focus rounded-[0.35cqw] px-[1.5cqw] py-[0.6cqw] text-[1.15cqw] pointer-coarse:px-[2cqw] pointer-coarse:py-[1.1cqw] pointer-coarse:text-[1.7cqw] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${look}`}
+      className={`lamp-focus rounded-[0.35cqw] px-[1.5cqw] py-[0.6cqw] text-[max(1.15cqw,10.5px)] pointer-coarse:px-[2cqw] pointer-coarse:py-[1.1cqw] pointer-coarse:text-[1.7cqw] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${look}`}
     >
       {children}
     </button>

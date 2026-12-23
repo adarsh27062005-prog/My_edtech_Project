@@ -159,7 +159,7 @@ export function HintBox({ hints, show, bind = {} }: { hints: Hints; show?: ShowM
     if (shown + 1 === 3) setOpen(true);
   };
   const link =
-    "heist-focus text-[0.9em] text-[var(--brass)] underline decoration-dotted underline-offset-4 hover:text-[#f1c76a] pointer-coarse:py-[1.4cqw] pointer-coarse:text-[1.1em]";
+    "heist-focus text-[max(0.9em,10.5px)] text-[var(--brass)] underline decoration-dotted underline-offset-4 hover:text-[#f1c76a] pointer-coarse:py-[1.4cqw] pointer-coarse:text-[1.1em]";
   // Docked at the foot of the screen, below the bench, so it leaves the answer boxes clear.
   const panel = show && (
     <div
@@ -173,14 +173,14 @@ export function HintBox({ hints, show, bind = {} }: { hints: Hints; show?: ShowM
           <Face who="nani" size={2.8} />
           <p className="font-rozha text-[1.1em] text-[var(--brass)]">Show me how</p>
         </div>
-        <button type="button" onClick={() => setOpen(false)} className="heist-focus text-[0.85em] text-[var(--chalk-dim)] underline decoration-dotted underline-offset-4 hover:text-[var(--chalk)]">
+        <button type="button" onClick={() => setOpen(false)} className="heist-focus text-[max(0.85em,10.5px)] text-[var(--chalk-dim)] underline decoration-dotted underline-offset-4 hover:text-[var(--chalk)]">
           Hide
         </button>
       </div>
       <ol className="flex flex-col gap-[0.45cqw]">
         {show.map((line, i) => (
-          <li key={i} className="flex gap-[0.8cqw] text-[0.95em] leading-snug">
-            <span className="mt-[0.05cqw] flex h-[1.6cqw] w-[1.6cqw] shrink-0 items-center justify-center rounded-full bg-[var(--brass)] text-[0.8em] font-semibold text-[var(--bp-deep)]">
+          <li key={i} className="flex gap-[0.8cqw] text-[max(0.95em,10.5px)] leading-snug">
+            <span className="mt-[0.05cqw] flex h-[max(1.6cqw,15px)] w-[max(1.6cqw,15px)] shrink-0 items-center justify-center rounded-full bg-[var(--brass)] text-[max(0.8em,10.5px)] font-semibold text-[var(--bp-deep)]">
               {i + 1}
             </span>
             <span>
@@ -205,7 +205,7 @@ export function HintBox({ hints, show, bind = {} }: { hints: Hints; show?: ShowM
         )
       )}
       {shown > 0 && shown < 3 && (
-        <div className="max-w-[34cqw] rounded-[0.5cqw] border border-[var(--brass)]/40 bg-[var(--bp-deep)]/80 px-[1cqw] py-[0.6cqw] text-[0.92em] leading-snug">
+        <div className="max-w-[34cqw] rounded-[0.5cqw] border border-[var(--brass)]/40 bg-[var(--bp-deep)]/80 px-[1cqw] py-[0.6cqw] text-[max(0.92em,10.5px)] leading-snug">
           {fill(shown === 1 ? hints[0] : hints[1])}
         </div>
       )}

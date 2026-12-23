@@ -3,8 +3,9 @@
 `python cast.py wren mrs-hall landlord` builds those people (about 10 s each), `python cast.py all` builds everyone in `CAST`,
 and `python detective.py` builds the detective. All write `public/game/3d/people/<name>.glb` and `sheets/<name>-atlas.jpg`.
 
-Built: detective, wren, mrs-hall, landlord, clergyman, clergy-wife, jaffers, assistant, reporter, shopkeeper, boy, griffin.
-Looked at in the engine (standing, walking from two sides, talking, side of the face): all twelve.
+English: detective, wren, mrs-hall, landlord, clergyman, clergy-wife, jaffers, assistant, reporter, shopkeeper, boy, griffin.
+Heist: brain, nani, bunty, guard. Mela: apprentice, bua, pinky, chachi, halwai, babu, and villager and villager-f for the crowd.
+Looked at in the engine: all of them.
 
 ## Known blemishes
 - mrs-hall: the shawl gapes when her arms are folded. Don't use the `folded` pose for her.
@@ -21,12 +22,10 @@ Looked at in the engine (standing, walking from two sides, talking, side of the 
 4. Bare ears: pass the `face` half widths by hand, or the skin finder swallows the ears.
 5. Look at them in the engine from all sides, walking and talking, before calling it done.
 
-## Still to paint and build
-The heist and mela casts.
-
 # Places
 
-Built: village, inn-bar (also the bar at dusk), inn-room, study, jaffers, london-street, burnt-house, drury-lane, store (day and night).
+English: village, inn-bar (also the bar at dusk), inn-room, study, jaffers, london-street, burnt-house, drury-lane, store (day and night).
+Heist: rooftop, gate, hall, fuses, den, vault, getaway. Mela: mela, one fairground with eight stalls.
 
 - `kit.py` is the drawing kit, `builds.py` houses and outdoor things, `rooms.py` interiors, `city.py` London terraces, shopfronts and kerbs.
 - `python data.py <place>` changes spots, starts, people and effects without baking again.

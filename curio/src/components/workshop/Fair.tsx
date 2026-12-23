@@ -146,13 +146,13 @@ export default function Fair({
                 className="absolute flex w-[13cqw] -translate-x-1/2 flex-col items-center text-center"
                 style={{ left: pc(s.x, W), top: wheel ? "10.5%" : "75.5%" }}
               >
-                {i === lit && !wheel && <span className="ring-post absolute -top-[3.4cqh] text-[1.5cqw] leading-none text-[var(--marigold)]">▲</span>}
+                {i === lit && !wheel && <span className="ring-post absolute -top-[3.4cqh] text-[max(1.5cqw,11px)] leading-none text-[var(--marigold)]">▲</span>}
                 <span
-                  className={`rounded-[0.35cqw] px-[0.6cqw] py-[0.15cqw] text-[1.02cqw] font-semibold leading-tight [text-shadow:0_0.1cqw_0.4cqw_#000] ${i < lit && !out ? "text-[#ffd98a]" : i === lit ? "bg-[var(--night)]/80 text-[var(--cream)]" : "text-[#b7a8c6]"}`}
+                  className={`rounded-[0.35cqw] px-[0.6cqw] py-[0.15cqw] text-[max(1.02cqw,10.5px)] font-semibold leading-tight [text-shadow:0_0.1cqw_0.4cqw_#000] ${i < lit && !out ? "text-[#ffd98a]" : i === lit ? "bg-[var(--night)]/80 text-[var(--cream)]" : "text-[#b7a8c6]"}`}
                 >
                   {JOB.stalls[i].name.replace(/^The /, "").replace(/^./, (c) => c.toUpperCase())}
                 </span>
-                {i === lit && wheel && <span className="ring-post text-[1.5cqw] leading-none text-[var(--marigold)]">▼</span>}
+                {i === lit && wheel && <span className="ring-post text-[max(1.5cqw,11px)] leading-none text-[var(--marigold)]">▼</span>}
               </div>
             );
           })}

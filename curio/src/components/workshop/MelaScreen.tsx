@@ -52,7 +52,7 @@ function Signs() {
             {screen === "map" && <p className="font-rozha text-[1.15em] leading-tight text-[var(--marigold)]">Next: {s.name}</p>}
             <p className="text-[1.05em] leading-snug">{task}</p>
           </div>
-          <p className="mt-[0.5cqw] flex items-center gap-[1.2cqw] pl-[0.2cqw] text-[0.82em] text-[var(--cream-dim)] [text-shadow:0_0.1cqw_0.5cqw_#000]">
+          <p className="mt-[0.5cqw] flex items-center gap-[1.2cqw] pl-[0.2cqw] text-[max(0.82em,10.5px)] text-[var(--cream-dim)] [text-shadow:0_0.1cqw_0.5cqw_#000]">
             <span>
               Stalls lit: {lit} of {JOB.stalls.length}
             </span>
@@ -73,14 +73,14 @@ function Signs() {
             onClick={() => near.use()}
             className="rise pointer-events-auto mb-[0.6cqw] flex items-center gap-[0.6cqw] whitespace-nowrap rounded-[0.35cqw] bg-[rgba(20,13,32,0.9)] py-[0.4cqw] pl-[0.45cqw] pr-[0.9cqw] text-[1em] text-[var(--cream)] shadow-[0_0.3cqw_1.2cqw_rgba(0,0,0,0.55)] ring-1 ring-[var(--marigold)]/60 hover:ring-[var(--marigold)]"
           >
-            {keyboard ? <Keycap>E</Keycap> : <span className="rounded-[0.25cqw] bg-[var(--marigold)] px-[0.45cqw] py-[0.1cqw] text-[0.82em] font-semibold text-[#2b1605]">Tap</span>}
+            {keyboard ? <Keycap>E</Keycap> : <span className="rounded-[0.25cqw] bg-[var(--marigold)] px-[0.45cqw] py-[0.1cqw] text-[max(0.82em,10.5px)] font-semibold text-[#2b1605]">Tap</span>}
             <span>{near.label}</span>
-            {near.done && <span className="text-[0.85em] text-[var(--leaf)]">✓ read</span>}
+            {near.done && <span className="text-[max(0.85em,10.5px)] text-[var(--leaf)]">✓ read</span>}
           </button>
         </div>
       )}
       {hover && hover.label !== near?.label && (
-        <div className="pointer-events-none absolute z-20 whitespace-nowrap rounded-[0.25cqw] bg-[rgba(20,13,32,0.88)] px-[0.7cqw] py-[0.3cqw] text-[0.95em]" style={{ left: `${hover.x}%`, top: `${hover.y}%`, transform: `translate(${hover.x > 72 ? "calc(-100% - 1.2cqw)" : "1.4cqw"}, -130%)` }}>
+        <div className="pointer-events-none absolute z-20 whitespace-nowrap rounded-[0.25cqw] bg-[rgba(20,13,32,0.88)] px-[0.7cqw] py-[0.3cqw] text-[max(0.95em,10.5px)]" style={{ left: `${hover.x}%`, top: `${hover.y}%`, transform: `translate(${hover.x > 72 ? "calc(-100% - 1.2cqw)" : "1.4cqw"}, -130%)` }}>
           {hover.label}
         </div>
       )}
@@ -116,7 +116,7 @@ function Tip() {
         <div className="flex-1">
           <p className="font-rozha text-[1.15em]" style={{ color: c.color }}>
             {c.name}
-            <span className="ml-[1cqw] font-sans text-[0.72em] text-[var(--marigold)]">Exam tip, kept in your notebook</span>
+            <span className="ml-[1cqw] font-sans text-[max(0.72em,10.5px)] text-[var(--marigold)]">Exam tip, kept in your notebook</span>
           </p>
           <p className="mt-[0.3cqw] text-[1.18em] leading-relaxed">{tip.text}</p>
         </div>

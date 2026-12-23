@@ -38,7 +38,7 @@ export default function StoryBook() {
       openAt={target === undefined ? null : `p${target}`}
       next={next}
       heads={["Footprints without Feet", "H.G. Wells"]}
-      textClass="text-[1.2cqw] leading-[1.62]"
+      textClass="text-[max(1.2cqw,10.5px)] leading-[1.62]"
       onClose={close}
     />
   );
@@ -51,10 +51,10 @@ function Cover({ title }: { title: string }) {
       <div className="absolute inset-[1.6cqw] rounded-[0.3cqw] border border-[#d8a95a]/70" />
       <div className="absolute inset-[2.1cqw] rounded-[0.2cqw] border border-[#d8a95a]/35" />
       <div className="absolute inset-0 flex flex-col items-center justify-center px-[4cqw] text-center">
-        <div className="font-fell text-[1.1cqw] italic text-[#e7bf73]/80">Chapter 5</div>
+        <div className="font-fell text-[max(1.1cqw,10.5px)] italic text-[#e7bf73]/80">Chapter 5</div>
         <div className="mt-[1.6cqh] font-fell text-[2.8cqw] leading-[1.08] text-[#ecc77f] [text-shadow:0_0.1cqw_0_rgba(0,0,0,0.6),0_0_1cqw_rgba(231,191,115,0.25)]">{title}</div>
-        <div className="my-[2.4cqh] text-[1cqw] text-[#d8a95a]">❦</div>
-        <div className="font-fell text-[1.25cqw] italic text-[#e7bf73]/85">H.G. Wells</div>
+        <div className="my-[2.4cqh] text-[max(1cqw,10.5px)] text-[#d8a95a]">❦</div>
+        <div className="font-fell text-[max(1.25cqw,10.5px)] italic text-[#e7bf73]/85">H.G. Wells</div>
       </div>
     </div>
   );
@@ -65,7 +65,7 @@ function Flow({ book, act, fresh }: { book: Book; act: number; fresh: number[] }
   const { chapter, text, state } = book;
   if (text === "missing")
     return (
-      <p className="pt-[10cqh] text-center font-fell text-[1.3cqw] italic text-[#2b2420]/70">
+      <p className="pt-[10cqh] text-center font-fell text-[max(1.3cqw,10.5px)] italic text-[#2b2420]/70">
         The chapter text hasn&apos;t been added yet. Paste it into curio/private/footprints-ncert.txt and tell Claude.
       </p>
     );
@@ -89,23 +89,23 @@ function Flow({ book, act, fresh }: { book: Book; act: number; fresh: number[] }
     <>
       {/* The opening page. */}
       <section className="flex h-[var(--th)] flex-col items-center text-center [break-after:column]">
-        <div className="mt-[4cqh] font-fell text-[1.15cqw] italic text-[#2b2420]/60">Chapter 5</div>
-        <h2 className="mt-[1.4cqh] font-fell text-[3cqw] leading-[1.05]">{text.title}</h2>
-        <div className="mt-[1.2cqh] font-fell text-[1.25cqw] italic text-[#2b2420]/75">H.G. Wells</div>
-        <div className="my-[3cqh] flex w-[60%] items-center gap-[0.8cqw] text-[#8a6a3c]">
+        <div className="mt-[4cqh] pointer-coarse:mt-0 font-fell text-[max(1.15cqw,10.5px)] italic text-[#2b2420]/60">Chapter 5</div>
+        <h2 className="mt-[1.4cqh] font-fell text-[3cqw] pointer-coarse:text-[2.6cqw] leading-[1.05]">{text.title}</h2>
+        <div className="mt-[1.2cqh] font-fell text-[max(1.25cqw,10.5px)] italic text-[#2b2420]/75">H.G. Wells</div>
+        <div className="my-[3cqh] pointer-coarse:my-[1.2cqh] flex w-[60%] items-center gap-[0.8cqw] text-[#8a6a3c]">
           <span className="h-px flex-1 bg-current opacity-50" />
-          <span className="text-[0.9cqw]">❦</span>
+          <span className="text-[max(0.9cqw,10.5px)]">❦</span>
           <span className="h-px flex-1 bg-current opacity-50" />
         </div>
-        {text.blurb && <p className="px-[1cqw] font-fell text-[1.3cqw] italic leading-[1.55] text-[#2b2420]/80">{text.blurb}</p>}
-        <div className="mt-auto w-full pb-[1cqh]">
+        {text.blurb && <p className="px-[1cqw] font-fell text-[max(1.3cqw,10.5px)] italic leading-[1.55] pointer-coarse:leading-[1.35] text-[#2b2420]/80">{text.blurb}</p>}
+        <div className="mt-auto w-full pb-[1cqh] pointer-coarse:leading-[1.3]">
           <div className="h-[0.4cqw] overflow-hidden rounded-full bg-[#2b2420]/12">
             <div className="h-full rounded-full bg-[#a8752c]" style={{ width: `${(reached / total) * 100}%` }} />
           </div>
-          <div className="mt-[1cqh] text-[0.98cqw] text-[#2b2420]/65">
+          <div className="mt-[1cqh] text-[max(0.98cqw,10.5px)] text-[#2b2420]/65">
             {reached === total ? "You have reached the whole chapter." : `You have reached ${reached} of ${total} paragraphs.`}
           </div>
-          <div className="mt-[0.4cqh] text-[0.9cqw] text-[#2b2420]/50">{text.source}</div>
+          <div className="mt-[0.4cqh] text-[max(0.9cqw,10.5px)] text-[#2b2420]/50">{text.source}</div>
         </div>
       </section>
 
@@ -113,7 +113,7 @@ function Flow({ book, act, fresh }: { book: Book; act: number; fresh: number[] }
         const page = pageOf(b);
         const mark =
           n === 0 || page !== pageOf(blocks[n - 1]) ? (
-            <div className="keep mb-[1.2cqh] mt-[0.4cqh] flex items-center gap-[0.7cqw] font-fell text-[0.92cqw] italic text-[#2b2420]/45 [break-after:avoid]">
+            <div className="keep mb-[1.2cqh] mt-[0.4cqh] flex items-center gap-[0.7cqw] font-fell text-[max(0.92cqw,10.5px)] italic text-[#2b2420]/45 [break-after:avoid]">
               <span className="h-px flex-1 bg-[#2b2420]/15" />
               NCERT page {page}
               <span className="h-px flex-1 bg-[#2b2420]/15" />
@@ -145,7 +145,7 @@ function Flow({ book, act, fresh }: { book: Book; act: number; fresh: number[] }
                   <div key={j} className="h-[0.5cqw] rounded-full bg-[#2b2420]/9" style={{ width: `${w}%` }} />
                 ))}
               </div>
-              <div className="mt-[1.2cqh] text-[0.98cqw] leading-snug text-[#2b2420]/70">
+              <div className="mt-[1.2cqh] text-[max(0.98cqw,10.5px)] leading-snug text-[#2b2420]/70">
                 <span className="font-semibold">Not reached yet</span> ({b.count} {b.count === 1 ? "paragraph" : "paragraphs"})
                 {hints.map((line) => (
                   <span key={line} className="block italic">

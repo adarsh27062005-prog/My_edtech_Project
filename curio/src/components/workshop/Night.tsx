@@ -35,9 +35,9 @@ export function Clock({ framed = false }: { framed?: boolean }) {
         {hand(((m / 60 + 7) % 12) * 30, 22, 9)}
       </svg>
       <span className="math text-[1.1em]">{clockText(m)}</span>
-      {stall > 0 && m < MIDNIGHT && <span className="text-[0.85em] text-[var(--cream-dim)]">wheel by 12:00</span>}
+      {stall > 0 && m < MIDNIGHT && <span className="text-[max(0.85em,10.5px)] text-[var(--cream-dim)]">wheel by 12:00</span>}
       {cost && (
-        <span key={slips} className="late absolute left-[2.6cqw] top-full mt-[0.3cqw] rounded-[0.3cqw] bg-[var(--night)] px-[0.6cqw] py-[0.1cqw] text-[0.9em] font-semibold text-[#ffb3a6]">
+        <span key={slips} className="late absolute left-[2.6cqw] top-full mt-[0.3cqw] rounded-[0.3cqw] bg-[var(--night)] px-[0.6cqw] py-[0.1cqw] text-[max(0.9em,10.5px)] font-semibold text-[#ffb3a6]">
           +1 minute
         </span>
       )}
@@ -51,7 +51,7 @@ function Tag({ p, big = false }: { p: Proof; big?: boolean }) {
     <>
       <span className={`font-rozha block leading-tight text-[#8a2450] ${big ? "text-[1.7em]" : "text-[1.02em]"}`}>{p.title}</span>
       {p.reading.map((r) => (
-        <span key={r} className={`math block leading-snug ${big ? "mt-[0.4cqw] text-[1.6em]" : "text-[0.92em]"}`}>
+        <span key={r} className={`math block leading-snug ${big ? "mt-[0.4cqw] text-[1.6em]" : "text-[max(0.92em,10.5px)]"}`}>
           {r}
         </span>
       ))}
@@ -72,7 +72,7 @@ export function ProofCard({ beat, onDone }: { beat: ProofBeat; onDone: () => voi
     <div data-menu className="absolute inset-0 z-[5] flex items-center justify-center pt-[6cqh]">
       <div className="flex w-[58cqw] flex-col items-center gap-[2cqw]">
         <div className="mela-tag rise w-[36cqw] rotate-[-1.5deg] px-[3cqw] pb-[2cqw] pt-[1.8cqw] text-[#2b2236]">
-          <p className="mb-[0.6cqw] text-[0.9em] text-[#6b5a45]">
+          <p className="mb-[0.6cqw] text-[max(0.9em,10.5px)] text-[#6b5a45]">
             Reading {at + 1} of {JOB.proofs.length}
           </p>
           <Tag p={p} big />
@@ -280,7 +280,7 @@ export function Showdown({ beat, onDone }: { beat: ShowdownBeat; onDone: () => v
                     setHint(true);
                     speak("bua", r.hint);
                   }}
-                  className="mela-focus text-[0.95em] text-[var(--marigold)] underline decoration-dotted underline-offset-4 hover:text-[#ffd18a] pointer-coarse:py-[1cqw]"
+                  className="mela-focus text-[max(0.95em,10.5px)] text-[var(--marigold)] underline decoration-dotted underline-offset-4 hover:text-[#ffd18a] pointer-coarse:py-[1cqw]"
                 >
                   Ask Bua for a hint
                 </button>

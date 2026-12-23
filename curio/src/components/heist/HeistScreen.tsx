@@ -52,7 +52,7 @@ function Signs() {
           <p className="rise rounded-[0.4cqw] border-l-[0.3cqw] border-[var(--brass)] bg-[rgba(6,14,24,0.82)] px-[1.1cqw] py-[0.6cqw] text-[1.05em] leading-snug" role="status">
             {task}
           </p>
-          <p className="mt-[0.5cqw] flex items-center gap-[1cqw] pl-[0.2cqw] text-[0.82em] text-[var(--chalk-dim)]">
+          <p className="mt-[0.5cqw] flex items-center gap-[1cqw] pl-[0.2cqw] text-[max(0.82em,10.5px)] text-[var(--chalk-dim)]">
             {here.length > 0 && (
               <span>
                 Exam tips here: {here.filter((t) => found.includes(t.id)).length} of {here.length}
@@ -66,7 +66,7 @@ function Signs() {
       )}
       {seen !== null && (
         <div className="pointer-events-none absolute left-1/2 top-[13cqh] z-10 w-[20cqw] -translate-x-1/2 text-center" role="meter" aria-label="How much the guard has seen" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(seen * 100)}>
-          <span className="text-[0.85em] text-[var(--chalk)]">{seen > 0.05 ? "He's seen something" : "Out of sight"}</span>
+          <span className="text-[max(0.85em,10.5px)] text-[var(--chalk)]">{seen > 0.05 ? "He's seen something" : "Out of sight"}</span>
           <span className="mt-[0.3cqw] block h-[0.55cqw] overflow-hidden rounded-full bg-black/55 ring-1 ring-white/20">
             <span className="block h-full rounded-full transition-[width] duration-150" style={{ width: `${seen * 100}%`, background: seen > 0.6 ? "var(--siren)" : "var(--brass)" }} />
           </span>
@@ -80,14 +80,14 @@ function Signs() {
             onClick={() => near.use()}
             className="rise pointer-events-auto mb-[0.6cqw] flex items-center gap-[0.6cqw] whitespace-nowrap rounded-[0.35cqw] bg-[rgba(6,14,24,0.9)] py-[0.4cqw] pl-[0.45cqw] pr-[0.9cqw] text-[1em] text-[var(--chalk)] shadow-[0_0.3cqw_1.2cqw_rgba(0,0,0,0.55)] ring-1 ring-[var(--brass)]/60 hover:ring-[var(--brass)]"
           >
-            {keyboard ? <Keycap>E</Keycap> : <span className="rounded-[0.25cqw] bg-[var(--brass)] px-[0.45cqw] py-[0.1cqw] text-[0.82em] font-semibold text-[#21170c]">Tap</span>}
+            {keyboard ? <Keycap>E</Keycap> : <span className="rounded-[0.25cqw] bg-[var(--brass)] px-[0.45cqw] py-[0.1cqw] text-[max(0.82em,10.5px)] font-semibold text-[#21170c]">Tap</span>}
             <span>{near.label}</span>
-            {near.done && <span className="text-[0.85em] text-[var(--go)]">✓ read</span>}
+            {near.done && <span className="text-[max(0.85em,10.5px)] text-[var(--go)]">✓ read</span>}
           </button>
         </div>
       )}
       {hover && hover.label !== near?.label && (
-        <div className="pointer-events-none absolute z-20 whitespace-nowrap rounded-[0.25cqw] bg-[rgba(6,14,24,0.88)] px-[0.7cqw] py-[0.3cqw] text-[0.95em]" style={{ left: `${hover.x}%`, top: `${hover.y}%`, transform: `translate(${hover.x > 72 ? "calc(-100% - 1.2cqw)" : "1.4cqw"}, -130%)` }}>
+        <div className="pointer-events-none absolute z-20 whitespace-nowrap rounded-[0.25cqw] bg-[rgba(6,14,24,0.88)] px-[0.7cqw] py-[0.3cqw] text-[max(0.95em,10.5px)]" style={{ left: `${hover.x}%`, top: `${hover.y}%`, transform: `translate(${hover.x > 72 ? "calc(-100% - 1.2cqw)" : "1.4cqw"}, -130%)` }}>
           {hover.label}
         </div>
       )}
@@ -128,7 +128,7 @@ function Tip() {
         <div className="flex-1">
           <p className="font-rozha text-[1.15em]" style={{ color: c.color }}>
             {c.name}
-            <span className="ml-[1cqw] font-sans text-[0.72em] text-[var(--brass)]">Exam tip, kept in your notebook</span>
+            <span className="ml-[1cqw] font-sans text-[max(0.72em,10.5px)] text-[var(--brass)]">Exam tip, kept in your notebook</span>
           </p>
           <p className="mt-[0.3cqw] text-[1.18em] leading-relaxed">{tip.text}</p>
         </div>

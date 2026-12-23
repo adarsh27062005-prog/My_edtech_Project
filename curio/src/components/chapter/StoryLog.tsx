@@ -48,18 +48,18 @@ export default function StoryLog({ chapter, onClose }: { chapter: string; onClos
         <div className="flex items-baseline justify-between border-b border-white/10 px-[2.2cqw] pb-[1.1cqw] pt-[1.6cqw]">
           <div>
             <h2 className="text-[1.9cqw] leading-tight">Story so far</h2>
-            <p className="mt-[0.2cqw] text-[0.95cqw] text-[#ece6db]/55">Everything said so far. The newest is at the bottom.</p>
+            <p className="mt-[0.2cqw] text-[max(0.95cqw,10.5px)] text-[#ece6db]/55">Everything said so far. The newest is at the bottom.</p>
           </div>
           <button
             onClick={onClose}
-            className="rounded-[0.4cqw] bg-white/8 px-[1.1cqw] py-[0.45cqw] text-[1cqw] ring-1 ring-white/15 transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-[#e3a048]"
+            className="rounded-[0.4cqw] bg-white/8 px-[1.1cqw] py-[0.45cqw] text-[max(1cqw,10.5px)] ring-1 ring-white/15 transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-[#e3a048]"
           >
-            Close <span className="ml-[0.3cqw] text-[#ece6db]/50">Esc</span>
+            Close <span className="ml-[0.3cqw] text-[#ece6db]/50 pointer-coarse:hidden">Esc</span>
           </button>
         </div>
         <div ref={list} tabIndex={0} className="log-scroll min-h-0 flex-1 overflow-y-auto px-[2.2cqw] py-[1.4cqw] outline-none">
           {entries.length === 0 ? (
-            <p className="mt-[4cqh] text-center text-[1.15cqw] text-[#ece6db]/50">Nothing has been said yet.</p>
+            <p className="mt-[4cqh] text-center text-[max(1.15cqw,10.5px)] text-[#ece6db]/50">Nothing has been said yet.</p>
           ) : (
             <ol className="flex flex-col gap-[1cqw]">
               {entries.map((e, i) => (
@@ -78,7 +78,7 @@ export default function StoryLog({ chapter, onClose }: { chapter: string; onClos
 function Entry({ e }: { e: LogEntry }) {
   if (e.kind === "place")
     return (
-      <div className="mt-[0.8cqw] flex items-center gap-[1cqw] text-[0.95cqw] italic text-[#ece6db]/50">
+      <div className="mt-[0.8cqw] flex items-center gap-[1cqw] text-[max(0.95cqw,10.5px)] italic text-[#ece6db]/50">
         <span className="h-px flex-1 bg-white/12" />
         {e.text}
         <span className="h-px flex-1 bg-white/12" />
@@ -87,18 +87,18 @@ function Entry({ e }: { e: LogEntry }) {
   if (e.kind === "note")
     return (
       <div className="rounded-[0.4cqw] bg-white/5 px-[1.2cqw] py-[0.8cqw] ring-1 ring-white/10">
-        <p className="text-[0.95cqw] font-semibold text-[#e3a048]">{e.title}</p>
-        <p className="whitespace-pre-line text-[1.15cqw] leading-snug">{e.text}</p>
+        <p className="text-[max(0.95cqw,10.5px)] font-semibold text-[#e3a048]">{e.title}</p>
+        <p className="whitespace-pre-line text-[max(1.15cqw,10.5px)] leading-snug">{e.text}</p>
       </div>
     );
   return (
     <div>
       {e.who && (
-        <p className="text-[0.95cqw] font-semibold" style={{ color: e.color ?? "#e3a048" }}>
+        <p className="text-[max(0.95cqw,10.5px)] font-semibold" style={{ color: e.color ?? "#e3a048" }}>
           {e.who}
         </p>
       )}
-      <p className={`text-[1.2cqw] leading-snug ${e.who ? "" : "italic text-[#ece6db]/70"}`}>{e.text}</p>
+      <p className={`text-[max(1.2cqw,10.5px)] leading-snug ${e.who ? "" : "italic text-[#ece6db]/70"}`}>{e.text}</p>
     </div>
   );
 }
@@ -124,7 +124,7 @@ export function LogButton({ onOpen, disabled = false }: { onOpen: () => void; di
       aria-label="Story so far (L)"
       className="lamp-focus group relative flex items-center rounded-[0.4cqw] bg-[rgba(14,12,18,0.72)] p-[0.55cqw] shadow-[0_0.4cqw_1.4cqw_rgba(0,0,0,0.4)] backdrop-blur-[2px] transition-colors hover:bg-[rgba(40,34,44,0.9)]"
     >
-      <span className="pointer-events-none absolute right-full top-1/2 mr-[0.6cqw] -translate-y-1/2 whitespace-nowrap rounded-[0.3cqw] bg-[rgba(14,12,18,0.85)] px-[0.7cqw] py-[0.35cqw] text-[0.95cqw] text-[#efe7da] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+      <span className="pointer-events-none absolute right-full top-1/2 mr-[0.6cqw] -translate-y-1/2 whitespace-nowrap rounded-[0.3cqw] bg-[rgba(14,12,18,0.85)] px-[0.7cqw] py-[0.35cqw] text-[max(0.95cqw,10.5px)] text-[#efe7da] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
         Story so far <span className="ml-[0.3cqw] text-[#efe7da]/55">L</span>
       </span>
       <LogGlyph className="h-[3.3cqw] w-[3.3cqw] drop-shadow-[0_0.2cqw_0.3cqw_rgba(0,0,0,0.5)] transition-transform duration-200 group-hover:-translate-y-[0.15cqw]" />
@@ -141,9 +141,9 @@ export function EarlierLines({ onOpen }: { onOpen: () => void }) {
         e.stopPropagation();
         onOpen();
       }}
-      className="rounded-[0.3cqw] px-[0.5cqw] py-[0.2cqw] text-[0.85cqw] text-current opacity-55 underline decoration-dotted underline-offset-4 transition-opacity hover:opacity-100 focus-visible:opacity-100"
+      className="rounded-[0.3cqw] px-[0.5cqw] py-[0.2cqw] text-[max(0.85cqw,10.5px)] text-current opacity-55 underline decoration-dotted underline-offset-4 transition-opacity hover:opacity-100 focus-visible:opacity-100"
     >
-      Earlier lines (L)
+      Earlier lines<span className="pointer-coarse:hidden"> (L)</span>
     </button>
   );
 }

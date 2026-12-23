@@ -27,7 +27,7 @@ export default function Casebook() {
         <section className="flex w-1/2 flex-col p-[2.2cqw] pr-[2.6cqw]">
           <div className="flex items-baseline justify-between">
             <h2 className="font-fell text-[2.4cqw] leading-none">Casebook</h2>
-            <div className="flex gap-[0.4cqw] text-[1.05cqw]" role="tablist">
+            <div className="flex gap-[0.4cqw] text-[max(1.05cqw,10.5px)]" role="tablist">
               {(["evidence", "people"] as const).map((t) => (
                 <button
                   key={t}
@@ -62,7 +62,7 @@ export default function Casebook() {
                 ))}
               </div>
             ) : (
-              <p className="mt-[2cqw] text-[1.2cqw] italic text-paper-ink/70">No evidence yet. Talk to people and look around; what you find is kept here.</p>
+              <p className="mt-[2cqw] text-[max(1.2cqw,10.5px)] italic text-paper-ink/70">No evidence yet. Talk to people and look around; what you find is kept here.</p>
             )
           ) : (
             <ul className="mt-[1.4cqw] flex flex-col gap-[0.8cqw] overflow-y-auto">
@@ -72,8 +72,8 @@ export default function Casebook() {
                   <li key={c.id} className="flex items-center gap-[1cqw]">
                     <Portrait who={c.id} toward="right" className="h-[6cqw] w-[5cqw] rounded-[0.3cqw] bg-paper-ink/15" />
                     <div>
-                      <div className="font-fell text-[1.45cqw] leading-tight">{c.name}</div>
-                      <div className="text-[1cqw] text-paper-ink/75">{c.role}</div>
+                      <div className="font-fell text-[max(1.45cqw,11px)] leading-tight">{c.name}</div>
+                      <div className="text-[max(1cqw,10.5px)] text-paper-ink/75">{c.role}</div>
                     </div>
                   </li>
                 ))}
@@ -87,7 +87,7 @@ export default function Casebook() {
           ) : (
             <div className="flex h-full flex-col justify-center">
               <p className="font-fell text-[1.8cqw] italic text-paper-ink/70">“{CASE.act}”</p>
-              <p className="mt-[0.8cqw] text-[1.1cqw] text-paper-ink/70">{CASE.source}.</p>
+              <p className="mt-[0.8cqw] text-[max(1.1cqw,10.5px)] text-paper-ink/70">{CASE.source}.</p>
             </div>
           )}
           <div className="mt-auto flex justify-end pt-[1cqw]">

@@ -61,9 +61,9 @@ function NotebookButton({ tip = true }: { tip?: boolean }) {
       <BookButton glyph="notebook" name="Notebook" unit={["note", "notes"]} fresh={fresh.length} onOpen={() => setNotebook(true)} />
       {tipUp && (
         <span
-          className="rise pointer-events-none absolute right-0 top-full z-20 mt-[0.9cqw] w-[19cqw] rounded-[0.5cqw] bg-[var(--marigold)] px-[1cqw] py-[0.6cqw] text-left text-[0.95cqw] leading-snug text-[#2b1605] shadow-[0_0.6cqw_1.6cqw_rgba(0,0,0,0.45)]"
+          className="rise pointer-events-none absolute right-0 top-full z-20 mt-[0.9cqw] w-[19cqw] rounded-[0.5cqw] bg-[var(--marigold)] px-[1cqw] py-[0.6cqw] text-left text-[max(0.95cqw,10.5px)] leading-snug text-[#2b1605] shadow-[0_0.6cqw_1.6cqw_rgba(0,0,0,0.45)]"
         >
-          Your notebook. What Bua teaches gets written in here, sums and all. Open it any time: <b>J</b>
+          Your notebook. What Bua teaches gets written in here, sums and all. Open it any time<span className="pointer-coarse:hidden">: <b>J</b></span>.
         </span>
       )}
     </span>
@@ -145,7 +145,7 @@ function Dialogue({ beat, onDone }: { beat: SayBeat; onDone: () => void }) {
           )}
           <p className={`text-[1.22em] leading-relaxed ${c ? "" : "italic text-[#dccdbb]"}`}>{line.text}</p>
         </div>
-        <span className="flex flex-col items-end justify-between self-stretch text-[0.8em] text-[var(--cream-dim)]">
+        <span className="flex flex-col items-end justify-between self-stretch text-[max(0.8em,10.5px)] text-[var(--cream-dim)]">
           <EarlierLines onOpen={openLog} />
           <span>
             {i + 1}/{beat.lines.length}
@@ -235,7 +235,7 @@ function StallScreen() {
       <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between bg-gradient-to-b from-[rgba(20,13,32,0.85)] to-transparent px-[2.4cqw] pb-[3cqh] pt-[1.4cqh]">
         <div className="flex items-baseline gap-[1.2cqw]">
           <h1 className="font-rozha text-[1.9em] leading-none">{s.name}</h1>
-          <span className="text-[0.85em] text-[var(--cream-dim)]">NCERT {s.teaches}</span>
+          <span className="text-[max(0.85em,10.5px)] text-[var(--cream-dim)]">NCERT {s.teaches}</span>
         </div>
         <div className="flex items-center gap-[1.6cqw]">
           <Clock />
@@ -391,10 +391,10 @@ function End() {
             </Link>{" "}
             for the night before.
           </p>
-          <ul className="mt-[0.7cqw] flex flex-col gap-[0.4cqw] text-[0.9em]">
+          <ul className="mt-[0.7cqw] flex flex-col gap-[0.4cqw] text-[max(0.9em,10.5px)]">
             {JOB.learned.map((l) => (
               <li key={l.text} className="leading-snug">
-                {l.text} <span className="whitespace-nowrap text-[0.85em] text-[var(--cream-dim)]">NCERT {l.ref}</span>
+                {l.text} <span className="whitespace-nowrap text-[max(0.85em,10.5px)] text-[var(--cream-dim)]">NCERT {l.ref}</span>
               </li>
             ))}
           </ul>

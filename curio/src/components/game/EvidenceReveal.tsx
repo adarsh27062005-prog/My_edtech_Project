@@ -38,7 +38,7 @@ export default function EvidenceReveal({ id }: { id: string }) {
           >
             Add to casebook
           </Button>
-          <span className="text-[1cqw] text-frost">
+          <span className="text-[max(1cqw,10.5px)] text-frost">
             {count} {count === 1 ? "card" : "cards"} collected
           </span>
         </div>

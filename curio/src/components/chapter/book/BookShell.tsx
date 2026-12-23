@@ -270,14 +270,14 @@ export default function BookShell({ flow, cover, openAt, next, heads, look = "",
           className={`mt-[3.4cqh] flex w-[70cqw] items-center gap-[2cqw] text-[#ece4d6] transition-opacity duration-300 ${phase === "ready" ? "opacity-100" : "opacity-0"}`}
           onClick={(e) => e.stopPropagation()}
         >
-          <p aria-live="polite" className="min-w-0 flex-1 font-fell text-[1.3cqw] italic leading-snug text-lamp-soft">
+          <p aria-live="polite" className="min-w-0 flex-1 font-fell text-[max(1.3cqw,10.5px)] italic leading-snug text-lamp-soft">
             {next}
           </p>
           <div className="flex items-center gap-[0.8cqw]">
             <NavButton label="Previous pages" onClick={() => go(-1)} disabled={s === 0 || !!turn}>
               ‹
             </NavButton>
-            <span className="min-w-[9cqw] text-center text-[1.02cqw] tabular-nums text-[#ece4d6]/75">
+            <span className="min-w-[9cqw] text-center text-[max(1.02cqw,10.5px)] tabular-nums text-[#ece4d6]/75">
               {!layout ? "" : shown.length === 0 ? "Opening page" : `Page ${shown.join("–")} of ${lastNumbered}`}
             </span>
             <NavButton label="Next pages" onClick={() => go(1)} disabled={s >= spreads - 1 || !!turn}>
@@ -287,9 +287,9 @@ export default function BookShell({ flow, cover, openAt, next, heads, look = "",
           <div className="flex flex-1 justify-end">
             <button
               onClick={shut}
-              className="rounded-[0.4cqw] bg-white/8 px-[1.2cqw] py-[0.5cqw] text-[1.05cqw] text-[#ece4d6] ring-1 ring-white/15 transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-lamp"
+              className="rounded-[0.4cqw] bg-white/8 px-[1.2cqw] py-[0.5cqw] text-[max(1.05cqw,10.5px)] text-[#ece4d6] ring-1 ring-white/15 transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-lamp"
             >
-              Close <span className="ml-[0.4cqw] text-[#ece4d6]/50">Esc</span>
+              Close <span className="ml-[0.4cqw] text-[#ece4d6]/50 pointer-coarse:hidden">Esc</span>
             </button>
           </div>
         </div>
@@ -329,7 +329,7 @@ function Page({ k, side, pages, flow, heads, textClass }: { k: number; side: "le
   return (
     <div data-page={has ? k : undefined} className={`book-paper ${side === "left" ? "book-left" : "book-right"} relative h-[var(--ph)] w-[var(--pw)] overflow-hidden`}>
       {has && k > 0 && (
-        <div className={`book-head book-head-top absolute top-[3.2cqh] font-fell text-[0.95cqw] italic ${side === "left" ? "left-[3.3cqw]" : "right-[3.3cqw]"}`}>
+        <div className={`book-head book-head-top absolute top-[3.2cqh] font-fell text-[max(0.95cqw,10.5px)] italic ${side === "left" ? "left-[3.3cqw]" : "right-[3.3cqw]"}`}>
           {side === "left" ? heads[0] : heads[1]}
         </div>
       )}
@@ -341,7 +341,7 @@ function Page({ k, side, pages, flow, heads, textClass }: { k: number; side: "le
         </div>
       )}
       {has && k > 0 && (
-        <div className={`book-head book-folio absolute bottom-[3.2cqh] font-fell text-[1.05cqw] ${side === "left" ? "left-[3.3cqw]" : "right-[3.3cqw]"}`}>{k}</div>
+        <div className={`book-head book-folio absolute bottom-[3.2cqh] font-fell text-[max(1.05cqw,10.5px)] ${side === "left" ? "left-[3.3cqw]" : "right-[3.3cqw]"}`}>{k}</div>
       )}
     </div>
   );

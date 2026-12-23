@@ -73,7 +73,7 @@ export default function Lesson({ beat, onDone }: { beat: LessonBeat; onDone: () 
         <div className="flex w-[35cqw] shrink-0 flex-col">
           <p className="flex items-baseline gap-[1.2cqw] text-[var(--chalk-dim)]">
             <span>{beat.title}</span>
-            <span className="math text-[0.9em] text-[var(--brass)]">
+            <span className="math text-[max(0.9em,10.5px)] text-[var(--brass)]">
               {Math.min(i + 1, beat.steps.length)} of {beat.steps.length}
             </span>
           </p>

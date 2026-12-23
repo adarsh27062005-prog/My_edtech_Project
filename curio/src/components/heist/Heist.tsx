@@ -47,7 +47,7 @@ function AlarmMeter() {
   const alarm = useHeist((s) => s.alarm);
   return (
     <div className="flex items-center gap-[0.6cqw]" role="meter" aria-valuemin={0} aria-valuemax={ALARM_MAX} aria-valuenow={alarm} aria-label="Alarm">
-      <span className="text-[0.85em] text-[var(--chalk-dim)]">Alarm</span>
+      <span className="text-[max(0.85em,10.5px)] text-[var(--chalk-dim)]">Alarm</span>
       {Array.from({ length: ALARM_MAX }, (_, i) => (
         <span
           key={i}
@@ -64,7 +64,7 @@ function TopBar() {
     <header className="absolute inset-x-0 top-0 z-10 flex items-start justify-between bg-gradient-to-b from-[rgba(6,14,24,0.8)] to-transparent px-[2cqw] pt-[1.4cqh] pb-[3cqh]">
       <div className="flex items-baseline gap-[1.2cqw]">
         <h1 className="font-rozha text-[1.9em] leading-none text-[var(--chalk)] drop-shadow">{room.name}</h1>
-        <span className="text-[0.85em] text-[var(--chalk-dim)]">NCERT {room.teaches}</span>
+        <span className="text-[max(0.85em,10.5px)] text-[var(--chalk-dim)]">NCERT {room.teaches}</span>
       </div>
       <div className="flex flex-col items-end gap-[0.9cqw]">
         <div className="flex items-center gap-[2cqw]">
@@ -112,9 +112,9 @@ function NotebookButton({ tip = "below" }: { tip?: "below" | "above" }) {
       {/* Until it is first opened, say what the notebook is. */}
       {tipUp && (
         <span
-          className={`rise pointer-events-none absolute right-0 w-[19cqw] rounded-[0.5cqw] bg-[var(--brass)] px-[1cqw] py-[0.6cqw] text-left text-[0.95cqw] leading-snug text-[var(--bp-deep)] shadow-[0_0.6cqw_1.6cqw_rgba(0,0,0,0.45)] ${tip === "below" ? "top-full mt-[0.9cqw]" : "bottom-full mb-[0.9cqw]"}`}
+          className={`rise pointer-events-none absolute right-0 w-[19cqw] rounded-[0.5cqw] bg-[var(--brass)] px-[1cqw] py-[0.6cqw] text-left text-[max(0.95cqw,10.5px)] leading-snug text-[var(--bp-deep)] shadow-[0_0.6cqw_1.6cqw_rgba(0,0,0,0.45)] ${tip === "below" ? "top-full mt-[0.9cqw]" : "bottom-full mb-[0.9cqw]"}`}
         >
-          Your notebook. What Nani teaches gets written in here, sums and all. Open it any time: <b>J</b>
+          Your notebook. What Nani teaches gets written in here, sums and all. Open it any time<span className="pointer-coarse:hidden">: <b>J</b></span>.
         </span>
       )}
     </span>
@@ -181,7 +181,7 @@ function Dialogue({ beat, onDone }: { beat: SayBeat; onDone: () => void }) {
           )}
           <p className={`text-[1.22em] leading-relaxed ${c ? "" : "italic text-[var(--chalk-dim)]"}`}>{text}</p>
         </div>
-        <span className="flex flex-col items-end gap-[0.4cqw] self-stretch justify-between text-[0.8em] text-[var(--chalk-dim)]">
+        <span className="flex flex-col items-end gap-[0.4cqw] self-stretch justify-between text-[max(0.8em,10.5px)] text-[var(--chalk-dim)]">
           <EarlierLines onOpen={() => useHeist.getState().setLog(true)} />
           <span>
             {i + 1}/{beat.lines.length}
@@ -202,7 +202,7 @@ function Intel({ beat, onDone }: { beat: IntelBeat; onDone: () => void }) {
         <p className="font-rozha mb-[0.6cqw] text-[1.5em] text-[#7a2d22]">{beat.title}</p>
         <p className="math whitespace-pre-line text-[1.3em] leading-[2.3cqw]">{beat.text}</p>
         <div className="mt-[1.8cqw] flex items-center justify-between">
-          <span className="text-[0.9em] text-[#5b5346]">{from ? `Found by ${from.name}` : ""}</span>
+          <span className="text-[max(0.9em,10.5px)] text-[#5b5346]">{from ? `Found by ${from.name}` : ""}</span>
           <Btn primary onClick={onDone}>
             Got it
           </Btn>
@@ -402,7 +402,7 @@ function RouteMap() {
                 {state === "done" ? "✓" : i}
               </span>
               <span className={`font-rozha text-[1.02em] leading-tight ${state === "ahead" ? "text-[var(--chalk-dim)]/70" : ""}`}>{r.name}</span>
-              <span className="text-[0.75em] text-[var(--chalk-dim)]">{r.teaches}</span>
+              <span className="text-[max(0.75em,10.5px)] text-[var(--chalk-dim)]">{r.teaches}</span>
             </li>
           );
         })}
@@ -488,7 +488,7 @@ function Debrief() {
       </div>
       <div className="flex-1 overflow-y-auto">
         <h2 className="font-rozha text-[1.6em]">What you can now do</h2>
-        <p className="mt-[0.4cqw] text-[0.95em] text-[var(--chalk-dim)]">
+        <p className="mt-[0.4cqw] text-[max(0.95em,10.5px)] text-[var(--chalk-dim)]">
           Nani will check you still have it tomorrow, then on day 3 and day 7: three minutes each, on the chapters page.{" "}
           Use exam practice to write it the way an exam wants it, and keep the{" "}
           <Link href="/heist/revise" className="heist-focus underline decoration-dotted underline-offset-4 hover:text-[var(--chalk)]">
@@ -499,7 +499,7 @@ function Debrief() {
         <ul className="mt-[1cqw] flex flex-col gap-[0.8cqw]">
           {JOB.learned.map((l) => (
             <li key={l.text} className="border-l-[0.25cqw] border-[var(--brass)]/60 pl-[1.2cqw] leading-snug">
-              {l.text} <span className="text-[0.85em] text-[var(--chalk-dim)]">NCERT {l.ref}</span>
+              {l.text} <span className="text-[max(0.85em,10.5px)] text-[var(--chalk-dim)]">NCERT {l.ref}</span>
             </li>
           ))}
         </ul>

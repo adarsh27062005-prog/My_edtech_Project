@@ -1,21 +1,23 @@
 # Curio technical overview
 
-Copy of the Claude Doc "Curio technical overview" (15 December 2026). The doc is the main version; this copy keeps the same text, with the two diagrams redrawn in Mermaid so GitHub can show them.
+Copy of the Claude Doc "Curio technical overview" (updated 23 December 2026). The doc is the main version; this copy keeps the same text, with the two diagrams redrawn in Mermaid so GitHub can show them.
 
-Curio is a browser app that turns three CBSE Class 10 chapters into games: an English detective case, a Maths heist and a Science repair workshop. It is built with Next.js 16, React 19 and Phaser 4. Everything runs in the student's browser, with no server database, no login and no AI at play time.
+Curio is a browser app that turns three CBSE Class 10 chapters into games: an English detective case, a Maths heist and a Science repair workshop. The student walks through every chapter in third-person 3D. It is built with Next.js 16, React 19 and three.js. Everything runs in the student's browser, with no server database, no login and no AI at play time.
 
 ## At a glance
 
 | What | Count |
 | --- | --- |
 | Chapters playable | 3 (English, Maths, Science) |
-| Pages (routes) | 14: the home page, the chapter list, and four per chapter (game, exam practice, cold-case review, revision sheet) |
-| Source code | 28,016 lines of TypeScript in 144 files |
+| Pages (routes) | 16: the home page, the chapter list, today's five, the progress page, and four per chapter (game, exam practice, cold-case review, revision sheet) |
+| 3D places | 17: nine for English, seven for Maths, one large fairground for Science |
+| 3D people | 24, each modelled from a painted turnaround sheet |
+| Source code | 33,240 lines of TypeScript in 189 files |
 | Painted backgrounds | 26 (WebP) |
 | Painted characters | 20 (PNG, background removed) |
-| Recorded voice lines | 1,217 (MP3), every one checked by a speech recogniser |
+| Recorded voice lines | 1,238 (MP3), every one checked by a speech recogniser |
 | Exam-practice question types | 32, with about 395,000 automatic checks |
-| Commits | 43, from 10 to 14 December 2026 |
+| Commits | More than 50, from 10 to 23 December 2026 |
 | Running cost | ₹0: free tools, free hosting, no paid AI |
 
 ## Technical approach
@@ -37,7 +39,8 @@ Eight rules shaped every part of the build.
 | --- | --- | --- | --- |
 | App framework | Next.js (App Router, Turbopack) | 16.5.1 | Pages, routing, builds every page ahead of time, page-to-page transitions |
 | UI | React | 19.3.1 | Every screen: dialogue, notebooks, benches, exam sheets. `<ViewTransition>` animates page changes |
-| Game world | Phaser | 4.2 | The walkable painted world of the English case (scenes, walking, hotspots) |
+| Game world | three.js, with our own shaders | 0.188 | Draws the 3D places and people of all three chapters |
+| 3D building | Blender with Python scripts | 5.3 | Builds each place without a window open and bakes its light into pictures |
 | Game state | zustand | 5.1 | One store per game, saved to the browser |
 | Styling | Tailwind CSS | 4.3.3 | All layout and styling |
 | Language | TypeScript | 5 | All app code and the check scripts |
@@ -61,18 +64,20 @@ Five font families are served from the app itself, so pages never wait on Google
 flowchart TB
   subgraph V["Vercel, free Hobby plan"]
     P["Proxy lock (src/proxy.ts)<br/>checks the test code, sets a 60-day cookie"]
-    F["Built pages and static files<br/>paintings, 1,217 voice MP3s, story text"]
+    F["Built pages and static files<br/>paintings, 3D places and people, 1,238 voice MP3s, story text"]
   end
   subgraph B["The student's browser"]
-    N["Next.js 16 pages, React 19 screens<br/>14 routes, chapter frame, page transitions"]
+    N["Next.js 16 pages, React 19 screens<br/>16 routes, chapter frame, page transitions"]
     A["Web Audio<br/>music and effects in code"]
-    E1["English case<br/>Phaser 4 world, React panels, lead finder"]
+    E1["English case<br/>case data, deduction board, lead finder"]
     E2["Maths heist<br/>equation parser, exact fractions, step judges"]
     E3["Science workshop<br/>circuit solver (nodal analysis), drawing marker"]
-    E4["Exam and reviews<br/>step-by-step marker, question generators, Leitner dates"]
+    E4["Exam, reviews and daily five<br/>step-by-step marker, question generators, Leitner dates"]
+    W["3D world, shared by the three games<br/>three.js, walking, camera, people"]
     Z["zustand stores<br/>one per game, plus exam practice and reviews"]
     L["localStorage on the student's device<br/>progress, settings, review dates; nothing sent to a server"]
     N --> E1 & E2 & E3 & E4
+    E1 & E2 & E3 --> W
     E1 & E2 & E3 & E4 --> Z --> L
   end
   V -- "pages and files over HTTPS" --> B
@@ -86,11 +91,21 @@ Each subject got its own kind of game, because each one is tested in a different
 
 | Chapter | Game | Engine | How it judges | Main files |
 | --- | --- | --- | --- | --- |
-| English: *Footprints without Feet* (`/footprints`) | The Footprints Case, a detective story in three acts | Phaser scenes for the painted world, React panels on top for dialogue, casebook, deduction board, re-enactment and confrontation | Each claim on the deduction board lists the clue cards that prove it, and each tempting wrong card has its own explanation. A lead finder (`lead.ts`) works out the next useful step from the case data, for hints | `src/game/` (case data in `case/`, scenes in `scenes/`) |
-| Maths, Ch. 3: *Pair of Linear Equations* (`/heist`) | The Two-Line Job, a heist in six rooms | React rooms built from "beats": lesson, write an equation, plot a line, solve | `heist/math/linear.ts` parses what the student types into an equation stored in exact fractions, so any equivalent equation is accepted and 49/29 never turns into 1.6896. Wrong answers raise an alarm meter | `src/heist/` |
-| Science, Ch. 11: *Electricity* (`/mela`) | Light Up the Mela, eight repair stalls | React workshop with a circuit board on a grid of posts | `workshop/circuit.ts` solves any circuit the student builds by nodal analysis, short circuits included. A circuit passes if it does the job, whatever its layout, and lamps glow, burn out or melt fuses from the real numbers | `src/workshop/` |
+| English: *Footprints without Feet* (`/footprints`) | The Footprints Case, a detective story in three acts | Nine 3D places to walk through, with React panels on top for dialogue, casebook, deduction board, re-enactment and confrontation | Each claim on the deduction board lists the clue cards that prove it, and each tempting wrong card has its own explanation. A lead finder (`lead.ts`) works out the next useful step from the case data, for hints | `src/game/` (case data in `case/`, the 3D side in `world/`) |
+| Maths, Ch. 3: *Pair of Linear Equations* (`/heist`) | The Two-Line Job, a heist in eight stages | 3D rooms where each task has its own spot to walk to. React panels run the "beats": lesson, write an equation, plot a line, solve | `heist/math/linear.ts` parses what the student types into an equation stored in exact fractions, so any equivalent equation is accepted and 49/29 never turns into 1.6896. Wrong answers raise an alarm meter | `src/heist/` |
+| Science, Ch. 11: *Electricity* (`/mela`) | Light Up the Mela, eight repair stalls | One 3D fairground that lights up stall by stall. A React bench opens at each stall, with a circuit board on a grid of posts | `workshop/circuit.ts` solves any circuit the student builds by nodal analysis, short circuits included. A circuit passes if it does the job, whatever its layout, and lamps glow, burn out or melt fuses from the real numbers | `src/workshop/` |
 
-The English world needs a game engine because the student walks around it. The Maths and Science games are puzzles on a bench, so plain React and SVG are enough, and they load faster without Phaser.
+All three games stand on one shared 3D world, described next. The puzzles stay in React and SVG on top of it, because text, equations and circuit diagrams need to be sharp and readable. A "simple view" setting swaps the 3D world for paintings on a computer that can't draw it.
+
+## The 3D world
+
+`src/world/` holds the engine that every chapter uses. It replaced the earlier side-view engine (Phaser) on 23 December 2026.
+
+- **Places.** A Python script describes each place. Blender builds it and bakes the light into one picture, plus separate pictures for lights the story switches: a fire, an alarm, a row of stalls. In the browser the engine adds those pictures together, so a lamp can come on without any live shadow sums.
+- **People.** Each person starts as a painted sheet of front, side and back views. `sculpt.py` and a short file of measurements turn it into a model with bones. Feet stay planted while they carry weight, and coats and plaits move late, like cloth.
+- **Walking.** Keyboard, mouse click, touch or gamepad. A grid of the floor, saved with each place, stops the student at walls and finds the way to whatever they click.
+- **Direction.** `director.ts` connects a place to its game: who stands where, what can be examined, where the camera goes when someone speaks.
+- **Speed.** Far people switch to simpler models, and people off screen are not drawn. The fairground, with about 35 people, took 11.0 ms a frame at 1536 × 864 on the laptop's built-in graphics in a development build. The village took 5.2 ms. Sixty frames a second allows 16.7 ms.
 
 ## Shared systems
 
@@ -98,7 +113,9 @@ These sit beside the games and work the same way in every chapter.
 
 - **Exam practice** (`/<chapter>/exam`, code in `src/exam/`). Questions follow the CBSE sample papers for 2026–27. A question is a list of steps, each worth its own marks, the way a marking scheme splits an answer. Finished steps write their lines on a ruled answer sheet, so the student ends up looking at a full written answer. Maths and Science questions get new numbers every time, made by generators that keep drawing numbers until they pass that question's test for a fair sum. Written answers of 15 to 120 words are self-marked against a list of key points, with a model answer. A topic counts as "ready" when every form of it got full marks the last time it came up. Practice papers of 20 marks each: one for English, two each for Maths and Science.
 - **Cold-case reviews** (`/<chapter>/review`, `src/review/`). Short reviews come back 1, 3 and 7 days after a chapter is finished, then every two weeks. Each question sits in a Leitner box: right moves it up a box, wrong sends it back to the start.
-- **Revision sheets** (`/<chapter>/revise`). One printable page per chapter, with NCERT page numbers (section numbers for Science).
+- **Today's five** (`/today`, `src/study/daily.ts`). Five questions a day, mixed from the chapters the student has finished or ticked. Shakiest boxes come first, and the fifth is a one-mark exam question. The date sets the numbers, so closing the page and coming back finds the same five.
+- **Progress** (`/progress`, `src/study/progress.ts`). What to do next, each chapter's state, a list of shaky spots, a five-week calendar and a countdown to the exam. It prints as a one-page report. A progress file moves everything to another phone or laptop.
+- **Revision sheets** (`/<chapter>/revise`). One printable page per chapter, with NCERT page numbers (section numbers for Science). A button covers the answers, so the student says each one from memory and taps to check.
 - **Story book.** In the English case the textbook's own paragraphs open one by one as the student collects the clues that tell them. The text loads from `public/story-text/`, which is kept out of the public repository.
 - **Sound.** Music and effects are synthesised with the Web Audio API: a music-box waltz for the English case, a 1970s Bombay caper for the heist, a night-fair tune in the Khamaj scale for the mela, each with calm and tense moods that dip while someone speaks. Voice files are named by a hash of who speaks and the exact words, so an edited line goes silent until it is recorded again. A wrong recording can never play against a changed line.
 
@@ -110,14 +127,14 @@ flowchart TB
     C1["NCERT chapter<br/>read page by page"] --> C2["Fact sheet in docs/<br/>numbered facts with pages"] --> C3["Game data (TypeScript)<br/>each line cites a fact ID"]
   end
   subgraph A["Art"]
-    A1["Figma AI paintings<br/>free education credits"] --> A2["process_art.py<br/>keys out green, makes WebP"] --> A3["Painted assets<br/>26 scenes, 20 characters"]
+    A1["Figma AI paintings<br/>free education credits"] --> A2["Python and Blender<br/>build models, bake light"] --> A3["Art files<br/>17 places, 24 people, 26 paintings"]
   end
   subgraph VO["Voice"]
     V1["vo-lines.ts<br/>lists every spoken line"] --> V2["Chatterbox on the GPU<br/>copies a voice sample"] --> V3{"Whisper hears<br/>the script?"}
     V3 -- "no: retry, up to 5 times" --> V2
-    V3 -- yes --> V4["MP3 files<br/>1,217 lines, named by hash"]
+    V3 -- yes --> V4["MP3 files<br/>1,238 lines, named by hash"]
   end
-  C3 & A3 & V4 --> K["Seven check scripts, tsc, eslint, build<br/>every answer solved a second way; all 14 pages must build"]
+  C3 & A3 & V4 --> K["Nine check scripts, tsc, eslint, build<br/>every answer solved a second way; all 16 pages must build"]
   K --> S["Student bot (Playwright)<br/>plays every chapter at laptop, tablet and phone sizes"]
   S --> G["git push to GitHub<br/>public repo; NCERT text and test code stay out"]
   S --> D["vercel deploy --prod<br/>from this computer, with the story text"]
@@ -128,7 +145,7 @@ The three tracks run on the developer's laptop, and only the voice track has a r
 
 ## Testing
 
-Every change runs through seven check scripts, the type checker, the linter and a full build before it is committed. The scripts re-solve every answer by a different route from the one the game uses.
+Every change runs through nine check scripts, the type checker, the linter and a full build before it is committed. The scripts re-solve every answer by a different route from the one the game uses.
 
 | Check | What it proves | Size of the last run |
 | --- | --- | --- |
@@ -138,14 +155,16 @@ Every change runs through seven check scripts, the type checker, the linter and 
 | `check-heist-job.ts` | Every Maths puzzle and worked example, replayed | 1,134 checks |
 | `check-workshop.ts` | Every Science circuit, puzzle and number | 1,192 checks |
 | `check-review.ts` | Every cold-case question, many times over | Passes |
+| `check-places.ts` | Everything the student must reach in the 17 places can be walked to | 908 checks |
+| `check-study.ts` | Two years of daily fives for six mixes of chapters, the day count, the exam plan and the progress file | 93,241 checks |
 | `check-exam.ts` | Marks add up; model answers earn full marks; a nonsense answer earns none; every printed circuit is solved again from the drawing alone | 394,913 checks over 32 topics |
-| `npx tsc --noEmit`, `npx eslint`, `npm run build` | Types, code rules, and that all 14 pages build | Clean |
+| `npx tsc --noEmit`, `npx eslint`, `npm run build` | Types, code rules, and that all 16 pages build | Clean |
 
 A student bot (Playwright, headless Chrome) then plays each chapter through the real buttons on laptop, tablet and phone sizes. It works every exam topic until the page says "ready", sits every practice paper, and does a second run with only wrong answers to make sure those score zero. It records console errors and screenshots every screen for a person to look at.
 
 ## Data, privacy and the test link
 
-Curio collects nothing. There is no server database, no account and no analytics. Progress, settings and review dates live in the browser's localStorage under keys starting `curio-` (for example `curio-exam`, `curio-story-log`, `curio-muted`), so a student who changes phone or browser starts again.
+Curio collects nothing. There is no server database, no account and no analytics. Progress, settings and review dates live in the browser's localStorage under keys starting `curio-` (for example `curio-exam`, `curio-story-log`, `curio-muted`), so a new phone or browser starts empty until the student opens a progress file saved from the old one.
 
 The private test link runs on Vercel's free plan as the project `curio-playtest`. A small proxy (`src/proxy.ts`) runs before every page:
 
@@ -162,18 +181,20 @@ The GitHub repository is public, so the NCERT text and the test code never go in
 ```
 My_edtech_project/
 ├─ curio/                 the app
-│  ├─ src/app/            14 pages: /, /chapters, and per chapter: game, /exam, /review, /revise
+│  ├─ src/app/            16 pages: /, /chapters, /today, /progress, and per chapter: game, /exam, /review, /revise
 │  ├─ src/components/     every screen; chapter/ holds what all chapters share
-│  ├─ src/game/           English case: case data, Phaser scenes, store, audio, story book
+│  ├─ src/game/           English case: case data, store, audio, story book
+│  ├─ src/world/          the 3D engine all three chapters share
 │  ├─ src/heist/          Maths heist: rooms, exact equation engine, notebook
 │  ├─ src/workshop/       Science workshop: stalls, circuit solver, drawing marker
 │  ├─ src/exam/           exam practice for all three chapters, and the marker
 │  ├─ src/review/         cold-case questions and the review schedule
+│  ├─ src/study/          today's five, days studied, progress, the progress file
 │  ├─ src/proxy.ts        the lock on the test link
-│  ├─ scripts/            the seven check scripts, voice line lister
-│  ├─ public/game/        paintings (bg/, ch/) and voices (vo-natural/)
+│  ├─ scripts/            the nine check scripts, voice line lister
+│  ├─ public/game/        3D places and people (3d/), paintings (bg/, ch/), voices (vo-natural/)
 │  ├─ voice-source/       Python scripts that record and check voices
-│  └─ art-source/         raw paintings and process_art.py
+│  └─ art-source/         raw paintings, process_art.py, and the 3D scripts (3d/)
 ├─ docs/                  each chapter's design and fact sheet, exam notes, test-link notes
 └─ tools/                 voice models and environments (on this computer only)
 ```
@@ -182,7 +203,7 @@ Kept on the developer's computer only: `curio/public/story-text/` and `curio/pri
 
 ## Limits today
 
-- **No backend.** Progress cannot move between devices, and a teacher cannot see a class.
+- **No backend.** Progress moves between devices only by a file the student saves, and a teacher sees only the report a student prints.
 - **No usage data.** Testers have to be watched or asked, because Curio records nothing.
 - **Writing is self-marked.** Long English answers are checked by the student against key points. No teacher or AI reads them.
 - **NCERT permission** is needed before a public release that shows the textbook text.

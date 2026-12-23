@@ -97,20 +97,20 @@ export function Graph({
           <line key={`gy${y}`} y1={Y(y)} y2={Y(y)} x1={X(grid.x[0])} x2={X(grid.x[1])} stroke="#8fe0c4" strokeOpacity={y === 0 ? 0.55 : 0.13} />
         ))}
         {xs.map((x) => (
-          <text key={`lx${x}`} x={X(x)} y={Y(grid.y[0]) + 18} textAnchor="middle" fontSize="13" fill="#8fe0c4" opacity="0.75" className="math">
+          <text key={`lx${x}`} x={X(x)} y={Y(grid.y[0]) + 18} textAnchor="middle" fontSize="13" fill="#8fe0c4" opacity="0.75" className="math pointer-coarse:text-[20px]">
             {x}
           </text>
         ))}
         {ys.map((y) => (
-          <text key={`ly${y}`} x={X(grid.x[0]) - 10} y={Y(y) + 4} textAnchor="end" fontSize="13" fill="#8fe0c4" opacity="0.75" className="math">
+          <text key={`ly${y}`} x={X(grid.x[0]) - 10} y={Y(y) + 4} textAnchor="end" fontSize="13" fill="#8fe0c4" opacity="0.75" className="math pointer-coarse:text-[20px]">
             {y}
           </text>
         ))}
-        <text x={X(grid.x[1])} y={Y(grid.y[0]) + 36} textAnchor="end" fontSize="14" fill="#c9f5e4" className="math" fontStyle="italic">
+        <text x={X(grid.x[1])} y={Y(grid.y[0]) + 38} textAnchor="end" fontSize="14" fill="#c9f5e4" className="math pointer-coarse:text-[20px]" fontStyle="italic">
           {letters[0]}
           {axisNames ? `: ${axisNames[0]}` : ""}
         </text>
-        <text x={8} y={16} fontSize="14" fill="#c9f5e4" className="math" fontStyle="italic">
+        <text x={8} y={16} fontSize="14" fill="#c9f5e4" className="math pointer-coarse:text-[20px]" fontStyle="italic">
           {letters[1]}
           {axisNames ? `: ${axisNames[1]}` : ""}
         </text>
@@ -215,7 +215,7 @@ function PointTyper({ grid, letters, onPick, decimals }: { grid: Grid; letters: 
     "heist-focus math w-[4.2cqw] rounded-[0.35cqw] border border-[#8fe0c4]/40 bg-black/30 px-[0.5cqw] py-[0.25cqw] text-center text-[#c9f5e4] outline-none";
   return (
     <form
-      className="mt-[0.7cqw] flex flex-wrap items-center gap-x-[0.5cqw] gap-y-[0.3cqw] text-[0.95em] text-[var(--chalk-dim)]"
+      className="mt-[0.7cqw] flex flex-wrap items-center gap-x-[0.5cqw] gap-y-[0.3cqw] text-[max(0.95em,10.5px)] text-[var(--chalk-dim)]"
       onSubmit={(e) => {
         e.preventDefault();
         const px = read(x, grid.x);

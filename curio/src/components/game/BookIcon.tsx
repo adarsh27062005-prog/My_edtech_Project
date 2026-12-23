@@ -91,14 +91,14 @@ export function BookButton({
       aria-label={fresh ? `${name}: ${fresh} new ${fresh === 1 ? unit[0] : unit[1]} (J)` : `${name} (J)`}
       className="lamp-focus group relative flex items-center gap-[0.6cqw] rounded-[0.4cqw] bg-[rgba(14,12,18,0.72)] py-[0.45cqw] pl-[0.55cqw] pr-[0.55cqw] shadow-[0_0.4cqw_1.4cqw_rgba(0,0,0,0.4)] backdrop-blur-[2px] transition-colors hover:bg-[rgba(40,34,44,0.9)]"
     >
-      <span className="pointer-events-none absolute right-full top-1/2 mr-[0.6cqw] -translate-y-1/2 whitespace-nowrap rounded-[0.3cqw] bg-[rgba(14,12,18,0.85)] px-[0.7cqw] py-[0.35cqw] text-[0.95cqw] text-[#efe7da] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+      <span className="pointer-events-none absolute right-full top-1/2 mr-[0.6cqw] -translate-y-1/2 whitespace-nowrap rounded-[0.3cqw] bg-[rgba(14,12,18,0.85)] px-[0.7cqw] py-[0.35cqw] text-[max(0.95cqw,10.5px)] text-[#efe7da] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
         {name} <span className="ml-[0.3cqw] text-[#efe7da]/55">J</span>
       </span>
       <span key={bob} className={`block ${bob ? "book-bob" : ""}`}>
         <Glyph className="h-[3.3cqw] w-auto drop-shadow-[0_0.2cqw_0.3cqw_rgba(0,0,0,0.5)] transition-transform duration-200 group-hover:-translate-y-[0.15cqw] group-hover:-rotate-3" />
       </span>
       {fresh > 0 && (
-        <span className="pulse-lamp absolute -right-[0.55cqw] -top-[0.55cqw] flex h-[1.5cqw] min-w-[1.5cqw] items-center justify-center rounded-full bg-lamp px-[0.35cqw] text-[0.85cqw] font-semibold tabular-nums text-[#21170c] shadow-[0_0_0.6cqw_rgba(241,184,90,0.7)]">
+        <span className="pulse-lamp absolute -right-[0.55cqw] -top-[0.55cqw] flex h-[max(1.5cqw,14px)] min-w-[max(1.5cqw,14px)] items-center justify-center rounded-full bg-lamp px-[0.35cqw] text-[max(0.85cqw,10px)] leading-none font-semibold tabular-nums text-[#21170c] shadow-[0_0_0.6cqw_rgba(241,184,90,0.7)]">
           {fresh}
         </span>
       )}

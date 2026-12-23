@@ -56,14 +56,14 @@ function Cover() {
   return (
     <div className="nb-cover relative flex h-full flex-col items-center rounded-r-[0.9cqw] pt-[13cqh]">
       <div className="nb-label w-[21cqw] rotate-1 rounded-[0.4cqw] px-[1.6cqw] pb-[1.4cqw] pt-[1cqw]">
-        <p className="nb-printed text-[0.85cqw]">NAME</p>
+        <p className="nb-printed text-[max(0.85cqw,10.5px)]">NAME</p>
         <p className="nb-ink -mt-[0.3cqw] border-b border-[#9db8d9] text-[1.7cqw] leading-[1.4]">The Apprentice</p>
-        <p className="nb-printed mt-[0.5cqw] text-[0.85cqw]">SUBJECT</p>
-        <p className="nb-ink -mt-[0.3cqw] border-b border-[#9db8d9] text-[1.45cqw] leading-[1.4]">Science, Class 10</p>
-        <p className="nb-printed mt-[0.5cqw] text-[0.85cqw]">TOPIC</p>
-        <p className="nb-ink -mt-[0.3cqw] border-b border-[#9db8d9] text-[1.25cqw] leading-[1.4]">Ch. 11: Electricity</p>
+        <p className="nb-printed mt-[0.5cqw] text-[max(0.85cqw,10.5px)]">SUBJECT</p>
+        <p className="nb-ink -mt-[0.3cqw] border-b border-[#9db8d9] text-[max(1.45cqw,11px)] leading-[1.4]">Science, Class 10</p>
+        <p className="nb-printed mt-[0.5cqw] text-[max(0.85cqw,10.5px)]">TOPIC</p>
+        <p className="nb-ink -mt-[0.3cqw] border-b border-[#9db8d9] text-[max(1.25cqw,10.5px)] leading-[1.4]">Ch. 11: Electricity</p>
       </div>
-      <p className="nb-ink mt-auto mb-[9cqh] -rotate-2 text-[1.2cqw] text-[#2a3f66]/80">Notes from the winter mela</p>
+      <p className="nb-ink mt-auto mb-[9cqh] -rotate-2 text-[max(1.2cqw,10.5px)] text-[#2a3f66]/80">Notes from the winter mela</p>
     </div>
   );
 }
