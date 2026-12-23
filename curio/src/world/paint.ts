@@ -374,13 +374,13 @@ void main(){
 }`;
 const SHADOW_V = /* glsl */ `
 #include <skinning_pars_vertex>
-uniform vec3 uToLight; varying float vH; varying vec3 vP;
+uniform vec3 uToLight; uniform float uDrop; varying float vH; varying vec3 vP;
 void main(){
   vec3 objectNormal = normal;
   #include <skinbase_vertex>
   vec3 transformed = position;
   #include <skinning_vertex>
-  float g = modelMatrix[3].y; vec4 p = modelMatrix * vec4(transformed, 1.); vH = p.y - g; p.xz -= uToLight.xz * (max(vH, 0.) / max(uToLight.y, .35)); p.y = g + .012; vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p;
+  float g = modelMatrix[3].y - uDrop; vec4 p = modelMatrix * vec4(transformed, 1.); vH = p.y - g; p.xz -= uToLight.xz * (max(vH, 0.) / max(uToLight.y, .35)); p.y = g + .012; vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p;
 }`;
 
 export function skinMaterial(map: THREE.Texture, mood: Mood, light: SkinLight, hull: boolean): THREE.ShaderMaterial {
@@ -389,9 +389,9 @@ export function skinMaterial(map: THREE.Texture, mood: Mood, light: SkinLight, h
     uniforms: { ...mood.u, ...light, map: { value: map }, uHull: { value: .0042 }, uHalf: { value: 1 } },
   });
 }
-export function shadowMaterial(mood: Mood, light: SkinLight, toLight: { value: THREE.Vector3 }, strength: { value: number }): THREE.ShaderMaterial {
+export function shadowMaterial(mood: Mood, light: SkinLight, toLight: { value: THREE.Vector3 }, strength: { value: number }, drop: { value: number } = { value: 0 }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    name: "shadow", transparent: true, depthWrite: false, vertexShader: SHADOW_V, uniforms: { ...mood.u, uFade: light.uFade, uGhost: light.uGhost, uToLight: toLight, uStrength: strength },
+    name: "shadow", transparent: true, depthWrite: false, vertexShader: SHADOW_V, uniforms: { ...mood.u, uFade: light.uFade, uGhost: light.uGhost, uToLight: toLight, uStrength: strength, uDrop: drop },
     fragmentShader: /* glsl */ `${COMMON} uniform float uStrength, uFade, uGhost; varying float vH; varying vec3 vP; void main(){ float d = distance(vP, cameraPosition); gl_FragColor = vec4(uFog * .10, uStrength * uFade * (1. - uGhost * .8) * (1. - smoothstep(uFogAt.x, uFogAt.y * .7, d))); }`,
     stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilRef: 0, stencilZPass: THREE.IncrementStencilOp, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
   });

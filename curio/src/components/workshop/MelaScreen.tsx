@@ -150,14 +150,16 @@ function Controls() {
   const rows: [string, React.ReactNode][] = keyboard
     ? [
         ["Walk", <span key="w" className="flex items-center gap-[0.35cqw]"><Keycap>W</Keycap><Keycap>A</Keycap><Keycap>S</Keycap><Keycap>D</Keycap> or click the ground</span>],
-        ["Look around", "Drag with the mouse; the wheel comes closer"],
+        ["Look around", "Move the mouse; the wheel comes closer"],
         ["Run", <span key="r" className="flex items-center gap-[0.4cqw]"><Keycap wide>Shift</Keycap> held</span>],
+        ["Jump", <Keycap key="s" wide>Space</Keycap>],
         ["Use what is named", <Keycap key="e">E</Keycap>],
         ["Next line", <Keycap key="n" wide>Enter</Keycap>],
         ["Notebook, story so far", <span key="j" className="flex items-center gap-[0.35cqw]"><Keycap>J</Keycap><Keycap>L</Keycap></span>],
       ]
     : [
         ["Walk", "Drag on the left side, or tap the ground"],
+        ["Run, jump", "Drag past the ring; the Jump button"],
         ["Look around", "Drag on the right side"],
         ["Use what is named", "Tap it, or the name above it"],
         ["Next line", "Tap the words"],

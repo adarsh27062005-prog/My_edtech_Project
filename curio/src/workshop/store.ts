@@ -117,6 +117,12 @@ export const useWorkshop = create<State>()(
         const lit = from >= 2 ? (s.lit ?? 0) : 0;
         return (lit ? { ...fresh(), ...s, stall: Math.min(lit, JOB.stalls.length - 1), beat: 0, lit } : fresh()) as unknown as State;
       },
+      // A save that points at a step which isn't there starts that stall again.
+      merge: (saved, now) => {
+        const s = { ...now, ...(saved as Partial<Saved> | undefined) };
+        const stall = JOB.stalls[s.stall] ? s.stall : 0;
+        return { ...s, stall, beat: JOB.stalls[stall].beats[s.beat] ? s.beat : 0 };
+      },
       storage: createJSONStorage(() => localStorage),
       partialize: (s): Saved => ({
         screen: "title",

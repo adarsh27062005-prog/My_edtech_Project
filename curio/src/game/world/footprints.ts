@@ -158,7 +158,7 @@ export class Footprints extends Director {
 
   // ------------------------------------------------------------ feet
   private step(x: number, z: number, yaw: number, side: 1 | -1, who: Person) {
-    const p = this.stage.player, snow = !!this.loc?.fx.prints, near = p ? Math.hypot(x - p.pos.x, z - p.pos.z) < 6 : false; if (this.title) return; if (who === p) sfx.step(snow ? "snow" : "wood"); if (!near) return;
+    const p = this.stage.player, snow = !!this.loc?.fx.prints, near = p ? Math.hypot(x - p.pos.x, z - p.pos.z) < 6 : false; if (this.title) return; if (who === p) sfx.step(snow ? "snow" : this.surface, who.speed > 4.2 ? 1.05 : who.speed > 2.2 ? .85 : .6); if (!near) return;
     if (this.loc.flashback && who === p && !this.clothed) { this.stage.prints.add(x, z, yaw, side, PRINT.bare, 7, 0, .95); return; } if (snow) this.stage.prints.add(x, z, yaw, side, PRINT.boot, who === p ? 90 : 60, 0, who === p ? 1 : .86);
   }
 
@@ -251,7 +251,7 @@ export class Footprints extends Director {
   private cue(t: number, f: () => void) { const id = this.scene; this.after(t, () => { if (this.scene === id && !this.gone) f(); }); }
   private walk(q: Person, to: V2[], speed = 1.5, then?: () => void) { this.cast = this.cast.filter((c) => c.q !== q); this.cast.push({ q, to: [...to], v: speed, then }); }
   private moveCast() {
-    for (const c of [...this.cast]) { const w = c.to[0], dx = w ? w[0] - c.q.pos.x : 0, dz = w ? w[1] - c.q.pos.z : 0, d = Math.hypot(dx, dz); if (!w || d < .16) { c.to.shift(); if (!c.to.length) { c.q.want.x = c.q.want.z = 0; this.cast = this.cast.filter((o) => o !== c); c.then?.(); } continue; } c.q.want.x = (dx / d) * c.v; c.q.want.z = (dz / d) * c.v; }
+    for (const c of [...this.cast]) { const w = c.to[0], dx = w ? w[0] - c.q.pos.x : 0, dz = w ? w[1] - c.q.pos.z : 0, d = Math.hypot(dx, dz); if (!w || d < .16) { c.to.shift(); if (!c.to.length) { c.q.want.x = c.q.want.z = 0; this.cast = this.cast.filter((o) => o !== c); c.then?.(); } continue; } c.q.want.x = (dx / d) * c.v; c.q.want.z = (dz / d) * c.v; if (c.q === this.stage.player) this.stage.led = { x: c.q.want.x, z: c.q.want.z }; }
   }
   /** Bare prints running away on their own. */
   private runOff(way: V2[]) {
@@ -272,7 +272,7 @@ export class Footprints extends Director {
     if (id === "store-morning") {
       p.light.uGhost.value = 0; const bed: V2 = [2.78, 3.2]; p.place(bed[0], bed[1], -Math.PI / 2); p.pose = POSES.sit; p.look = v([1.2, .1, 3.4]); this.shot([-.3, 1.6, 1.3], [2.8, -.35, 3.2], 50, .06); const m0 = L.moon, d0 = L.day, l0 = L.lamps; this.over(3.2, (k) => { const e = ease(0, 1, k); L.moon = m0 * (1 - e); L.day = d0 + (.85 - d0) * e; L.lamps = l0 + (.4 - l0) * e; });
     } else {
-      p.pose = POSES.stand; this.shot([1.2, 1.8, -5.4], [-.1, -.55, -1.4], 60, .05); p.place(.1, -2.7, 0); const [a, b] = this.ghosts; if (a && b) { a.place(-.5, 1.7, Math.PI); b.place(.75, 2.1, Math.PI); this.walk(a, [[-.55, -.15]], 1.0); this.walk(b, [[.8, .2]], 1.0); }
+      p.pose = POSES.stand; this.cast = []; p.want.x = p.want.z = 0; this.shot([1.2, 1.8, -5.4], [-.1, -.55, -1.4], 60, .05); p.place(.1, -2.7, 0); const [a, b] = this.ghosts; if (a && b) { this.walk(a, [[-.55, -.15]], 1.0); this.walk(b, [[.8, .2]], 1.0); }
     }
   }
   /** The right answer: let it happen. */
@@ -281,7 +281,7 @@ export class Footprints extends Director {
     if (id === "fire-why") { this.over(.5, (k) => { s.levels.blaze = .5 + .3 * Math.sin(k * Math.PI); }); s.eye.bump(1.2); sfx.whoosh(); }
     if (id === "fire-how") { const g = this.ghosts[0]; if (g) { this.strip(g); this.cue(1.2, () => this.runOff([[-1.9, -1.9], [-1.2, -.6], [.2, .9], [2.4, 1.9], [6, 2.3]])); } }
     if (id === "store-morning") {
-      const add = (n: string, at: V2, tint?: string) => s.add(n, "assistant", at[0], at[1], Math.PI, tint ? { tint, scale: .97 } : {}); void Promise.all([add("memory-1", [-.3, 4.9]), add("memory-2", [.55, 5.2], "#d9e6ff")]).then(([a, b]) => { if (this.scene !== id) return; this.ghosts = [a, b]; a.radius = b.radius = 0; this.walk(a, [[.7, 3.6]], 1.3, () => a.play("point")); this.walk(b, [[1.2, 4.4]], 1.3); this.cue(1.5, () => { sfx.lead(); p.pose = POSES.stand; p.look = null; this.walk(p, [[2.1, 2.2], [.4, .6], [.1, -2.4]], 4.2); this.shot([-2.4, 1.8, -1.6], [1.1, -.2, 2.6], 58, .05); }); this.cue(2.0, () => { this.walk(a, [[.6, 1.4], [0, -.2]], 3.4); this.walk(b, [[1.0, 2.0], [.6, .3]], 3.3); }); }).catch(() => undefined);
+      const add = (n: string, at: V2, tint?: string) => s.add(n, "assistant", at[0], at[1], Math.PI, tint ? { tint, scale: .97 } : {}); void Promise.all([add("memory-1", [-.3, 4.9]), add("memory-2", [.55, 5.2], "#d9e6ff")]).then(([a, b]) => { if (this.scene !== id) return; this.ghosts = [a, b]; a.radius = b.radius = 0; this.walk(a, [[.7, 3.6]], 1.3, () => a.play("point")); this.walk(b, [[1.2, 4.4]], 1.3); this.cue(1.5, () => { sfx.lead(); p.pose = POSES.stand; p.look = null; const x0 = p.pos.x; this.over(.34, (k) => { if (this.scene === id) p.pos.x = x0 - .5 * ease(0, 1, k); }, () => { if (this.scene === id) this.walk(p, [[1.7, 2.3], [.4, .6], [.1, -2.4]], 4.2); }); this.shot([-2.4, 1.8, -1.6], [1.1, -.2, 2.6], 58, .05); }); this.cue(2.0, () => { this.walk(a, [[.6, 1.4], [0, -.2]], 3.4); this.walk(b, [[1.0, 2.0], [.6, .3]], 3.3); }); }).catch(() => undefined);
     }
     if (id === "store-escape") { this.strip(p); const [a, b] = this.ghosts; this.cue(1.3, () => { this.runOff([[.1, -2.7], [-1.0, -1.4], [-1.5, .4], [-.8, 2.6], [0, 5.2]]); a?.play("shrug"); b?.play("shrug"); }); this.cue(1.9, () => { a?.turnTo(-1.2, 3); b?.turnTo(-1, 4); }); }
   }

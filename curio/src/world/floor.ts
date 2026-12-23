@@ -97,8 +97,13 @@ export class Floor {
     for (let k = 0; k <= n; k++) { const t = k / Math.max(1, n), [i, j] = this.cell(ax + (bx - ax) * t, az + (bz - az) * t); if (!this.open[j * this.nx + i]) return false; }
     return true;
   }
-  /** A walkable way from a to b as a few corner points, or null. */
-  path(ax: number, az: number, bx: number, bz: number): V2[] | null {
+  /** A walkable way from a to b as a few corner points, or null. `round`: people to walk around, where there is room. */
+  path(ax: number, az: number, bx: number, bz: number, round: { x: number; z: number; r: number }[] = []): V2[] | null {
+    const near = round.filter((q) => Math.hypot(q.x - bx, q.z - bz) > .4 && Math.hypot(q.x - ax, q.z - az) > .12); if (near.length) {
+      const all = this.open; this.open = all.slice();
+      for (const q of near) { const m = q.r + BODY + .06, [i0, j0] = this.cell(q.x - m, q.z - m), [i1, j1] = this.cell(q.x + m, q.z + m); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (Math.hypot(this.x0 + i * CELL - q.x, this.z0 + j * CELL - q.z) < m) this.open[j * this.nx + i] = 0; }
+      try { const way = this.path(ax, az, bx, bz); if (way && Math.hypot(way[way.length - 1][0] - bx, way[way.length - 1][1] - bz) < .8) return way; } finally { this.open = all; }
+    }
     const A = this.nearest(ax, az), B = this.nearest(bx, bz); if (this.clear(A[0], A[1], B[0], B[1])) return [B];
     const { nx, nz, open } = this, [si, sj] = this.cell(...A), [ti, tj] = this.cell(...B), start = sj * nx + si, goal = tj * nx + ti, g = new Float32Array(nx * nz).fill(1e9), from = new Int32Array(nx * nz).fill(-1), done = new Uint8Array(nx * nz);
     const heap: [number, number][] = [[0, start]]; g[start] = 0; const H = (k: number) => { const dx = Math.abs((k % nx) - ti), dz = Math.abs(((k / nx) | 0) - tj); return Math.max(dx, dz) + .414 * Math.min(dx, dz); };

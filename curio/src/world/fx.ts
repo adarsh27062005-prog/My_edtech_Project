@@ -120,6 +120,34 @@ export class Prints {
   clear() { (this.b.array as Float32Array).fill(0); this.b.needsUpdate = true; }
 }
 
+/** What feet throw up: powder off snow, dust off a road, drops out of a puddle. The oldest gives way to the newest. */
+export class Puffs {
+  readonly mesh: THREE.Mesh; private a: THREE.InstancedBufferAttribute; private b: THREE.InstancedBufferAttribute; private c: THREE.InstancedBufferAttribute; private d: THREE.InstancedBufferAttribute; private next = 0; private time: { value: number };
+  constructor(mood: Mood, private max = 220) {
+    const g = new THREE.InstancedBufferGeometry(), at = (n: number) => { const q = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n); q.setUsage(THREE.DynamicDrawUsage); return q; }; g.setAttribute("position", new THREE.BufferAttribute(QUAD, 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.a = at(4); this.b = at(4); this.c = at(4); this.d = at(3); g.setAttribute("a", this.a); g.setAttribute("b", this.b); g.setAttribute("c", this.c); g.setAttribute("d", this.d); g.instanceCount = max;
+    const m = new THREE.ShaderMaterial({
+      name: "puffs", transparent: true, depthWrite: false, uniforms: { ...mood.u },
+      vertexShader: /* glsl */ `attribute vec4 a, b, c; attribute vec3 d; uniform float uTime; varying vec2 vQ; varying vec3 vC; varying float vA, vD, vS, vK;
+        void main(){ float age = uTime - a.w, t = age / max(c.x, .01); if (c.x <= 0. || t < 0. || t > 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
+          float soft = c.z, drag = (1. - exp(-age * 3.4 * soft - age * .2)) / (3.4 * soft + .2); vec3 p = a.xyz + b.xyz * drag; p.y = max(a.y + .012, p.y - .5 * mix(9.8, .5, soft) * age * age); float s = b.w * mix(1., .55 + 2.1 * sqrt(t), soft);
+          vA = c.w * mix(1. - smoothstep(.7, 1., t), smoothstep(0., .06, t) * (1. - t) * (1. - t), soft); vQ = position.xy; vC = d; vS = soft; vK = c.y; vD = distance(p, cameraPosition); vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+          gl_Position = projectionMatrix * viewMatrix * vec4(p + rt * position.x * s + up * position.y * s * mix(1., .72, soft), 1.); }`,
+      fragmentShader: /* glsl */ `${COMMON} varying vec2 vQ; varying vec3 vC; varying float vA, vD, vS, vK;
+        void main(){ float r = length(vQ), n = noise(vQ * 2.1 + vK * 40.); float al = mix(smoothstep(1., .55, r), smoothstep(1., .1, r + (n - .5) * .75), vS) * vA; if (al < .01) discard; gl_FragColor = vec4(finish(vC * (.86 + n * .28 * vS), vD, .2), al * smoothstep(.35, .9, vD)); }`,
+    });
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.time = mood.u.uTime;
+  }
+  private one(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, life: number, soft: number, alpha: number, c: THREE.Vector3) { const i = this.next; this.next = (i + 1) % this.max; this.a.setXYZW(i, x, y, z, this.time.value); this.b.setXYZW(i, vx, vy, vz, size); this.c.setXYZW(i, life, Math.random(), soft, alpha); this.d.setXYZ(i, c.x, c.y, c.z); this.a.needsUpdate = this.b.needsUpdate = this.c.needsUpdate = this.d.needsUpdate = true; }
+  /** A foot comes down or pushes off. fx, fz: which way the stuff flies; wide: all round instead. */
+  kick(ground: "snow" | "dust" | "wet" | "floor", x: number, y: number, z: number, fx: number, fz: number, power: number, light: THREE.Vector3, wide = false) {
+    const k = { snow: [1.3, 1.36, 1.5, .8], dust: [.86, .70, .50, .42], wet: [.95, 1.08, 1.25, .5], floor: [.70, .62, .52, .15] }[ground], c = new THREE.Vector3(k[0] * Math.max(.05, light.x), k[1] * Math.max(.05, light.y), k[2] * Math.max(.06, light.z)), R = Math.random, n = Math.round((wide ? 15 : 5) * Math.min(1.5, power) + .3);
+    if (ground !== "wet") for (let i = 0; i < n; i++) { const a = wide ? (i / n) * 6.283 + R() * .5 : 0, s = (.35 + R() * .5) * power, vx = wide ? Math.sin(a) * s * 1.9 : fx * s * 1.6 + (R() - .5) * .5, vz = wide ? Math.cos(a) * s * 1.9 : fz * s * 1.6 + (R() - .5) * .5; this.one(x + vx * .05, y + .03, z + vz * .05, vx, .3 + R() * 1.0 * power, vz, (.06 + R() * .07) * (.7 + power * .5), .5 + R() * .5, 1, k[3] * Math.min(1, .4 + power * .5), c); }
+    if (ground === "snow" || ground === "wet") { const m = Math.round((wide ? 18 : 9) * Math.min(1.5, power)); for (let i = 0; i < m; i++) { const a = R() * 6.283, s = (.4 + R()) * power * (wide ? 1.2 : .55); this.one(x, y + .02, z, Math.sin(a) * s + fx * power * .8, (.9 + R() * 1.5) * Math.min(1.3, power), Math.cos(a) * s + fz * power * .8, ground === "wet" ? .008 + R() * .008 : .009 + R() * .014, .36 + R() * .22, 0, ground === "wet" ? .6 : .9, c); } }
+  }
+  clear() { (this.c.array as Float32Array).fill(0); this.c.needsUpdate = true; }
+}
+
 /** A small star that turns slowly over something worth looking at. */
 export class Glints {
   readonly mesh: THREE.Mesh; private a: THREE.InstancedBufferAttribute; private g: THREE.InstancedBufferGeometry;

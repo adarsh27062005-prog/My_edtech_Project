@@ -1,8 +1,9 @@
 import * as THREE from "three";
+import { sfx } from "@/game/audio/sound";
 import { Beacon } from "./fx";
 import type { Floor } from "./floor";
 import type { Person } from "./person";
-import { ease, wrap } from "./person";
+import { damp, ease, wrap } from "./person";
 import { fetchPlace, PRINT, Stage } from "./stage";
 import type { V2 } from "./place";
 
@@ -23,14 +24,16 @@ export class Director {
   private timers: { t: number; f: () => void }[] = [];
   private moves: Move[] = [];
   private lead: number[] = [];
-  private way: V2[] = []; private wayAt = 0; private mateSide: 1 | -1 = -1; private mateIdle = 0;
+  private way: V2[] = []; private wayAt = 0; private mateSide: 1 | -1 = -1; private mateIdle = 0; private mateWait = 0; private mateV = 0; private mateHurry = false;
   /** Where the companion should stand during a talk, or null to follow. */
   protected matePlace: V2 | null = null;
 
   constructor(readonly stage: Stage) {
     this.beacon = new Beacon(stage.mood); stage.scene.add(this.beacon.mesh);
-    stage.onFrame = (dt) => this.frame(dt);
+    stage.onFrame = (dt) => this.frame(dt); stage.onHop = (_, what, hard) => { if (what === "up") sfx.hop(); else sfx.land(this.surface, hard); };
   }
+  /** How the ground sounds underfoot. */ protected get surface(): "snow" | "wood" | "stone" | "wet" { const g = this.stage.underfoot; return g === "floor" ? "wood" : g === "dust" ? "stone" : g; }
+  /** The sound of one step, by how fast they go. */ protected footfall(speed: number) { sfx.step(this.surface, speed > 4.2 ? 1.05 : speed > 2.2 ? .85 : .6); }
   dispose() { this.gone = true; this.turn++; this.timers = []; this.moves = []; this.stage.onFrame = null; this.stage.dispose(); }
 
   // ------------------------------------------------------------ time
@@ -80,12 +83,15 @@ export class Director {
     const m = this.mate, p = this.stage.player, floor = this.stage.place?.floor; if (!m || !p || !floor || this.entering) return; m.want.x = m.want.z = 0; const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); let tx: number, tz: number;
     if (this.matePlace) [tx, tz] = this.matePlace;
     else { const back = p.speed > .5 ? .75 : .25, wide = .82; if (this.wayAt <= 0) for (const side of [this.mateSide, -this.mateSide] as (1 | -1)[]) { if (floor.free(p.pos.x - sy * back + cy * wide * side, p.pos.z - cy * back - sy * wide * side, .3)) { this.mateSide = side; break; } } tx = p.pos.x - sy * back + cy * wide * this.mateSide; tz = p.pos.z - cy * back - sy * wide * this.mateSide; }
-    let dx = tx - m.pos.x, dz = tz - m.pos.z, d = Math.hypot(dx, dz); const near = Math.hypot(p.pos.x - m.pos.x, p.pos.z - m.pos.z);
-    // Stand still until there is a reason to move: nobody shuffles about at every step.
-    const go = m.speed > .3 ? d > .22 : d > (this.matePlace ? .3 : p.speed > .3 ? .5 : near > 1.75 || near < .5 ? .3 : 9); this.wayAt -= dt;
+    let dx = tx - m.pos.x, dz = tz - m.pos.z, d = Math.hypot(dx, dz); const near = Math.hypot(p.pos.x - m.pos.x, p.pos.z - m.pos.z), along = dx * sy + dz * cy, moving = p.speed > .6 && !this.matePlace;
+    // Stand still until there is a reason to move, and then a moment longer: nobody sets off at the same instant as somebody else.
+    const wish = m.speed > .3 ? moving || d > .2 : d > (this.matePlace ? .3 : p.speed > .3 ? .5 : near > 1.75 || near < .5 ? .3 : 9); this.mateWait = wish && m.speed < .3 ? this.mateWait + dt : 0; const go = wish && (m.speed >= .3 || this.mateWait > .16 || d > 1.7); this.wayAt -= dt;
     if (go) {
-      const end = d; this.mateIdle = 0; if (this.wayAt <= 0 || !this.way.length) { this.wayAt = .45; const w = floor.path(m.pos.x, m.pos.z, tx, tz); this.way = w ?? [[tx, tz]]; } while (this.way.length > 1 && Math.hypot(this.way[0][0] - m.pos.x, this.way[0][1] - m.pos.z) < .3) this.way.shift();
-      const w = this.way.length > 1 ? this.way[0] : ([tx, tz] as V2); dx = w[0] - m.pos.x; dz = w[1] - m.pos.z; d = Math.hypot(dx, dz) || 1; const v = Math.min(p.speed > 3 ? 4.7 : end > 2.6 ? 3.4 : 2.5, Math.max(.55, end * 2.4)); m.want.x = (dx / d) * v; m.want.z = (dz / d) * v;
+      const end = d; this.mateIdle = 0; if (moving && near < 3.2) { tx += sy * p.speed * .5; tz += cy * p.speed * .5; } if (this.wayAt <= 0 || !this.way.length) { this.wayAt = .45; const w = floor.path(m.pos.x, m.pos.z, tx, tz, floor.extra); this.way = w ?? [[tx, tz]]; } while (this.way.length > 1 && Math.hypot(this.way[0][0] - m.pos.x, this.way[0][1] - m.pos.z) < .3) this.way.shift();
+      const w = this.way.length > 1 ? this.way[0] : ([tx, tz] as V2); dx = w[0] - m.pos.x; dz = w[1] - m.pos.z; d = Math.hypot(dx, dz) || 1;
+      // Beside someone who walks: their speed, a bit more when behind, a bit less when ahead. Otherwise go there and slow down in good time.
+      this.mateHurry = this.mateHurry ? along > .35 || near > 2.2 : near > 2.7;
+      const v = moving ? (p.speed < 2.2 ? (this.mateHurry ? 2.8 : THREE.MathUtils.clamp(p.speed + along * .9, p.speed * .6, 1.93)) : THREE.MathUtils.clamp(p.speed + (near > 3.2 ? 1.6 : along * 1.2), p.speed * .7, 6.3)) : Math.min(end > 3.5 ? 3.4 : 1.7, Math.max(.5, Math.sqrt(8 * Math.max(0, end - .08)))); this.mateV = damp(m.speed < .3 ? 1 : this.mateV, v, moving ? 5 : 12, dt); m.want.x = (dx / d) * this.mateV; m.want.z = (dz / d) * this.mateV;
       // Never through the player.
       const ax = m.pos.x - p.pos.x, az = m.pos.z - p.pos.z, q = Math.hypot(ax, az); if (q < .62) { const k = (.62 - q) * 5; m.want.x += (ax / (q || 1)) * k; m.want.z += (az / (q || 1)) * k; }
     } else { this.mateIdle += dt; if (!this.matePlace && this.mateIdle > .5 && Math.abs(wrap(Math.atan2(p.pos.x - m.pos.x, p.pos.z - m.pos.z) - m.yaw)) > 1.3 && this.mateIdle < .6) m.turnTo(p.pos.x + sy * 2, p.pos.z + cy * 2); }
@@ -93,8 +99,13 @@ export class Director {
 
   // ------------------------------------------------------------ the camera in a talk
   private tall(floor: Floor, x: number, z: number, h = 1.35) { return !floor.inside(x, z) || floor.sight(x, z, x + .001, z, h, .12) < 1 || floor.within(x, z, h, .16); }
+  /** Doors, lids and cars move, so the floor doesn't know them: is one of them between the camera and what it looks at? */
+  private shut(from: THREE.Vector3, at: THREE.Vector3): boolean {
+    const M = this.stage.place?.movers; if (!M) return false; const solid: THREE.Object3D[] = []; for (const m of Object.values(M)) if (m.visible) m.traverse((o) => { const q = o as THREE.Mesh; if (q.isMesh && !(q.material as THREE.Material).transparent) solid.push(q); }); if (!solid.length) return false;
+    const to = v3(at.x, Math.min(at.y, from.y), at.z), way = to.clone().sub(from), L = way.length(); if (L < .1) return false; way.divideScalar(L); const ray = new THREE.Raycaster(from, way, 0, L * .95); for (const off of [0, .2, -.2]) { ray.ray.origin.set(from.x - way.z * off, from.y, from.z + way.x * off); if (ray.intersectObjects(solid, false).length) return true; } return false;
+  }
   private open(from: THREE.Vector3, at: THREE.Vector3, but: (Person | null)[]): number {
-    const f = this.stage.place?.floor; if (!f) return 1; if (this.tall(f, from.x, from.z, from.y - .25)) return 0; let k = f.sight(from.x, from.z, at.x, at.z, 1.3, .06); if (k < .97) return k * .5;
+    const f = this.stage.place?.floor; if (!f) return 1; if (this.tall(f, from.x, from.z, from.y - .25)) return 0; let k = f.sight(from.x, from.z, at.x, at.z, 1.3, .06); if (k < .97) return k * .5; if (this.shut(from, at)) return .2;
     for (const q of [...this.stage.people.values(), this.stage.player]) { if (!q || but.includes(q) || q.fade < .3) continue; const dx = at.x - from.x, dz = at.z - from.z, L = Math.hypot(dx, dz) || 1, t = ((q.pos.x - from.x) * dx + (q.pos.z - from.z) * dz) / (L * L); if (t < -.05 || t > .92) continue; const off = Math.abs((q.pos.x - from.x) * dz - (q.pos.z - from.z) * dx) / L; if (off < .4) k = Math.min(k, .35 + off); } return k;
   }
   /** Look at someone who speaks: over the listener's shoulder if there is room, from close by if not. */

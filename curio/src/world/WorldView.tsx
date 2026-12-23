@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Director } from "./director";
 import type { Stick } from "./input";
 import { Stage } from "./stage";
+import { useHasKeyboard } from "@/components/chapter/Keycap";
 
 /** Remembered choice of the painted view, for devices where the 3D world is too much. */
 export const SIMPLE_KEY = "curio-simple-view";
@@ -38,6 +39,8 @@ export function WorldView({ create, paused = false, fallback }: { create: (stage
   const [failed, setFailed] = useState(false);
   const [round, setRound] = useState(0);
   const [stick, setStick] = useState<Stick>(null);
+  const [walking, setWalking] = useState(false);
+  const keyboard = useHasKeyboard();
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
   const make = useRef(create);
@@ -59,6 +62,8 @@ export function WorldView({ create, paused = false, fallback }: { create: (stage
         const s = new Stage(el);
         stage.current = s;
         s.input.onStick = setStick;
+        s.input.onEnabled = setWalking;
+        setWalking(s.input.enabled);
         director = make.current(s);
         director.onFail = (e) => {
           console.error(e);
@@ -75,6 +80,7 @@ export function WorldView({ create, paused = false, fallback }: { create: (stage
       director?.dispose();
       stage.current = null;
       setStick(null);
+      setWalking(false);
     };
   }, [simple, round]);
 
@@ -101,6 +107,18 @@ export function WorldView({ create, paused = false, fallback }: { create: (stage
             style={{ transform: `translate(calc(-50% + ${stick.dx * 8}cqh), calc(-50% + ${stick.dy * 8}cqh))` }}
           />
         </div>
+      )}
+      {walking && !keyboard && !paused && !failed && (
+        <button
+          type="button"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            stage.current?.input.jump();
+          }}
+          className="absolute bottom-[7cqh] right-[3cqw] z-10 flex h-[max(15cqh,52px)] w-[max(15cqh,52px)] touch-none select-none items-center justify-center rounded-full border border-white/45 bg-[rgba(12,12,20,0.42)] text-[max(1.2cqw,11.5px)] font-semibold text-white/90 active:bg-white/25"
+        >
+          Jump
+        </button>
       )}
       {failed && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-[rgba(8,7,11,0.86)] text-center text-[#efe7da]">

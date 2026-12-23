@@ -120,6 +120,12 @@ export const useHeist = create<State>()(
       version: 2,
       // Version 2 added Nani's lessons, so a saved place in a room no longer points at the same beat.
       migrate: (old) => ({ ...(old as Saved), beat: 0, alarm: 0 }),
+      // A save that points at a step which isn't there starts that room again.
+      merge: (saved, now) => {
+        const s = { ...now, ...(saved as Partial<Saved> | undefined) };
+        const room = JOB.rooms[s.room] ? s.room : 0;
+        return { ...s, room, beat: JOB.rooms[room].beats[s.beat] ? s.beat : 0 };
+      },
       storage: createJSONStorage(() => localStorage),
       partialize: (s): Saved => ({
         screen: s.screen === "debrief" ? "debrief" : "title",

@@ -17,8 +17,25 @@ All three chapters move into walkable 3D places drawn in the same inked-gouache 
 ### Engine (`curio/src/world/`)
 - `place.ts` loads a place, `paint.ts` holds every shader, `person.ts` moves a body, `floor.ts` stops you at walls and finds paths, `camera.ts`, `input.ts`, `fx.ts`, `stage.ts` runs the frame.
 - Feet are planted in the world while they carry weight, so nobody slides. Coats, scarves and plaits move late, like cloth.
+- `gait.ts` holds the shapes of a walk, a jog and a sprint. See "Movement" below.
 - Light is baked in Blender. Lights the story controls (a fire, a stall, an alarm) are baked apart and switched live.
 - Measured on this laptop's built-in graphics: 5.2 ms a frame at 1536 x 864 for the village (39 draw calls, 127,000 triangles).
+
+### Movement (rewritten 23 December 2026)
+A play-through of all three chapters found the walking awkward and the run no different from a fast walk. What changed:
+
+- **Walk, jog and sprint are three different gaits**, blended by speed. Each has its own thigh, knee and foot angles through one stride (`gait.ts`), taken from published gait measurements. A walk always has a foot on the ground. A sprint spends about half its time in the air, leans forward and kicks the heels up.
+- **Bodies have momentum.** Speed builds up and dies away within limits, and a fast runner turns in a wider curve and leans into it. Stopping from a sprint takes about 0.7 s and 1.2 m.
+- **Legs are solved from the foot up.** The standing foot is locked to the ground and rolls from heel to toe; the hip and knee follow from where it is.
+- **Speeds in metres a second:** outdoors walk 1.75 and run 5.6, indoors walk 1.75 and run 3.2. A thumb stick pushed most of the way jogs at 3.2 and past its ring sprints.
+- **Jump** (`Person.jump`): bend, push off, tuck, land on bent knees. On the run it becomes a leap with one leg in front. A press just before landing is remembered. Players can't jump onto things.
+- **Camera** (`camera.ts`): follows a little late, drops lower and widens during a run, dips on a landing, and turns with the mouse without a button held. At the edge of the picture it keeps turning for up to 2.4 s. Computers set to reduced motion get no bob and turn by dragging.
+- **Talking shots** (`director.ts`): the camera tries several spots and rejects any with a wall, a tall piece of furniture or a person in the way. It also checks parts that move, such as the vault door, which the floor plan doesn't hold.
+- **Standing spots:** when a place opens, every spot the story sends the player to is moved clear of walls and tables, so a door always answers to E.
+- **Other people:** companions match the player's pace, set off a moment later and slow down before they stop. Anyone the player bumps into sways and looks round. Routes go round people. Friends at the mela and the heist crew step aside when the player walks into them, and Bua and Pinky run when the player runs, so they arrive together. Overlapping bodies ease apart over a few frames.
+- **Ground:** running, landing and hard stops throw up snow, dust or drops, and footsteps grow louder with speed. In the heist garden the guard hears running and landing.
+
+The Unreal Engine skills on this computer drive a live Unreal editor, which can't run inside a web page, so the same techniques were written for this engine.
 
 ### Art pipeline (`curio/art-source/3d/`)
 - People: a painted turnaround sheet, then `sculpt.py` plus one short file of measurements per person, then a rigged `.glb`.

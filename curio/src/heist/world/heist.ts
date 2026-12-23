@@ -33,14 +33,19 @@ export class HeistWorld extends Director {
 
   constructor(stage: Stage) {
     super(stage);
-    stage.onNear = (n) => this.near(n); stage.onStep = (e) => { const p = stage.player; if (e.who === p || (p && Math.hypot(e.x - p.pos.x, e.z - p.pos.z) < 5 && Math.random() < .5)) sfx.step(this.room === 4 ? "wood" : "snow"); };
+    stage.onNear = (n) => this.near(n); stage.onStep = (e) => { const p = stage.player; if (e.who === p || (p && Math.hypot(e.x - p.pos.x, e.z - p.pos.z) < 5 && Math.random() < .5)) this.footfall(e.who.speed); };
     stage.onHover = (t, x, y) => { const { w, h } = stage.size, W = useWalk.getState(); if (!t || W.open || W.tip) { if (W.hover) useWalk.setState({ hover: null }); return; } useWalk.setState({ hover: { label: t.label, kind: t.kind, x: (x / w) * 100, y: (y / h) * 100, use: () => undefined } }); };
     stage.input.onUse = () => this.use(true);
     this.subs.push(useHeist.subscribe((s, p) => { if (s.sweepTick !== p.sweepTick) this.sweep(); if (s.screen === "room" && s.room === this.room && s.beat !== p.beat) this.moved(p.beat, s.beat); else if (s.screen === "room" && s.room !== this.room) void this.show(); }));
     this.subs.push(useWalk.subscribe((s, p) => { if (s.line !== p.line && s.line) this.line(s.line); if (s.open !== p.open || s.tip !== p.tip || s.controls !== p.controls) this.lock(); if (!s.tip && p.tip) this.rest(); }));
+    const land = stage.onHop; stage.onHop = (w, what, hard) => { land?.(w, what, hard); if (what === "down") this.noise = .7; };
     window.addEventListener("keydown", this.onKey); useWalk.setState({ open: false, simple: false, task: null, near: null, hover: null, line: null, tip: null, seen: null, toast: null }); void this.show();
   }
   dispose() { this.subs.forEach((f) => f()); window.removeEventListener("keydown", this.onKey); this.dropGraph(); useWalk.setState({ near: null, hover: null, seen: null, tip: null, toast: null }); super.dispose(); }
+  protected get surface() { return this.stage.underfoot === "wet" ? "wet" as const : this.room === 4 ? "wood" as const : "stone" as const; }
+  /** Past the guard they go bent low and slowly; running or jumping makes a noise. */
+  private creep(on: boolean) { this.sneaking = this.stage.quiet = on; this.noise = 0; const p = this.stage.player; if (p) p.pose = on ? POSES.sneak : POSES.stand; }
+  private noise = 0;
   private get busy() { const w = useWalk.getState(); return w.open || !!w.tip || w.controls || this.entering || this.catching; }
   private lock() { this.stage.input.enabled = !this.busy; if (this.busy) { this.stage.stop(); this.near(null); } }
   private get info() { return this.stage.place!.file.info; }
@@ -48,13 +53,13 @@ export class HeistWorld extends Director {
 
   // ------------------------------------------------------------ the rooms
   private async show() {
-    const st = useHeist.getState(), r = JOB.rooms[st.room], S = SETS[r.id]; this.room = st.room; this.beat = st.beat; this.station = ""; this.target = null; this.riding = false; this.sneaking = false; this.cutting = false; this.guard = null; this.party = []; this.speaker = null; this.veiled = true; this.stage.hidden = false; this.dropGraph();
+    const st = useHeist.getState(), r = JOB.rooms[st.room], S = SETS[r.id]; this.room = st.room; this.beat = st.beat; this.station = ""; this.target = null; this.riding = false; this.creep(false); this.cutting = false; this.guard = null; this.party = []; this.speaker = null; this.veiled = true; this.stage.hidden = false; this.dropGraph();
     useWalk.setState({ open: false, task: null, near: null }); let from = "start"; for (const [b, s] of S.from ?? []) if (st.beat >= b) from = s;
     try {
       const ok = await this.enter(S.place, {
         from, player: "brain", walkIn: from === "start", fill: async () => {
           const P = this.info.people, inside = from === "inside", spot = (n: string) => (inside && P[`${n}-in`]) || P[n];
-          await Promise.all(["nani", "bunty"].map(async (n) => { const a = spot(n); if (!a) return; const at: V2 = inside && !P[`${n}-in`] ? this.stage.place!.floor.nearest(this.stage.player!.pos.x + (n === "nani" ? .95 : -.95), this.stage.player!.pos.z + .5) : a.at, q = await this.stage.add(n, n, at[0], at[1], (a.ry * Math.PI) / 180); q.pose = POSES[a.pose ?? "stand"] ?? POSES.stand; q.radius = 0; this.party.push({ p: q, way: [], face: null, goal: null, quick: false }); }));
+          await Promise.all(["nani", "bunty"].map(async (n) => { const a = spot(n); if (!a) return; const at: V2 = inside && !P[`${n}-in`] ? this.stage.place!.floor.nearest(this.stage.player!.pos.x + (n === "nani" ? .95 : -.95), this.stage.player!.pos.z + .5) : a.at, q = await this.stage.add(n, n, at[0], at[1], (a.ry * Math.PI) / 180); q.pose = POSES[a.pose ?? "stand"] ?? POSES.stand; q.radius = 0; q.soft = n === "nani" ? .3 : .24; this.party.push({ p: q, way: [], face: null, goal: null, quick: false }); }));
           if (r.id === "gate") { const g = P.guard; this.guard = await this.stage.add("guard", "guard", g.at[0], g.at[1], (g.ry * Math.PI) / 180, { solid: true }); this.round = 2; this.guard.place(this.here.patrol![1][0], this.here.patrol![1][1], Math.PI / 2); }
           if (r.id === "hall") this.hall(st.beat); for (let b = 0; b < st.beat; b++) this.effect(b, true); if (r.id === "box") { this.door("vault", 105, .01); this.door("cage", -100, .01); this.unbar("vault", "cage"); } this.refresh();
         },
@@ -77,14 +82,14 @@ export class HeistWorld extends Director {
     if (!at || at.spot === this.station) return this.openBeat(first);
     this.target = at; this.idle = 0; this.led = false; this.stage.eye.show(null); useWalk.setState({ open: false, task: at.task }); this.refresh(); this.lock();
     const w = this.where(at.spot); if (!w) return this.openBeat(); this.mark(at.spot);
-    if (at.spot === "side-door") { this.sneaking = true; this.exposure = 0; useWalk.setState({ seen: 0 }); if (this.party[0]?.p.pos.z > -.3) this.gather([0, -1.4], v([0, 1, -8]), true); }
+    if (at.spot === "side-door") { this.creep(true); this.exposure = 0; useWalk.setState({ seen: 0 }); if (this.party[0]?.p.pos.z > -.3) this.gather([0, -1.4], v([0, 1, -8]), true); }
     else if (at.spot === "floor") { this.cutting = true; this.showGraph(); this.gather([this.here.grid!.x - .9, this.here.grid!.z - 1], v([this.here.grid!.x + 2, 0, this.here.grid!.z - 2])); }
     else if (at.kind !== "talk") this.gather(w.stand, w.look);
   }
   /** The puzzle or the talk begins here. */
   private openBeat(first = false) {
     if (this.target) this.station = this.target.spot; this.target = null; this.clearLead(); this.stage.stop(); const b = JOB.rooms[this.room].beats[this.beat]; if (!b) return; this.refresh();
-    const w = this.station ? this.where(this.station) : null; if (this.station === "side-door") { this.sneaking = false; useWalk.setState({ seen: null }); this.party.forEach((q, i) => { const f = this.stage.place!.floor.nearest(w!.stand[0] - .9 + i * -.8, w!.stand[1] + .35 + i * .3); q.p.place(f[0], f[1], Math.PI); q.way = []; }); }
+    const w = this.station ? this.where(this.station) : null; if (this.station === "side-door") { this.creep(false); useWalk.setState({ seen: null }); this.party.forEach((q, i) => { const f = this.stage.place!.floor.nearest(w!.stand[0] - .9 + i * -.8, w!.stand[1] + .35 + i * .3); q.p.place(f[0], f[1], Math.PI); q.way = []; }); }
     if (b.kind !== "say" && w) this.thingShot(w.look, { near: 1.7, cut: first }); if (first) this.camSide = 1; useWalk.setState({ open: true, task: null }); this.lock(); if (this.room === 7 && b.kind === "say" && this.station === "taxi") this.ride();
   }
 
@@ -165,10 +170,14 @@ export class HeistWorld extends Director {
   /** They walk ahead and wait on either side of where the player will stand. */
   private gather(stand: V2, look: THREE.Vector3, behind = false) {
     const F = this.stage.place?.floor; if (!F) return; let dx = look.x - stand[0], dz = look.z - stand[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; const taken: V2[] = [stand];
-    this.party.forEach((q, i) => { const s = i ? -1 : 1; let best: V2 = [q.p.pos.x, q.p.pos.z]; for (const [w, f] of behind ? [[.6, -.4], [1, .2]] : [[1.05, .15], [1.25, -.35], [-1.05, .15], [-1.3, -.4], [.8, -1.0], [-.8, -1.0]]) { const c: V2 = [stand[0] - dz * w * s + dx * f, stand[1] + dx * w * s + dz * f]; if (F.free(c[0], c[1], .28) && taken.every((t) => Math.hypot(t[0] - c[0], t[1] - c[1]) > .75)) { best = c; break; } } taken.push(best); q.goal = best; q.face = look.clone(); q.way = F.path(q.p.pos.x, q.p.pos.z, best[0], best[1]) ?? []; q.quick = i === 1; q.p.pose = POSES.stand; });
+    this.party.forEach((q, i) => { const s = i ? -1 : 1; let best: V2 = [q.p.pos.x, q.p.pos.z]; for (const [w, f] of behind ? [[.6, -.4], [1, .2]] : [[1.05, .15], [1.25, -.35], [-1.05, .15], [-1.3, -.4], [.8, -1.0], [-.8, -1.0]]) { const c: V2 = [stand[0] - dz * w * s + dx * f, stand[1] + dx * w * s + dz * f]; if (F.free(c[0], c[1], .28) && taken.every((t) => Math.hypot(t[0] - c[0], t[1] - c[1]) > .75)) { best = c; break; } } taken.push(best); q.goal = best; q.face = look.clone(); q.way = F.path(q.p.pos.x, q.p.pos.z, best[0], best[1], [{ x: stand[0], z: stand[1], r: .3 }]) ?? []; q.quick = i === 1; q.p.pose = POSES.stand; });
   }
   private walkParty() {
-    for (const q of this.party) { const p = q.p; p.want.x = p.want.z = 0; const w = q.way[0]; if (!w) continue; const dx = w[0] - p.pos.x, dz = w[1] - p.pos.z, d = Math.hypot(dx, dz); if (d < .16) { q.way.shift(); if (!q.way.length && q.face) p.turnTo(q.face.x, q.face.z); continue; } const v0 = q.way.length > 1 ? 1 : Math.min(1, d * 1.6 + .25), s = (q.quick ? 2.1 : 1.5) * v0; p.want.x = (dx / d) * s; p.want.z = (dz / d) * s; }
+    for (const q of this.party) {
+      const p = q.p; p.want.x = p.want.z = 0; const w = q.way[0]; if (!w) continue; const dx = w[0] - p.pos.x, dz = w[1] - p.pos.z, d = Math.hypot(dx, dz); if (d < (q.way.length > 1 ? .3 : .12)) { q.way.shift(); if (!q.way.length && q.face) p.turnTo(q.face.x, q.face.z); continue; }
+      // Bunty runs ahead when it's far; Nani never hurries.
+      const left = d + q.way.slice(1).reduce((s, a, i) => s + Math.hypot(a[0] - q.way[i][0], a[1] - q.way[i][1]), 0), s = Math.min(q.quick ? (left > 2.6 && !this.sneaking ? 2.8 : 1.5) : 1.35, Math.max(.45, Math.sqrt(8 * Math.max(0, left - .05)))); p.want.x = (dx / d) * s; p.want.z = (dz / d) * s;
+    }
   }
 
   // ------------------------------------------------------------ the guard in the garden
@@ -178,7 +187,7 @@ export class HeistWorld extends Director {
     if (!this.catching && easy < 4) { const w = way[this.round % way.length], dx = w[0] - g.pos.x, dz = w[1] - g.pos.z, d = Math.hypot(dx, dz); if (d < .25) this.round++; else { const s = .95 - easy * .12; g.want.x = (dx / d) * s; g.want.z = (dz / d) * s; } }
     const swing = this.catching ? 0 : Math.sin(t * .9) * .42, yaw = g.yaw + swing, dir = new THREE.Vector3(Math.sin(yaw), -.2, Math.cos(yaw)).normalize(), reach = 7.2 - easy * .8; T.uTorchAt.value.set(g.pos.x + Math.sin(yaw) * .35, g.pos.y + 1.15, g.pos.z + Math.cos(yaw) * .35, reach); T.uTorchDir.value.copy(dir); T.uTorchColor.value.setRGB(1.5, 1.2, .72); T.uTorchCone.value.set(.86, .97);
     if (!this.sneaking || this.busy) return; const dx = p.pos.x - g.pos.x, dz = p.pos.z - g.pos.z, d = Math.hypot(dx, dz), inYard = p.pos.z < -.5, cos = (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / (d || 1), clear = this.stage.place!.floor.sight(g.pos.x, g.pos.z, p.pos.x, p.pos.z, .7, .05) > .96;
-    const lit = inYard && clear && ((cos > .87 && d < reach * .8) || d < .95), loud = inYard && p.speed > 3.2 && d < 3.6; this.exposure = Math.max(0, Math.min(1, this.exposure + dt * (lit ? (d < 2.6 ? 2.4 : 1.35) : loud ? .8 : -.55))); const shown = Math.round(this.exposure * 20) / 20; if (useWalk.getState().seen !== shown) useWalk.setState({ seen: shown }); if (this.exposure >= 1) this.caught();
+    const lit = inYard && clear && ((cos > .87 && d < reach * .8) || d < .95), loud = inYard && ((p.speed > 2.2 && d < 4.2) || (this.noise > 0 && d < 5)); this.noise = Math.max(0, this.noise - dt); this.exposure = Math.max(0, Math.min(1, this.exposure + dt * (lit ? (d < 2.6 ? 2.4 : 1.35) : loud ? .8 : -.55))); const shown = Math.round(this.exposure * 20) / 20; if (useWalk.getState().seen !== shown) useWalk.setState({ seen: shown }); if (this.exposure >= 1) this.caught();
   }
   private caught() {
     const g = this.guard!, p = this.stage.player!; this.catching = true; this.caughtTimes++; this.stage.stop(); this.lock(); g.turnTo(p.pos.x, p.pos.z); g.play("point"); sfx.alarm(); this.stage.eye.bump(1); this.after(.9, () => this.stage.fadeTo(1));

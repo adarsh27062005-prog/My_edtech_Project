@@ -257,12 +257,29 @@ function burst(filter: BiquadFilterType, freq: number, dur: number, vol: number,
 }
 
 export const sfx = {
-  step(surface: "snow" | "wood") {
-    if (surface === "snow") burst("bandpass", 900 + Math.random() * 500, 0.09, 0.09);
-    else {
-      blip(95 + Math.random() * 20, 0.07, "sine", 0.05);
-      burst("lowpass", 600, 0.05, 0.03);
+  /** A footstep. force: 0.6 for a stroll, 1 for a run, more for a landing. */
+  step(surface: "snow" | "wood" | "stone" | "wet", force = 0.6) {
+    const k = force / 0.6;
+    if (surface === "snow") {
+      burst("bandpass", 900 + Math.random() * 500, 0.09 + 0.02 * k, Math.min(0.2, 0.08 * k));
+      if (force > 0.8) burst("lowpass", 380, 0.07, 0.05 * k);
+    } else if (surface === "wood") {
+      blip(95 + Math.random() * 20, 0.07, "sine", Math.min(0.14, 0.05 * k));
+      burst("lowpass", 600, 0.05, 0.03 * k);
+    } else {
+      burst("bandpass", 1500 + Math.random() * 500, 0.035, 0.05 * k);
+      blip(120 + Math.random() * 25, 0.045, "sine", 0.03 * k, 0, 80);
+      if (surface === "wet") burst("highpass", 2600, 0.12, 0.022 * k, 0.015);
     }
+  },
+  /** Cloth and breath as somebody jumps, and the ground when they land. */
+  hop() {
+    burst("bandpass", 700, 0.16, 0.05);
+  },
+  land(surface: "snow" | "wood" | "stone" | "wet", hard = 1) {
+    sfx.step(surface, 1.1 * hard);
+    setTimeout(() => sfx.step(surface, 0.8 * hard), 28);
+    blip(74, 0.16, "sine", 0.13 * hard, 0, 44);
   },
   select() {
     blip(660, 0.08, "triangle", 0.035);

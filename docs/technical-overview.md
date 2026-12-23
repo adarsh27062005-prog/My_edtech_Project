@@ -103,7 +103,8 @@ All three games stand on one shared 3D world, described next. The puzzles stay i
 
 - **Places.** A Python script describes each place. Blender builds it and bakes the light into one picture, plus separate pictures for lights the story switches: a fire, an alarm, a row of stalls. In the browser the engine adds those pictures together, so a lamp can come on without any live shadow sums.
 - **People.** Each person starts as a painted sheet of front, side and back views. `sculpt.py` and a short file of measurements turn it into a model with bones. Feet stay planted while they carry weight, and coats and plaits move late, like cloth.
-- **Walking.** Keyboard, mouse click, touch or gamepad. A grid of the floor, saved with each place, stops the student at walls and finds the way to whatever they click.
+- **Controls.** Keyboard, mouse, touch or gamepad: walk, run with Shift, jump with Space, and turn the view by moving the mouse. A grid of the floor, saved with each place, stops the student at walls and finds the way to whatever they click.
+- **Movement.** The engine works out every step as it happens and plays no recorded animation. `gait.ts` holds the joint angles of a walk, a jog and a sprint, taken from published gait measurements, and blends them by speed. The standing foot is locked to the ground, then the knee and hip are solved from it. Bodies have momentum, so they lean into turns and need a few steps to stop.
 - **Direction.** `director.ts` connects a place to its game: who stands where, what can be examined, where the camera goes when someone speaks.
 - **Speed.** Far people switch to simpler models, and people off screen are not drawn. The fairground, with about 35 people, took 11.0 ms a frame at 1536 × 864 on the laptop's built-in graphics in a development build. The village took 5.2 ms. Sixty frames a second allows 16.7 ms.
 

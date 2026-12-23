@@ -56,8 +56,17 @@ export default function ControlsCard() {
           ),
           or: "or click the ground",
         },
-        { what: "Look around", keys: <Or>drag with the mouse; the wheel comes closer</Or> },
-        { what: "Run", keys: <Keycap wide>Shift</Keycap>, or: "held while you walk" },
+        { what: "Look around", keys: <Or>move the mouse; the wheel comes closer</Or> },
+        {
+          what: "Run, jump",
+          keys: (
+            <>
+              <Keycap wide>Shift</Keycap>
+              <Or>held while you walk,</Or>
+              <Keycap wide>Space</Keycap>
+            </>
+          ),
+        },
         { what: "Look closely: clues stand out", keys: <Keycap>Q</Keycap>, or: "held" },
         { what: "Talk, look, or go through a door", keys: <Keycap>E</Keycap>, or: "when its name shows above it, or click it" },
         {
@@ -91,6 +100,7 @@ export default function ControlsCard() {
       ]
     : [
         { what: "Walk", keys: <Tap>Drag on the left side, or tap the ground</Tap> },
+        { what: "Run, jump", keys: <Tap>Drag past the ring; the Jump button</Tap> },
         { what: "Look around", keys: <Tap>Drag on the right side</Tap> },
         { what: "Look closely: clues stand out", keys: <Tap>Look closely, at the top</Tap> },
         { what: "Talk, look, or go through a door", keys: <Tap>Tap it, or the name above it</Tap> },

@@ -15,7 +15,7 @@ import { useWalk } from "./state";
 
 const v = (a: V3 | readonly number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 const at0 = new THREE.Vector3(), at1 = new THREE.Vector3();
-type Actor = { p: Person; way: V2[]; goal: V2; yaw: number; face: THREE.Vector3 | null; pose: string; leads: boolean };
+type Actor = { p: Person; way: V2[]; goal: V2; yaw: number; face: THREE.Vector3 | null; pose: string; leads: boolean; /** Hurrying along just now. */ trot: boolean };
 type Extra = { p: Person; shows: number; strolls: boolean; way: V2[]; rest: number };
 type Wheel = { x: number; z: number; hub: number; r: number; n: number };
 /** The light groups, in the order the stalls are mended. */
@@ -36,7 +36,7 @@ export class MelaWorld extends Director {
 
   constructor(stage: Stage) {
     super(stage); this.torch = this.makeTorch(); stage.scene.add(this.torch); this.fireworks = new Fireworks(stage.mood); stage.scene.add(this.fireworks.mesh);
-    stage.onNear = (n) => this.near(n); stage.onStep = (e) => { const p = stage.player; if (e.who === p || (p && Math.hypot(e.x - p.pos.x, e.z - p.pos.z) < 4 && Math.random() < .4)) sfx.step("snow"); };
+    stage.onNear = (n) => this.near(n); stage.onStep = (e) => { const p = stage.player; if (e.who === p || (p && Math.hypot(e.x - p.pos.x, e.z - p.pos.z) < 4 && Math.random() < .4)) this.footfall(e.who.speed); };
     stage.onHover = (t, x, y) => { const { w, h } = stage.size, W = useWalk.getState(); if (!t || this.busy) { if (W.hover) useWalk.setState({ hover: null }); return; } useWalk.setState({ hover: { label: t.label, kind: t.kind, x: (x / w) * 100, y: (y / h) * 100, use: () => undefined } }); };
     stage.input.onUse = () => this.use(true);
     this.subs.push(useWorkshop.subscribe((s, p) => { if (s.screen === p.screen && s.stall === p.stall && s.beat === p.beat && s.taunt === p.taunt) return; if (s.screen === "title") return; if (s.stall < p.stall || (p.screen === "end" && s.screen === "stall")) void this.show(); else if (!this.entering) this.sync(); }));
@@ -66,9 +66,9 @@ export class MelaWorld extends Director {
   /** Everybody who is at the mela tonight. */
   private async fill() {
     const I = this.info.people, s = this.stage, st = this.st, jobs: Promise<unknown>[] = [], stand = (id: string, body: string, mark: string, o: { scale?: number; tint?: string; solid?: boolean } = {}) => { const a = I[mark]; return s.add(id, body, a.at[0], a.at[1], (a.ry * Math.PI) / 180, o).then((p) => { p.pose = POSES[a.pose ?? "stand"] ?? POSES.stand; return p; }); };
-    for (const who of CAST) jobs.push(stand(who, who, this.markOf(who)).then((p) => { p.radius = 0; const a = I[this.markOf(who)]; this.actors.set(who, { p, way: [], goal: a.at, yaw: (a.ry * Math.PI) / 180, face: null, pose: "stand", leads: false }); }));
+    for (const who of CAST) jobs.push(stand(who, who, this.markOf(who)).then((p) => { p.radius = 0; p.soft = .3; const a = I[this.markOf(who)]; this.actors.set(who, { p, way: [], goal: a.at, yaw: (a.ry * Math.PI) / 180, face: null, pose: "stand", leads: false, trot: false }); }));
     ["chaiwala", "chaatwala", "lassiwala", "wheelman", "balloons"].forEach((n, i) => jobs.push(stand(n, "villager", n, { tint: CLOTHES[i * 2 + 1 - (i > 3 ? 6 : 0)] })));
-    const kids = s.tier === "low" ? 3 : 6; for (let i = 0; i < kids; i++) jobs.push(stand(`kid${i}`, i % 3 === 1 ? "bunty" : "pinky", `kid${i}`, { scale: .7 + (i % 3) * .04, tint: CLOTHES[(i + 2) % 8] }).then((p) => { p.radius = 0; }));
+    const kids = s.tier === "low" ? 3 : 6; for (let i = 0; i < kids; i++) jobs.push(stand(`kid${i}`, i % 3 === 1 ? "bunty" : "pinky", `kid${i}`, { scale: .7 + (i % 3) * .04, tint: CLOTHES[(i + 2) % 8] }).then((p) => { p.radius = 0; p.soft = .2; }));
     const many = s.tier === "high" ? 15 : s.tier === "mid" ? 9 : 4; for (let i = 0; i < many; i++) jobs.push(stand(`crowd${i}`, i % 7 === 5 ? "bunty" : i % 2 ? "villager-f" : "villager", `crowd${i}`, { scale: .94 + ((i * 7) % 5) * .025, tint: CLOTHES[(i * 3) % 8] }).then((p) => { p.fade = 0; this.crowd.push({ p, shows: 1 + Math.floor(i / 2.2), strolls: i % 3 === 2, way: [], rest: 2 + i }); }));
     if (s.tier === "high") [[2, "villager-f"], [4, "villager"], [7, "villager-f"], [9, "pinky"]].forEach(([car, body], i) => jobs.push(s.add(`rider${i}`, body as string, 0, 0, 0, { tint: CLOTHES[(i + 3) % 8] }).then((p) => { p.pose = POSES.sit; p.radius = 0; this.riders.push({ p, car: car as number, side: i % 2 ? .28 : -.28 }); })));
     await Promise.all(jobs); this.torch.visible = false; for (const g of LIGHTS) s.levels[g] = this.want(g); s.levels.strings = this.want("strings"); if (this.faced) this.turnPuppets(1); this.wheel(0); this.refresh(); void st;
@@ -95,7 +95,7 @@ export class MelaWorld extends Director {
     const at = this.target; if (at) this.station = this.id + at.spot; this.target = null; this.clearLead(); this.stage.stop(); const st = this.st, b = JOB.stalls[st.stall].beats[st.beat]; if (!b) return; this.refresh();
     if (b.kind === "say" && b.place === "ride") return this.ride();
     // Whoever is still on the way is here by the time anybody speaks.
-    for (const a of this.actors.values()) { const left = Math.hypot(a.goal[0] - a.p.pos.x, a.goal[1] - a.p.pos.z); if (left > 1.1) { a.p.place(a.goal[0], a.goal[1], a.face ? Math.atan2(a.face.x - a.goal[0], a.face.z - a.goal[1]) : a.yaw); a.way = []; } }
+    const opens = b.kind === "say" ? b.lines[0]?.who : null; for (const [who, a] of this.actors) { const left = Math.hypot(a.goal[0] - a.p.pos.x, a.goal[1] - a.p.pos.z); if (left > 1.1 && (first || who === opens || left > 3.2 || !a.way.length)) { if (!first) a.p.fade = 0; a.p.place(a.goal[0], a.goal[1], a.face ? Math.atan2(a.face.x - a.goal[0], a.face.z - a.goal[1]) : a.yaw); a.way = []; } }
     const spot = this.station.slice(this.id.length), w = spot ? this.where(spot) : null; this.aim = w && b.kind !== "say" ? w.look : null; if (b.kind === "showdown") { const q = this.actors.get("babu")!.p; this.faceShot(q, this.stage.player!.pos, { close: true }); } else if (b.kind !== "say" && w) this.thingShot(w.look, { near: b.kind === "switch" ? 2.1 : 1.7, cut: first });
     useWalk.setState({ open: true, task: null }); this.lock();
   }
@@ -166,20 +166,27 @@ export class MelaWorld extends Director {
   private send(a: Actor, mark: string, leads = false) { const m = this.info.people[mark], p = a.p; if (!m) return; a.goal = m.at; a.yaw = (m.ry * Math.PI) / 180; a.face = null; a.leads = leads; a.way = Math.hypot(m.at[0] - p.pos.x, m.at[1] - p.pos.z) > .25 ? (this.stage.place!.floor.path(p.pos.x, p.pos.z, m.at[0], m.at[1]) ?? []) : []; if (!a.way.length) p.faceYaw(a.yaw); }
   /** Bua and Pinky come and look: one on either side of where the player will stand. */
   private gather(stand: V2, look: THREE.Vector3) {
-    const F = this.stage.place!.floor; let dx = look.x - stand[0], dz = look.z - stand[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; const taken: V2[] = [stand];
+    const F = this.stage.place!.floor; let dx = look.x - stand[0], dz = look.z - stand[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; const taken: V2[] = [stand]; for (const [n, q] of this.stage.people) if (n !== "bua" && n !== "pinky" && q.fade > .5) taken.push([q.pos.x, q.pos.z]);
     (["bua", "pinky"] as Who[]).forEach((who, i) => { const a = this.actors.get(who)!, s = i ? -1 : 1; let best: V2 | null = null; for (const [w, f] of [[1.05, .1], [1.25, -.4], [-1.05, .1], [-1.3, -.45], [.8, -1.1], [-.8, -1.1], [1.6, -.9], [-1.6, -.9]]) { const c: V2 = [stand[0] - dz * w * s + dx * f, stand[1] + dx * w * s + dz * f]; if (F.free(c[0], c[1], .28) && taken.every((t) => Math.hypot(t[0] - c[0], t[1] - c[1]) > .75)) { best = c; break; } } if (!best) return; taken.push(best); a.goal = best; a.face = look.clone(); a.leads = false; a.way = F.path(a.p.pos.x, a.p.pos.z, best[0], best[1]) ?? []; });
   }
-  private step(p: Person, way: V2[], speed: number): boolean { p.want.x = p.want.z = 0; const w = way[0]; if (!w) return false; const dx = w[0] - p.pos.x, dz = w[1] - p.pos.z, d = Math.hypot(dx, dz); if (d < (way.length > 1 ? .3 : .15)) { way.shift(); return way.length > 0; } const s = speed * (way.length > 1 ? 1 : Math.min(1, d * 1.5 + .25)); p.want.x = (dx / d) * s; p.want.z = (dz / d) * s; return true; }
+  /** How far they still have to walk. */
+  private togo(p: Person, way: V2[]) { let x = p.pos.x, z = p.pos.z, s = 0; for (const [a, b] of way) { s += Math.hypot(a - x, b - z); x = a; z = b; } return s; }
+  private step(p: Person, way: V2[], speed: number): boolean { p.want.x = p.want.z = 0; const w = way[0]; if (!w) return false; const dx = w[0] - p.pos.x, dz = w[1] - p.pos.z, d = Math.hypot(dx, dz); if (d < (way.length > 1 ? .3 : .15)) { way.shift(); return way.length > 0; } const left = d + way.slice(1).reduce((q, a, i) => q + Math.hypot(a[0] - way[i][0], a[1] - way[i][1]), 0), s = Math.min(speed, Math.max(.45, Math.sqrt(8 * Math.max(0, left - .05)))); p.want.x = (dx / d) * s; p.want.z = (dz / d) * s; return true; }
   private walkers(dt: number) {
     const pl = this.stage.player!, cam = this.stage.eye.cam.position; for (const [who, a] of this.actors) {
       const p = a.p, had = a.way.length > 0; if (this.riding && who === "pinky") continue; const far = Math.hypot(p.pos.x - pl.pos.x, p.pos.z - pl.pos.z);
       // Bua shows the way, and waits when the player falls behind.
       if (had && a.leads && far > 7.5 && a.way.length > 1 && !this.busy) { p.want.x = p.want.z = 0; p.turnTo(pl.pos.x, pl.pos.z); continue; }
-      const pace = this.riding ? .75 : who === "pinky" ? 2.9 : far > 14 ? 3.2 : who === "bua" ? (a.leads && far < 3 ? 2.35 : 1.95) : 1.9; if (!this.step(p, a.way, pace) && had) { if (a.face) p.turnTo(a.face.x, a.face.z); else p.faceYaw(a.yaw); }
+      // Bua walks briskly, and trots when the player is at her heels or she has fallen a long way behind.
+      a.trot = a.trot ? far < 4.2 || far > 9 : (pl.speed > 2.4 && far < 2.6) || far > 14; let pace = this.riding ? .75 : who === "pinky" ? 2.5 : who === "bua" ? (a.leads && a.trot ? 2.9 : far > 14 ? 3 : 1.6) : far > 14 ? 3 : 1.6;
+      // They mean to be there when the player is: whoever runs makes them run.
+      if (had && !this.riding && (who === "bua" || who === "pinky")) { const w = this.busy ? null : this.target && this.where(this.target.spot), mine = this.togo(p, a.way), time = w ? Math.hypot(w.stand[0] - pl.pos.x, w.stand[1] - pl.pos.z) * 1.12 / Math.max(1.4, pl.speed) : .8; const need = mine / Math.max(.4, time); if (need > 2.2) pace = Math.max(pace, Math.min(who === "bua" ? 4.1 : 4.8, need)); }
+      // Somebody stands where they were going: near enough.
+      const end = a.way[a.way.length - 1]; if (end && far < .85 && Math.hypot(end[0] - pl.pos.x, end[1] - pl.pos.z) < .55) a.way = []; if (!this.step(p, a.way, pace) && had) { if (a.face) p.turnTo(a.face.x, a.face.z); else p.faceYaw(a.yaw); }
     }
     let n = 0; for (let i = 0; i < 8; i++) if (this.on(i)) n++; n = Math.max(n, this.st.lit); for (const c of this.crowd) {
       const p = c.p, here = this.dusk >= 0 || n >= c.shows, near = Math.hypot(p.pos.x - cam.x, p.pos.z - cam.z) < .85 && this.stage.eye.busy; p.fade += ((here && !near ? 1 : 0) - p.fade) * Math.min(1, dt * (near ? 9 : 1.6)); if (p.fade < .01) p.fade = 0; p.radius = here ? .3 : 0; if (!here || !c.strolls || n < 2) continue;
-      if (!this.step(p, c.way, .95) && (c.rest -= dt) < 0) { c.rest = 4 + Math.random() * 9; const all = this.info.people, to = all[`crowd${Math.floor(Math.random() * 16)}`], F = this.stage.place!.floor, g = F.nearest(to.at[0] + Math.random() * 1.6 - .8, to.at[1] + Math.random() * 1.6 - .8); if (Math.hypot(g[0] - pl.pos.x, g[1] - pl.pos.z) > 2) c.way = F.path(p.pos.x, p.pos.z, g[0], g[1]) ?? []; }
+      if (!this.step(p, c.way, .95) && (c.rest -= dt) < 0) { c.rest = 4 + Math.random() * 9; const all = this.info.people, to = all[`crowd${Math.floor(Math.random() * 16)}`], F = this.stage.place!.floor, g = F.nearest(to.at[0] + Math.random() * 1.6 - .8, to.at[1] + Math.random() * 1.6 - .8); const free = this.crowd.every((o) => { const e = o.way[o.way.length - 1] ?? [o.p.pos.x, o.p.pos.z]; return o === c || Math.hypot(e[0] - g[0], e[1] - g[1]) > .85; }); if (free && Math.hypot(g[0] - pl.pos.x, g[1] - pl.pos.z) > 2) c.way = F.path(p.pos.x, p.pos.z, g[0], g[1], F.extra) ?? []; }
       if (c.way.length && Math.hypot(p.pos.x - pl.pos.x, p.pos.z - pl.pos.z) < .9) { p.want.x = p.want.z = 0; p.turnTo(pl.pos.x, pl.pos.z); }
     }
   }

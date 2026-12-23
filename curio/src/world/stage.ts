@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Eye } from "./camera";
-import { effects, Glints, PRINT, Prints, weather } from "./fx";
+import { effects, Glints, PRINT, Prints, Puffs, weather } from "./fx";
 import { Floor } from "./floor";
 import { Input } from "./input";
 import { inkLines, Mood, sky, texture, texturesReady, worldMaterial, type Lightmaps } from "./paint";
@@ -17,23 +17,29 @@ export type Near = { thing: Thing; x: number; y: number } | null;
 
 type Loaded = { file: PlaceFile; group: THREE.Group; floor: Floor; levels: THREE.Color[]; movers: Record<string, THREE.Object3D>; sway: { value: number }; snow: THREE.Object3D | null };
 const files = new Map<string, Promise<PlaceFile>>();
+/** Every spot the game sends somebody to must be one a body can stand on: ease those that touch a wall or a table out of it. */
+function reachable(o: unknown, floor: Floor) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return; const q = o as Record<string, unknown>; for (const k of Object.keys(q)) { const at = q[k]; if ((k === "stand" || k === "talk") && Array.isArray(at) && at.length === 2) { const p = { x: at[0] as number, z: at[1] as number }; floor.settle(p); at[0] = p.x; at[1] = p.z; } else reachable(at, floor); }
+}
 export const fetchPlace = (n: string) => { let p = files.get(n); if (!p) { p = loadPlace(n); p.catch(() => files.delete(n)); files.set(n, p); } return p; };
 
 export class Stage {
-  readonly renderer: THREE.WebGLRenderer; readonly scene = new THREE.Scene(); readonly mood = new Mood(); readonly eye = new Eye(); readonly input: Input; readonly prints = new Prints(this.mood); readonly glints = new Glints(this.mood);
+  readonly renderer: THREE.WebGLRenderer; readonly scene = new THREE.Scene(); readonly mood = new Mood(); readonly eye = new Eye(); readonly input: Input; readonly prints = new Prints(this.mood); readonly glints = new Glints(this.mood); readonly puffs = new Puffs(this.mood); /** What lies under people's feet here. */ underfoot: "snow" | "dust" | "wet" | "floor" = "floor";
   place: Loaded | null = null; player: Person | null = null; people = new Map<string, Person>(); things: Thing[] = []; tier: Tier = "high"; paused = false; time = 0; frames = 0;
   /** Light groups the game has changed: name to brightness. */
   readonly levels: Record<string, number> = {};
-  onNear: ((n: Near) => void) | null = null; onFrame: ((dt: number) => void) | null = null; onStep: ((e: StepEvent & { who: Person }) => void) | null = null; onArrive: ((what: string) => void) | null = null; onHover: ((t: Thing | null, x: number, y: number) => void) | null = null;
-  /** Keep the player out of the picture (title screens, scenes about somebody else). */ hidden = false; walkSpeed = 2.15; runSpeed = 4.3; private raf = 0; private last = 0; private route: V2[] = []; private then: (() => void) | null = null; private routeRun = false; private nearId = ""; private cube = Array.from({ length: 6 }, () => new THREE.Vector3()); private slow = 0; private ratio = 1; private held = 0; private ro: ResizeObserver; private dark = 0; private darkTo = 0; private hover: V2 | null = null; private stuck = 0;
+  onNear: ((n: Near) => void) | null = null; onFrame: ((dt: number) => void) | null = null; onStep: ((e: StepEvent & { who: Person }) => void) | null = null; onArrive: ((what: string) => void) | null = null; onJump: (() => void) | null = null; onHop: ((who: Person, what: "up" | "down", hard: number) => void) | null = null; onHover: ((t: Thing | null, x: number, y: number) => void) | null = null;
+  /** Keep the player out of the picture (title screens, scenes about somebody else). */ hidden = false; /** Metres a second. */ readonly speeds = { hush: 1.25, walk: 1.75, jog: 3.2, sprint: 5.6 }; /** Creep instead of jogging: somebody might hear. */ quiet = false; private raf = 0; private last = 0; private usual = .017; private route: V2[] = []; private then: (() => void) | null = null; private routeRun = false; private nearId = ""; private cube = Array.from({ length: 6 }, () => new THREE.Vector3()); private slow = 0; private ratio = 1; private ro: ResizeObserver; private dark = 0; private darkTo = 0; private hover: V2 | null = null; private stuck = 0;
 
   constructor(private host: HTMLElement) {
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true, powerPreference: "high-performance", alpha: false })); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.setClearColor(0x0b0d14); r.info.autoReset = true;
-    const c = r.domElement; c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none"; host.append(c); this.input = new Input(c); this.eye.cam.layers.enable(1); this.prints.mesh.layers.set(1); this.glints.mesh.layers.set(1); this.prints.floor = this.high; this.scene.add(this.prints.mesh, this.glints.mesh); this.scene.matrixWorldAutoUpdate = true;
+    const c = r.domElement; c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none"; host.append(c); this.input = new Input(c); this.eye.cam.layers.enable(1); this.prints.mesh.layers.set(1); this.glints.mesh.layers.set(1); this.puffs.mesh.layers.set(1); this.prints.floor = this.high; this.scene.add(this.prints.mesh, this.glints.mesh, this.puffs.mesh); this.scene.matrixWorldAutoUpdate = true;
     const mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8, touch = matchMedia("(pointer: coarse)").matches; this.tier = mem <= 3 ? "low" : touch ? "mid" : "high"; this.ratio = Math.min(devicePixelRatio || 1, this.tier === "high" ? 2 : 1.5);
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(host); this.resize();
-    this.input.onLook = (x, y) => this.eye.turn(x, y); this.input.onZoom = (k) => this.eye.zoom(k); this.input.onTap = (x, y, d) => this.tap(x, y, d); this.input.onHover = (x, y) => { this.hover = [x, y]; };
-    this.last = performance.now(); const loop = (now: number) => { this.raf = requestAnimationFrame(loop); const dt = Math.min(.1, (now - this.last) / 1000); this.last = now; if (this.paused || document.hidden) return; this.tick(dt); }; this.raf = requestAnimationFrame(loop);
+    this.input.onLook = (x, y) => this.eye.turn(x, y); this.input.onZoom = (k) => this.eye.zoom(k); this.input.onTap = (x, y, d) => this.tap(x, y, d); this.input.onHover = (x, y) => { this.hover = [x, y]; }; this.input.onJump = () => { if (!this.eye.busy && this.player?.jump()) this.onJump?.(); };
+    this.last = performance.now(); const loop = (now: number) => { this.raf = requestAnimationFrame(loop); const took = Math.min(.1, (now - this.last) / 1000); this.last = now; if (this.paused || document.hidden) return;
+      // One slow frame must not throw everybody forward: time runs a little slow for it instead.
+      this.usual += (took - this.usual) * .12; this.tick(Math.min(took, Math.max(.03, this.usual * 1.7))); }; this.raf = requestAnimationFrame(loop);
   }
 
   dispose() { cancelAnimationFrame(this.raf); this.ro.disconnect(); this.input.dispose(); this.clearPlace(); for (const p of this.people.values()) p.dispose(); this.player?.dispose(); this.pool?.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
@@ -53,27 +59,42 @@ export class Stage {
     const groups = Object.keys(info.groups); effects(info.fx.filter((x) => !x.on), groups, this.mood).forEach((o) => group.add(o)); for (const n in movers) { const own = info.fx.filter((x) => x.on === n); if (own.length) effects(own, groups, this.mood).forEach((o) => movers[n].add(o)); } const many = this.tier === "high" ? 1 : .55; let snow: THREE.Object3D | null = null;
     if (opts.snow ?? info.fx.some((x) => x.kind === "snowfall")) group.add((snow = weather("snow", this.mood, Math.round(1900 * many)))); if (opts.rain ?? info.fx.some((x) => x.kind === "rain")) group.add((snow = weather("rain", this.mood, Math.round(1500 * many)))); if (info.fx.some((x) => x.kind === "dust")) group.add(weather("dust", this.mood, Math.round(260 * many))); if (info.fx.some((x) => x.kind === "sparks")) group.add(weather("embers", this.mood, Math.round(160 * many)));
     await texturesReady(); await this.renderer.compileAsync(group, this.eye.cam, this.scene).catch(() => undefined);
-    this.clearPlace(); this.scene.add(group); this.place = { file: f, group, floor: new Floor(info), levels: groups.map(() => new THREE.Color()), movers, sway, snow }; for (const k of Object.keys(this.levels)) delete this.levels[k];
-    this.prints.clear(); this.things = []; this.nearId = ""; const C = info.camera; this.eye.indoor = !!info.indoor; this.eye.top = info.ceiling ? info.ceiling - .22 : 99; this.eye.far = this.eye.dist = C?.dist ?? (info.indoor ? 2.7 : 3.4); this.eye.fov = C?.fov ?? 50; this.eye.pitch = C?.pitch ?? (info.indoor ? .2 : .13); this.lights(0);
+    const floor = new Floor(info); reachable(info, floor); this.clearPlace(); this.scene.add(group); this.place = { file: f, group, floor, levels: groups.map(() => new THREE.Color()), movers, sway, snow }; for (const k of Object.keys(this.levels)) delete this.levels[k];
+    this.prints.clear(); this.puffs.clear(); this.underfoot = info.wet ? "wet" : info.indoor ? "floor" : snow && info.fx.some((x) => x.kind === "snowfall") ? "snow" : "dust"; this.things = []; this.nearId = ""; const C = info.camera; this.eye.indoor = !!info.indoor; this.eye.top = info.ceiling ? info.ceiling - .22 : 99; this.eye.far = this.eye.dist = C?.dist ?? (info.indoor ? 2.7 : 3.4); this.eye.fov = C?.fov ?? 50; this.eye.pitch = C?.pitch ?? (info.indoor ? .2 : .13); this.lights(0);
   }
   private clearPlace() { const p = this.place; if (!p) return; this.scene.remove(p.group); p.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { for (const k of Array.isArray(m.material) ? m.material : [m.material]) k.dispose(); if (!p.file.parts.some((q) => q.geometry === m.geometry)) m.geometry.dispose(); } }); this.place = null; }
 
   async add(id: string, body: string, x: number, z: number, yaw: number, opts: { scale?: number; tint?: THREE.ColorRepresentation; solid?: boolean } = {}): Promise<Person> {
-    const p = new Person(body, opts.scale ?? 1); p.floor = this.high; p.pos.set(x, this.high(x, z), z); p.yaw = yaw; this.people.get(id)?.dispose(); this.people.set(id, p); p.onStep = (e) => this.onStep?.({ ...e, who: p }); this.scene.add(p.root); await p.load(this.mood, opts.tint); this.lit(p, true); return p;
+    const p = new Person(body, opts.scale ?? 1); p.floor = this.high; p.pos.set(x, this.high(x, z), z); p.yaw = yaw; this.people.get(id)?.dispose(); this.people.set(id, p); p.onStep = (e) => this.tread(p, e); this.scene.add(p.root); await p.load(this.mood, opts.tint); this.lit(p, true); return p;
+  }
+  /** A foot has come down: powder, dust or drops, by how fast they go. */
+  private tread(p: Person, e: StepEvent) { const v = p.speed, k = v > 4.2 ? 1 : v > 2.2 ? .62 : this.underfoot === "snow" || this.underfoot === "wet" ? .24 : 0; if (k && p.seen && p.fade > .5 && this.tier !== "low" && (this.underfoot !== "floor" || v > 4.2)) this.puffs.kick(this.underfoot, e.x, p.pos.y, e.z, -Math.sin(p.yaw) * k, -Math.cos(p.yaw) * k, k, p.light.uCube.value[2]); this.onStep?.({ ...e, who: p }); }
+  private bumped = 0;
+  /** The player walks into somebody: both feel it. */
+  private bumps(dt: number) { const p = this.player!; this.bumped = Math.max(0, this.bumped - dt); if (this.bumped || p.speed < .5 || p.airborne) return; const w = Math.hypot(p.want.x, p.want.z); if (w < 1) return; for (const q of this.people.values()) { const r = q.radius || q.soft; if (r <= 0 || q.fade < .5) continue; const dx = q.pos.x - p.pos.x, dz = q.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (d > r + .36 || (dx * p.want.x + dz * p.want.z) / (d * w) < .55) continue; const k = Math.min(1.5, .5 + w * .22); q.nudge(dx / d, dz / d, k, p.headAt(new THREE.Vector3())); p.nudge(-dx / d, -dz / d, k * .6); this.bumped = .9; return; } }
+  /** Friends make way: whoever the player walks into steps aside. */
+  private yield_(dt: number) {
+    const p = this.player!, F = this.place!.floor; if (this.hidden || p.pose.sit) return; for (const q of this.people.values()) {
+      if (!q.soft || q.fade < .5 || q.pose.sit) continue; const dx = q.pos.x - p.pos.x, dz = q.pos.z - p.pos.z, d = Math.hypot(dx, dz), room = q.soft + .28 - d; if (room <= 0 || Math.abs(q.pos.y - p.pos.y) > .6) continue;
+      const ux = d > .02 ? dx / d : Math.cos(p.yaw), uz = d > .02 ? dz / d : -Math.sin(p.yaw), on = Math.hypot(p.want.x, p.want.z), own = Math.hypot(q.want.x, q.want.z) > .3, side = (on > .5 ? p.want.z * ux - p.want.x * uz : own ? q.want.x * uz - q.want.z * ux : 1) < 0 ? -1 : 1, k = Math.min(room, dt * Math.max(1.5, p.speed * .9)), turn = on > .5 || own ? .6 : 0;
+      q.pos.x += (ux + uz * side * turn) * k; q.pos.z += (uz - ux * side * turn) * k; F.settle(q.pos, .22);
+    }
   }
   remove(id: string) { this.people.get(id)?.dispose(); this.people.delete(id); }
   /** Height of the ground at a point of the place that is open now. */
   readonly high = (x: number, z: number) => this.place?.floor.y(x, z) ?? 0;
-  async cast(body: string, scale = 1): Promise<Person> { const p = new Person(body, scale); p.floor = this.high; this.scene.add(p.root); p.onStep = (e) => this.onStep?.({ ...e, who: p }); await p.load(this.mood); this.player?.dispose(); this.player = p; return p; }
+  async cast(body: string, scale = 1): Promise<Person> { const p = new Person(body, scale); p.floor = this.high; this.scene.add(p.root); p.onStep = (e) => this.tread(p, e); await p.load(this.mood); p.onHop = (w, h) => { if (w === "down") this.eye.land(h); this.puffs.kick(this.underfoot, p.pos.x, p.pos.y, p.pos.z, 0, 0, w === "down" ? .55 + h * .4 : .4, p.light.uCube.value[2], w === "down"); this.onHop?.(p, w, h); }; this.player?.dispose(); this.player = p; return p; }
   private lit(p: Person, now = false) { if (!this.place) return; probeLight(this.place.file, this.place.levels, p.pos.x, p.pos.z, this.cube); if (now) for (let i = 0; i < 25; i++) p.shine(this.cube); else p.shine(this.cube); }
 
   // ------------------------------------------------------------ getting about
   /** Send the player somewhere; done runs on arrival. */
-  go(to: V2, done?: () => void, run?: boolean) { const p = this.player, f = this.place?.floor; if (!p || !f) return; const way = f.path(p.pos.x, p.pos.z, to[0], to[1]); if (!way) { done?.(); return; } const far = way.reduce((s, w, i) => s + Math.hypot(w[0] - (i ? way[i - 1][0] : p.pos.x), w[1] - (i ? way[i - 1][1] : p.pos.z)), 0); this.route = way; this.then = done ?? null; this.routeRun = run ?? far > 5.5; this.stuck = 0; }
+  go(to: V2, done?: () => void, run?: boolean) { const p = this.player, f = this.place?.floor; if (!p || !f) return; const way = f.path(p.pos.x, p.pos.z, to[0], to[1], f.extra); if (!way) { done?.(); return; } const far = way.reduce((s, w, i) => s + Math.hypot(w[0] - (i ? way[i - 1][0] : p.pos.x), w[1] - (i ? way[i - 1][1] : p.pos.z)), 0); this.route = way; this.bound = ""; this.then = done ?? null; this.routeRun = run ?? far > (this.place!.file.info.indoor ? 9 : 4); this.stuck = 0; }
   stop() { this.route = []; this.then = null; if (this.player) this.player.want.x = this.player.want.z = 0; }
   get walking() { return this.route.length > 0; }
+  /** How a story scene moves the player's own body: said afresh every frame. */ led: { x: number; z: number } | null = null;
   /** Walk up to a thing, face it and use it. */
-  approach(t: Thing) { this.go(t.stand, () => { const p = this.player; if (p && t.turn !== false) p.turnTo(t.look.x, t.look.z); t.use(); }); }
+  approach(t: Thing) { if (this.walking && this.bound === t.id) return; this.go(t.stand, () => { const p = this.player; if (p && t.turn !== false) p.turnTo(t.look.x, t.look.z); t.use(); }); this.bound = this.walking ? t.id : ""; }
+  /** What they are walking up to: asking for it twice must not start the walk again. */ private bound = "";
   private tap(x: number, y: number, double: boolean) {
     const t = this.pick(x, y); if (t) { this.approach(t); return; } const at = this.ground(x, y); if (at) { this.go(this.place!.floor.nearest(...at), undefined, double || undefined); this.marker(at); }
   }
@@ -94,30 +115,32 @@ export class Stage {
     if (P) { P.sway.value = this.time; const s = P.movers; for (const n in s) { const m = P.file.info.movers[n]; if (m.swing === "sign") s[n].rotation.x = Math.sin(this.time * 1.25) * .07 + Math.sin(this.time * .53) * .06; } }
     this.input.poll(dt);
     if (p && P) {
-      const i = this.input.move, m = Math.hypot(i.x, i.y); p.want.x = p.want.z = 0;
+      const i = this.input.move, m = Math.hypot(i.x, i.y); p.want.x = this.led?.x ?? 0; p.want.z = this.led?.z ?? 0; this.led = null;
       if (m > .08) {
-        this.route = []; this.then = null; this.held += dt; const y = this.eye.yaw, fx = Math.sin(y), fz = Math.cos(y); let dx = fx * i.y - fz * i.x, dz = fz * i.y + fx * i.x; const l = Math.hypot(dx, dz); dx /= l; dz /= l; const base = this.input.run ? this.runSpeed : P.file.info.indoor ? this.walkSpeed * .86 : this.walkSpeed + ease(1.0, 2.2, this.held) * .75, v = base * Math.min(1, m * 1.1); p.want.x = dx * v; p.want.z = dz * v;
+        this.route = []; this.then = null; const y = this.eye.yaw, fx = Math.sin(y), fz = Math.cos(y); let dx = fx * i.y - fz * i.x, dz = fz * i.y + fx * i.x; const l = Math.hypot(dx, dz); dx /= l; dz /= l; const G = this.speeds, slow = this.quiet || P.file.info.indoor, run = this.input.run; const v = run ? (slow ? G.jog : G.sprint) : this.quiet ? G.hush * Math.min(1, .35 + m * .7) : this.input.thumb && !slow && m > .66 ? G.jog : G.walk * Math.min(1, .3 + m * 1.1); p.want.x = dx * v; p.want.z = dz * v;
       } else {
-        this.held = 0; if (this.route.length) {
+        if (this.route.length) {
           const [tx, tz] = this.route[0], dx = tx - p.pos.x, dz = tz - p.pos.z, d = Math.hypot(dx, dz), end = this.route.length === 1; const total = d + this.route.slice(1).reduce((s, w, k) => s + Math.hypot(w[0] - this.route[k][0], w[1] - this.route[k][1]), 0); this.stuck = p.speed < .25 ? this.stuck + dt : 0;
-          if (d < (end ? .10 : .32) || (end && this.stuck > .8) || this.stuck > 2.2) { this.route.shift(); if (!this.route.length) { const f = this.then; this.then = null; f?.(); } } else { const v = Math.min(this.routeRun ? this.runSpeed * .88 : this.walkSpeed, Math.max(.5, total * 2.6)); p.want.x = (dx / d) * v; p.want.z = (dz / d) * v; }
+          if (d < (end ? .10 : p.speed > 2 ? .42 : .3) || (end && this.stuck > .8) || this.stuck > 2.2) { this.route.shift(); if (!this.route.length) { const f = this.then; this.then = null; f?.(); } } else { const v = Math.min(this.routeRun && !this.quiet ? this.speeds.jog : this.quiet ? this.speeds.hush : this.speeds.walk, Math.max(.5, Math.sqrt(11 * Math.max(0, total - .06)))); p.want.x = (dx / d) * v; p.want.z = (dz / d) * v; }
         }
       }
-      P.floor.extra = [...this.people.values()].filter((q) => q.fade > .5 && q.radius > 0).map((q) => ({ x: q.pos.x, z: q.pos.z, r: q.radius })); p.update(dt, (v) => P.floor.settle(v)); this.lit(p);
+      P.floor.extra = [...this.people.values()].filter((q) => q.fade > .5 && q.radius > 0).map((q) => ({ x: q.pos.x, z: q.pos.z, r: q.radius })); p.glance = this.eye.busy ? null : this.eye.yaw; p.update(dt, (v) => P.floor.settle(v)); this.lit(p); this.bumps(dt); this.yield_(dt); if (p.skids && this.tier !== "low" && this.frames % 3 === 0 && this.underfoot !== "floor") this.puffs.kick(this.underfoot, p.pos.x + Math.sin(p.yaw) * .2, p.pos.y, p.pos.z + Math.cos(p.yaw) * .2, Math.sin(p.yaw) * .7, Math.cos(p.yaw) * .7, .5, p.light.uCube.value[2]);
     }
     let n = 0; for (const q of this.people.values()) {
       // Nobody is worked out while out of sight, and those far off move every second or fourth frame.
       n++; if (q.fade < .01 && !q.root.visible) continue; const c = this.eye.cam.position, d = Math.hypot(q.pos.x - c.x, q.pos.z - c.z), every = d > 30 || (!q.seen && d > 6) ? 4 : d > 15 ? 2 : 1; if ((this.frames + n) % every) continue;
       q.update(dt * every, q.bound && P ? (v) => P.floor.settle(v, .22) : undefined); if ((this.frames + n) % (3 * every) === 0) this.lit(q);
     }
-    this.onFrame?.(dt); const cam = this.eye; if (p) { const { w, h } = this.size; cam.update(dt, { pos: p.pos, yaw: p.yaw, speed: p.speed, scale: p.scale }, P?.floor ?? null, w / h < 1.05 ? 1 : 0); const close = cam.cam.position.distanceTo(new THREE.Vector3(p.pos.x, p.pos.y + 1.35 * p.scale, p.pos.z)); p.fade = this.hidden ? 0 : cam.busy ? Math.max(p.fade, .999) : ease(.45, 1.0, close); }
+    this.onFrame?.(dt); const cam = this.eye; if (p) { const { w, h } = this.size; cam.update(dt, { pos: p.pos, yaw: p.yaw, speed: p.speed, scale: p.scale, crouch: p.low, phase: p.moment, up: p.height0 }, P?.floor ?? null, w / h < 1.05 ? 1 : 0); const close = cam.cam.position.distanceTo(new THREE.Vector3(p.pos.x, p.pos.y + 1.35 * p.scale, p.pos.z)); p.fade = this.hidden ? 0 : cam.busy ? Math.max(p.fade, .999) : ease(.45, 1.0, close); }
     this.nearest(); if (this.hover && this.onHover && this.frames % 4 === 0) { const t = this.input.enabled ? this.pick(...this.hover) : null; this.onHover(t, ...this.hover); this.renderer.domElement.style.cursor = t ? "pointer" : ""; }
     { const c = cam.cam; c.updateMatrixWorld(); this.view.setFromProjectionMatrix(this.vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); const see = (q: Person) => { this.ball.center.set(q.root.position.x, q.root.position.y + .9, q.root.position.z); this.ball.radius = 1.7; q.detail(this.view.intersectsSphere(this.ball), c.position.distanceTo(this.ball.center)); }; for (const q of this.people.values()) see(q); if (this.player) see(this.player); }
     this.reflect(cam.cam); this.renderer.render(this.scene, cam.cam); this.pace(dt);
   }
   private nearest() {
     const p = this.player; if (!p || !this.onNear) return; let best: Thing | null = null, d = 1; if (this.input.enabled && !this.eye.busy) for (const t of this.things) { if (t.quiet) continue; const r = t.reach ?? (t.kind === "go" ? 1.5 : 1.7), dx = t.stand[0] - p.pos.x, dz = t.stand[1] - p.pos.z, q = Math.min(Math.hypot(dx, dz), Math.hypot(t.look.x - p.pos.x, t.look.z - p.pos.z)); if (q > r) continue; const facing = Math.abs(wrap(Math.atan2(t.look.x - p.pos.x, t.look.z - p.pos.z) - p.yaw)), score = q / r + facing * .22 - (t.id === this.nearId ? .12 : 0); if (score < d) { d = score; best = t; } }
-    this.nearId = best?.id ?? ""; if (!best) return this.onNear(null); const s = this.project(best.look); this.onNear(s.z > 1 ? null : { thing: best, x: s.x, y: s.y });
+    this.nearId = best?.id ?? ""; if (!best) return this.onNear(null); const s = this.project(best.look);
+    // Something close behind the camera can still be used: its name waits at the foot of the picture.
+    this.onNear(s.z > 1 ? { thing: best, x: .5, y: .86 } : { thing: best, x: s.x, y: s.y });
   }
   // ------------------------------------------------------------ wet ground
   private pool: THREE.WebGLRenderTarget | null = null; private under = new THREE.PerspectiveCamera();
