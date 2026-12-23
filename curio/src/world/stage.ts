@@ -80,6 +80,13 @@ export class Stage {
       q.pos.x += (ux + uz * side * turn) * k; q.pos.z += (uz - ux * side * turn) * k; F.settle(q.pos, .22);
     }
   }
+  /** The view turns freely, so friends end up in front of the lens: let the player be seen through them. */
+  private unveil(dt: number) {
+    const p = this.player!, c = this.eye.cam.position, dx = p.pos.x - c.x, dz = p.pos.z - c.z, L2 = dx * dx + dz * dz || 1, on = !this.hidden && !this.eye.busy; for (const q of this.people.values()) {
+      let want = 1; if (on) { const x = q.pos.x - c.x, z = q.pos.z - c.z, t = (x * dx + z * dz) / L2; if (t > -.1 && t < .88 && c.y + (p.pos.y + 1.3 - c.y) * t < q.pos.y + q.height * q.scale + .1) want = .16 + .84 * ease(.26, .48, Math.abs(x * dz - z * dx) / Math.sqrt(L2)); }
+      q.veil += (want - q.veil) * Math.min(1, dt * (want < q.veil ? 9 : 5));
+    }
+  }
   remove(id: string) { this.people.get(id)?.dispose(); this.people.delete(id); }
   /** Height of the ground at a point of the place that is open now. */
   readonly high = (x: number, z: number) => this.place?.floor.y(x, z) ?? 0;
@@ -131,7 +138,7 @@ export class Stage {
       n++; if (q.fade < .01 && !q.root.visible) continue; const c = this.eye.cam.position, d = Math.hypot(q.pos.x - c.x, q.pos.z - c.z), every = d > 30 || (!q.seen && d > 6) ? 4 : d > 15 ? 2 : 1; if ((this.frames + n) % every) continue;
       q.update(dt * every, q.bound && P ? (v) => P.floor.settle(v, .22) : undefined); if ((this.frames + n) % (3 * every) === 0) this.lit(q);
     }
-    this.onFrame?.(dt); const cam = this.eye; if (p) { const { w, h } = this.size; cam.update(dt, { pos: p.pos, yaw: p.yaw, speed: p.speed, scale: p.scale, crouch: p.low, phase: p.moment, up: p.height0 }, P?.floor ?? null, w / h < 1.05 ? 1 : 0); const close = cam.cam.position.distanceTo(new THREE.Vector3(p.pos.x, p.pos.y + 1.35 * p.scale, p.pos.z)); p.fade = this.hidden ? 0 : cam.busy ? Math.max(p.fade, .999) : ease(.45, 1.0, close); }
+    this.onFrame?.(dt); const cam = this.eye; if (p) { const { w, h } = this.size; cam.update(dt, { pos: p.pos, yaw: p.yaw, speed: p.speed, scale: p.scale, crouch: p.low, phase: p.moment, up: p.height0 }, P?.floor ?? null, w / h < 1.05 ? 1 : 0); this.unveil(dt); const close = cam.cam.position.distanceTo(new THREE.Vector3(p.pos.x, p.pos.y + 1.35 * p.scale, p.pos.z)); p.fade = this.hidden ? 0 : cam.busy ? Math.max(p.fade, .999) : ease(.45, 1.0, close); }
     this.nearest(); if (this.hover && this.onHover && this.frames % 4 === 0) { const t = this.input.enabled ? this.pick(...this.hover) : null; this.onHover(t, ...this.hover); this.renderer.domElement.style.cursor = t ? "pointer" : ""; }
     { const c = cam.cam; c.updateMatrixWorld(); this.view.setFromProjectionMatrix(this.vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); const see = (q: Person) => { this.ball.center.set(q.root.position.x, q.root.position.y + .9, q.root.position.z); this.ball.radius = 1.7; q.detail(this.view.intersectsSphere(this.ball), c.position.distanceTo(this.ball.center)); }; for (const q of this.people.values()) see(q); if (this.player) see(this.player); }
     this.reflect(cam.cam); this.renderer.render(this.scene, cam.cam); this.pace(dt);

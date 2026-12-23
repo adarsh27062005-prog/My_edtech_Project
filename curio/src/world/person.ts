@@ -95,7 +95,7 @@ export class Person {
   /** Wanted movement over the ground, metres a second. */
   want = { x: 0, z: 0 };
   /** What the eyes follow (a point in the world), or null. */
-  look: THREE.Vector3 | null = null; pose: Pose = POSES.stand; talking = 0; fade = 1; /** Kept out of walls as it walks. */ bound = false;
+  look: THREE.Vector3 | null = null; pose: Pose = POSES.stand; talking = 0; fade = 1; /** Thinned out while they stand between the camera and the player. */ veil = 1; /** Kept out of walls as it walks. */ bound = false;
   onStep: ((e: StepEvent) => void) | null = null;
   /** How high the ground is where they stand. */ floor: ((x: number, z: number) => number) | null = null;
   speed = 0; readonly light = skinLight(); readonly scale: number; radius = .3; /** Nobody walks through them, but they step aside: how much room they take. */ soft = 0; height = 1.74; private spread = 0; private belly = 0;
@@ -177,7 +177,7 @@ export class Person {
   /** Move and pose for this frame. settle keeps the body out of walls. */
   update(dt: number, settle?: (p: THREE.Vector3) => void) {
     if (!this.ready) return; dt = Math.min(dt, .08); this.clock += dt; this.move(dt, settle); this.leaping(dt); this.org.set(this.pos.x, this.pos.y + this.hop, this.pos.z); if (this.airborne) this.fly(dt); else this.tread(dt); this.pose_(dt);
-    this.root.position.copy(this.org); this.drop.value = this.hop; this.root.rotation.y = this.yaw; this.light.uFade.value = this.fade; this.root.visible = this.fade > .01;
+    this.root.position.copy(this.org); this.drop.value = this.hop; this.root.rotation.y = this.yaw; this.light.uFade.value = this.fade * this.veil; this.root.visible = this.fade > .01;
   }
 
   /** Off the ground just now. */ get airborne() { return this.hopAt >= 0 && this.hop > 0; } get height0() { return this.hop; }
