@@ -170,7 +170,7 @@ export function focusSoon(selector: string) {
 }
 
 /** The keys a menu answers to, shown small beside it. Hidden on phones. */
-export function MenuHint({ select = "Choose", back, className = "" }: { select?: string; back?: string; className?: string }) {
+export function MenuHint({ select = "Choose", back, backKey = "Esc", className = "" }: { select?: string; back?: string; backKey?: string; className?: string }) {
   if (!useHasKeyboard()) return null;
   return (
     <p className={`flex items-center gap-[0.5cqw] text-[max(0.95cqw,10.5px)] text-[#b5ab9c] ${className}`} aria-hidden>
@@ -181,7 +181,7 @@ export function MenuHint({ select = "Choose", back, className = "" }: { select?:
       <span>{select}</span>
       {back && (
         <>
-          <Keycap className="ml-[0.8cqw]">Esc</Keycap>
+          <Keycap className="ml-[0.8cqw]">{backKey}</Keycap>
           <span>{back}</span>
         </>
       )}

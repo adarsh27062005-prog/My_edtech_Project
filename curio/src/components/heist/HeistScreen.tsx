@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { stopVoice, speak } from "@/game/audio/voice";
 import { Keycap, useHasKeyboard } from "@/components/chapter/Keycap";
+import { useFullScreen } from "@/components/chapter/fullscreen";
 import { logLine } from "@/components/chapter/logStore";
 import { JOB, useHeist } from "@/heist/store";
 import { HeistWorld } from "@/heist/world/heist";
@@ -144,6 +145,7 @@ function close() {
 /** The keys, once before the first walk, and again whenever they are asked for. */
 function Controls() {
   const { controls, simple, task } = useWalk();
+  const { can } = useFullScreen();
   const keyboard = useHasKeyboard();
   const [asked, setAsked] = useState(false);
   useEffect(() => {
@@ -168,6 +170,7 @@ function Controls() {
         ["Use what is named", <Keycap key="e">E</Keycap>],
         ["Next line", <Keycap key="n" wide>Enter</Keycap>],
         ["Notebook, story so far", <span key="j" className="flex items-center gap-[0.35cqw]"><Keycap>J</Keycap><Keycap>L</Keycap></span>],
+        ...(can ? [["Full screen", <Keycap key="f">F</Keycap>] as [string, React.ReactNode]] : []),
       ]
     : [
         ["Walk", "Drag on the left side, or tap the ground"],
@@ -175,6 +178,7 @@ function Controls() {
         ["Look around", "Drag on the right side"],
         ["Use what is named", "Tap it, or the name above it"],
         ["Next line", "Tap the words"],
+        ...(can ? [["Full screen", "Tap the corners, top right"] as [string, React.ReactNode]] : []),
       ];
   return (
     <div data-menu className="fade absolute inset-0 z-40 flex items-center justify-center bg-[rgba(6,10,18,0.72)]" role="dialog" aria-label="How to play">

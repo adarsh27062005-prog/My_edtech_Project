@@ -9,6 +9,7 @@ import { EarlierLines } from "@/components/chapter/StoryLog";
 import { logLine } from "@/components/chapter/logStore";
 import { MenuHint } from "@/components/chapter/MenuKeys";
 import { useHasKeyboard } from "@/components/chapter/Keycap";
+import { useCloseKey } from "@/components/chapter/fullscreen";
 
 const CPS = 58; // characters per second
 
@@ -136,6 +137,7 @@ function TopicMenu() {
   // The first question not asked yet starts highlighted (or "Leave", once they all are), so
   // Enter carries the conversation on. Arrows, Enter and number keys are handled by MenuKeys.
   const keyboard = useHasKeyboard();
+  const backKey = useCloseKey("0");
   const start = useRef<HTMLButtonElement>(null);
   const next = items.findIndex((it) => !it.heard);
   useEffect(() => {
@@ -195,7 +197,7 @@ function TopicMenu() {
           </li>
         </ol>
       </div>
-      <MenuHint select="Ask" back="Leave" className="absolute bottom-[3.6cqh] right-[2.6cqw]" />
+      <MenuHint select="Ask" back="Leave" backKey={backKey} className="absolute bottom-[3.6cqh] right-[2.6cqw]" />
     </div>
   );
 }

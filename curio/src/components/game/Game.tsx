@@ -54,6 +54,8 @@ export default function Game() {
       const s = useGame.getState();
       if (s.screen !== "play" || e.repeat) return;
       if (e.key === "Escape" && (s.modal === "casebook" || s.modal === "board" || s.modal === "match" || s.modal === "book")) s.closeModal();
+      // Their own keys close them too: in full screen, Esc belongs to the browser.
+      if ((s.modal === "casebook" && e.code === "KeyC") || (s.modal === "board" && e.code === "KeyB")) return s.closeModal();
       // L reads back the story, even in the middle of a conversation.
       if ((e.key === "l" || e.key === "L") && !s.modal && !s.reveals.length) return s.openModal("log");
       if (s.dialogue || s.reveals.length || s.modal) return;

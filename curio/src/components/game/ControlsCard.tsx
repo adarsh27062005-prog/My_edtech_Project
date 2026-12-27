@@ -5,6 +5,7 @@ import { markControlsSeen, useGame } from "@/game/state/store";
 import { Keycap, useHasKeyboard } from "@/components/chapter/Keycap";
 import { BookGlyph } from "./BookIcon";
 import { LogGlyph } from "@/components/chapter/StoryLog";
+import { useFullScreen } from "@/components/chapter/fullscreen";
 
 type Row = { what: string; keys: React.ReactNode; or?: string };
 
@@ -17,6 +18,7 @@ const Or = ({ children }: { children: React.ReactNode }) => <span className="tex
 export default function ControlsCard() {
   const close = useGame((s) => s.closeModal);
   const keyboard = useHasKeyboard();
+  const { can } = useFullScreen();
 
   const done = () => {
     markControlsSeen();
@@ -96,7 +98,8 @@ export default function ControlsCard() {
         { what: "The book: the chapter's own words, up to where you are", keys: <BookKeys>J</BookKeys> },
         { what: "Story so far: read back every line", keys: <LogKeys>L</LogKeys> },
         { what: "Deduction board, once it opens", keys: <Keycap>B</Keycap> },
-        { what: "Close a window", keys: <Keycap wide>Esc</Keycap> },
+        { what: "Close a window", keys: <Keycap wide>Esc</Keycap>, or: "or its own key again" },
+        ...(can ? [{ what: "Full screen", keys: <Keycap>F</Keycap>, or: "or the corners, top right" }] : []),
       ]
     : [
         { what: "Walk", keys: <Tap>Drag on the left side, or tap the ground</Tap> },
@@ -109,6 +112,7 @@ export default function ControlsCard() {
         { what: "Casebook: every clue so far", keys: <Tap>Casebook, at the top</Tap> },
         { what: "The book: the chapter's own words, up to where you are", keys: <BookKeys>Tap it, top right</BookKeys> },
         { what: "Story so far: read back every line", keys: <LogKeys>Tap it, beside the book</LogKeys> },
+        ...(can ? [{ what: "Full screen", keys: <Tap>Tap the corners, top right</Tap> }] : []),
       ];
 
   return (
@@ -120,7 +124,7 @@ export default function ControlsCard() {
         aria-label="How to play"
       >
         <h2 className="font-fell text-[2.6cqw] leading-none text-lamp-soft">How to play</h2>
-        <dl className="mt-[1.2cqw] grid grid-cols-[1fr_auto] items-center gap-x-[2cqw] gap-y-[0.62cqw] text-[max(1.16cqw,10.5px)]">
+        <dl className="mt-[1.2cqw] grid grid-cols-[1fr_auto] items-center gap-x-[2cqw] gap-y-[0.48cqw] text-[max(1.16cqw,10.5px)]">
           {rows.map((r) => (
             <div key={r.what} className="contents">
               <dt>{r.what}</dt>

@@ -1,3 +1,4 @@
+import { FullScreenKey } from "./FullScreenKey";
 import { QuietOnLeave } from "./QuietOnLeave";
 
 /**
@@ -10,6 +11,7 @@ export default function ChapterFrame({ children }: { children: React.ReactNode }
   return (
     <main className="flex h-dvh w-full items-center justify-center" style={{ background: FRAME_COLOUR }}>
       <QuietOnLeave />
+      <FullScreenKey />
       {children}
     </main>
   );

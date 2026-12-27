@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sfx } from "@/game/audio/sound";
+import { useCloseKey } from "../fullscreen";
 
 /**
  * The book every chapter shares: an open book whose pages turn. Chapters give it the text
@@ -66,6 +67,7 @@ export default function BookShell({ flow, cover, openAt, next, heads, look = "",
   const [turn, setTurn] = useState<Turn>(null);
   // Focus the book itself, so a stray Enter or Space presses nothing behind it (or the Close button).
   const dialog = useRef<HTMLDivElement>(null);
+  const closeKey = useCloseKey("J");
   useEffect(() => dialog.current?.focus({ preventScroll: true }), []);
   const reduced = useRef(prefersReducedMotion());
 
@@ -289,7 +291,7 @@ export default function BookShell({ flow, cover, openAt, next, heads, look = "",
               onClick={shut}
               className="rounded-[0.4cqw] bg-white/8 px-[1.2cqw] py-[0.5cqw] text-[max(1.05cqw,10.5px)] text-[#ece4d6] ring-1 ring-white/15 transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-lamp"
             >
-              Close <span className="ml-[0.4cqw] text-[#ece4d6]/50 pointer-coarse:hidden">Esc</span>
+              Close <span className="ml-[0.4cqw] text-[#ece4d6]/50 pointer-coarse:hidden">{closeKey}</span>
             </button>
           </div>
         </div>

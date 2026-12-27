@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { useCloseKey } from "./fullscreen";
 import { useStoryLog, type LogEntry } from "./logStore";
 
 const EMPTY: LogEntry[] = [];
@@ -12,6 +13,7 @@ const EMPTY: LogEntry[] = [];
 export default function StoryLog({ chapter, onClose }: { chapter: string; onClose: () => void }) {
   const entries = useStoryLog((s) => s.logs[chapter] ?? EMPTY);
   const list = useRef<HTMLDivElement>(null);
+  const closeKey = useCloseKey("L");
 
   // Open at the newest line, with the list focused so the arrow keys scroll it.
   useLayoutEffect(() => {
@@ -54,7 +56,7 @@ export default function StoryLog({ chapter, onClose }: { chapter: string; onClos
             onClick={onClose}
             className="rounded-[0.4cqw] bg-white/8 px-[1.1cqw] py-[0.45cqw] text-[max(1cqw,10.5px)] ring-1 ring-white/15 transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-[#e3a048]"
           >
-            Close <span className="ml-[0.3cqw] text-[#ece6db]/50 pointer-coarse:hidden">Esc</span>
+            Close <span className="ml-[0.3cqw] text-[#ece6db]/50 pointer-coarse:hidden">{closeKey}</span>
           </button>
         </div>
         <div ref={list} tabIndex={0} className="log-scroll min-h-0 flex-1 overflow-y-auto px-[2.2cqw] py-[1.4cqw] outline-none">

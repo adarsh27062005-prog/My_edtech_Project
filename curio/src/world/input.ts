@@ -19,6 +19,8 @@ export class Input {
     on(window, "keydown", (e: KeyboardEvent) => { const t = e.target as HTMLElement | null; if (e.ctrlKey || e.metaKey || e.altKey || (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName))) return; if (e.code === "Space" && this.enabled) { e.preventDefault(); if (t && t !== document.body) t.blur?.(); if (!e.repeat) this.jump(); return; } const k = map[e.code]; if (k) { this.keys.add(k); if (this.enabled && e.code.startsWith("Arrow")) e.preventDefault(); } });
     on(window, "keyup", (e: KeyboardEvent) => { const k = map[e.code]; if (k) this.keys.delete(k); }); on(window, "blur", () => { this.keys.clear(); this.ptr.clear(); this.setStick(null); });
     on(el, "pointerleave", () => { this.mouse = null; });
+    // Going full screen moves the picture under a mouse that stood still: that is not a look around.
+    on(window, "resize", () => { this.mouse = null; });
     on(el, "contextmenu", (e: Event) => e.preventDefault());
     on(el, "pointerdown", (e: PointerEvent) => {
       if (!this.enabled) return; const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, touch = e.pointerType === "touch"; const role = touch && x < r.width * .44 && y > r.height * .28 && ![...this.ptr.values()].some((p) => p.role === "stick") ? "stick" : "look";

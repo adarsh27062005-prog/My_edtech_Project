@@ -53,6 +53,12 @@ body {
   user-select: none;
 }
 
+/* Full screen on a 16:9 screen: the picture takes the last few rows above and below too. */
+:root:fullscreen .stage {
+  aspect-ratio: auto;
+  height: min(100dvh, 56.25vw);
+}
+
 .font-fell {
   font-family: var(--font-fell-english), Georgia, serif;
   letter-spacing: 0.005em;
