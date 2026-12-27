@@ -5,7 +5,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from bombay import *
 
 s = Set("mela", 91); s.probe_step = 1.25
-TREES.update({"tree-banyan": 1.364})
 WARMW = (1, .68, .34)
 for g, c in (("torch", BULB), ("puppets", WARMW), ("bangles", WARMW), ("gate", (1, .5, .42)), ("food", BULB), ("jalebi", (1, .5, .2)), ("mainbox", BULB), ("wheel", (1, .8, .56)), ("strings", BULB)): s.group(g, c, 0, .02)
 G = lambda g: f"glow@{s.groups.index(g)}"
@@ -354,6 +353,8 @@ for x, z in ((-7.9, 13.3), (8.2, 13.6)): s.crate(x, z, .7, .5, .6, 0, 20); s.cra
 for x, z in ((17.8, 9.4), (17.9, -5.2), (-17.6, 5.4)): s.barrel(x, z)
 for i in range(3):
     with s.at(-17.3 + .0 * i, 0, -5.4 - i * .75, 90): soft(s, 0, 0, 0, .8, .45, .5, "canvas", 3); s.block(0, 0, .8, .5, h=.6)
+# grass is left where few feet go: along the cloth walls and behind the stalls
+s.sow("grass", 2600, -18.4, -21.4, 19.4, 17.4, lambda x, z: 1 - smoothstep(.10, .40, worn(x, z)), (.35, .85), y=.12); s.sow("weed", 220, -18.4, -21.4, 19.4, 17.4, lambda x, z: .7 * (1 - smoothstep(.08, .30, worn(x, z))), (.5, 1.0), y=.12); s.sow("grass", 900, -30, -34, 30, 30, lambda x, z: 1 if abs(x) > 19.8 or z < -22.5 or z > 18 else 0, (.7, 1.3), y=.12)
 s.data["bounds"] = [(-3.6, 17.6), (3.6, 17.6), (3.6, 14.3), (19.3, 14.3), (19.3, -19.8), (8.2, -21.2), (8.2, WZ + 2.0), (-8.4, WZ + 2.0), (-8.4, -21.2), (-12.3, -19.2), (-18.3, -14.4), (-18.3, 4.4), (-17.6, 14.3), (-3.6, 14.3)]
 s.start("gate", 0, 12.6, (0, 0)); s.start("wheel", 2.0, -17.4, (-1, -25))
 s.data["sky"] = {"pic": "sky-mela", "fog": [.05, .06, .115], "near": 20, "far": 85, "top": [.02, .03, .075]}

@@ -13,7 +13,7 @@ import numpy as np
 from scipy import ndimage as ndi
 from skimage.measure import label
 from skimage.morphology import convex_hull_image
-import sculpt
+import sculpt, matter
 from sculpt import *
 
 HERE = Path(__file__).parent
@@ -340,4 +340,5 @@ class Figure:
         J = self.J; self.extras["front"] = round(float((self.F(np.interp(J["waist"], np.arange(len(self.f)), self.f)) - self.F(float(table(J["spine"], J["waist"])))) * self.sh.mpp), 3)
         self.extras["arm"] = self.clear()
         OUT.mkdir(parents=True, exist_ok=True); path = out or OUT / f"{self.name}.glb"; r = glb(path, self.parts + self.pairs, self.rig, tex, self.sh.mpp, extras=self.extras, quality=quality, name=self.name)
+        if not out: matter.write(OUT, self.name, tex, [(p.name, p.rect) for p in self.parts], self.extras)
         Image.fromarray((np.clip(tex, 0, 1) * 255).astype(np.uint8)).save(HERE / f"sheets/{self.name}-atlas.jpg", quality=85); print(self.name, "texture scale", round(k, 2), r, "front", self.extras["front"]); return r

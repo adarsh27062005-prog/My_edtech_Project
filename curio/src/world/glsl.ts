@@ -17,7 +17,7 @@ const TABLE: [name: string, kind: Kind, many?: number][] = [
   ["uFog", "vec3"], ["uTime", "float"], ["uTorchAt", "vec4"], ["uTorchDir", "vec3"], ["uDark", "float"], ["uTorchColor", "vec3"], ["uExposure", "float"], ["uFogAt", "vec2"], ["uTorchCone", "vec2"],
   ["uLift", "vec3"], ["uSepia", "float"], ["uGamma", "vec3"], ["uWet", "float"], ["uGain", "vec3"], ["uRain", "float"], ["uLook", "vec4"], ["uGrime", "vec3"], ["uLive", "float"], ["uRes", "vec2"], ["uRich", "vec2"],
   ["uView", "vec4"], ["uLens", "vec4"], ["uEnvAt", "vec4"], ["uEnvLo", "vec3"], ["uEnvLum", "float"], ["uEnvHi", "vec3"], ["uWind", "float"], ["uGlow", "vec3", 9], ["uPoolAt", "mat4"], ["uPrevVP", "mat4"],
-  ["uShadeM", "mat4", SLOTS], ["uShadeAt", "vec4", SLOTS], ["uShadeK", "vec4", SLOTS], ["uShadeFix", "float", SLOTS], ["uShadeMask", "vec3", SLOTS * 3],
+  ["uShadeM", "mat4", SLOTS], ["uShadeAt", "vec4", SLOTS], ["uShadeK", "vec4", SLOTS], ["uShadeP", "vec4", SLOTS], ["uShadeFix", "float", SLOTS], ["uShadeMask", "vec3", SLOTS * 3],
 ];
 export const SHARED = `layout(std140) uniform Shared { ${TABLE.map(([n, k, m]) => `${k} ${n}${m ? `[${m}]` : ""};`).join(" ")} };\n`;
 type Pack = { toArray(a: Float32Array, at: number): unknown };
@@ -128,6 +128,8 @@ vec4 onScreen(vec3 p, vec3 r, float rough){
 uniform sampler2D uShade; uniform sampler2DShadow uShadeD;
 /** Direction to lamp i from p. */
 vec3 toLamp(int i, vec3 p){ vec4 a = uShadeAt[i]; return a.w > .5 ? normalize(a.xyz - p) : a.xyz; }
+/** The light lamp i sends to p if nothing stands in the way, on a surface that faces it. */
+float given(int i, vec3 p){ vec4 a = uShadeAt[i], q = uShadeP[i]; if (a.w < .5) return q.w; vec3 d = p - a.xyz; float r = max(.09, dot(d, d)); return q.w / r * (dot(q.xyz, q.xyz) > .1 ? max(0., dot(d, q.xyz)) * inversesqrt(r) : 1.); }
 /** What part of lamp i people and moving things leave at p: 1 all of it, 0 none. n lifts the point off its own surface. */
 float shade(int i, vec3 p, vec3 n){
   vec4 K = uShadeK[i]; if (K.x <= .001) return 1.;

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { AROUND, COMMON, LIVE, Parcel, pipe, PIPE, SLOTS } from "./glsl";
 import type { Part } from "./place";
-import { SURFACES, WALLS, type Pics, type Tiles } from "./tiles";
+import { LOOSE, SURFACES, WALLS, type Pics, type Tiles } from "./tiles";
 
 // The surfaces of the world. Light was traced in Blender and stored with the direction it comes from, so relief
 // and shine answer to it; people's shadows, contact shading, reflections and a hand-held torch are worked out live.
@@ -33,11 +33,12 @@ export class Mood {
     /** What was worked out for this frame: 1 in the picture itself, 0 while mirrors and surroundings are drawn. */
     uLive: { value: 0 }, /** Reflections found on the screen, hollows that really lie deeper: given up on slow machines. */ uRich: { value: new THREE.Vector2(1, 1) }, uView: { value: new THREE.Vector4(1, 1, 1, 1) }, uLens: { value: new THREE.Vector4(1, 1, -1, -.2) }, uPrevVP: { value: new THREE.Matrix4() },
     uAO: { value: null as THREE.Texture | null }, uAir: { value: null as THREE.Texture | null }, uLast: { value: null as THREE.Texture | null }, uDepth: { value: null as THREE.Texture | null },
-    uShade: { value: null as THREE.Texture | null }, uShadeD: { value: null as THREE.Texture | null }, uShadeM: { value: Array.from({ length: SLOTS }, () => new THREE.Matrix4()) }, uShadeAt: { value: Array.from({ length: SLOTS }, () => new THREE.Vector4()) }, uShadeK: { value: Array.from({ length: SLOTS }, () => new THREE.Vector4()) },
+    uShade: { value: null as THREE.Texture | null }, uShadeD: { value: null as THREE.Texture | null }, uShadeP: { value: Array.from({ length: SLOTS }, () => new THREE.Vector4()) }, uShadeM: { value: Array.from({ length: SLOTS }, () => new THREE.Matrix4()) }, uShadeAt: { value: Array.from({ length: SLOTS }, () => new THREE.Vector4()) }, uShadeK: { value: Array.from({ length: SLOTS }, () => new THREE.Vector4()) },
     /** Which light a shadow belongs to: 1 the fixed light, or a mask over the nine changing ones. */ uShadeFix: { value: Array.from({ length: SLOTS }, () => 0) }, uShadeMask: { value: Array.from({ length: SLOTS * 3 }, () => new THREE.Vector3()) },
     uEnv: { value: null as THREE.Texture | null }, uEnvAt: { value: new THREE.Vector4() }, uEnvLo: { value: new THREE.Vector3(-60, -2, -60) }, uEnvHi: { value: new THREE.Vector3(60, 40, 60) }, uEnvLum: { value: .3 },
     /** Dirt that climbs up the foot of walls. */ uGrime: { value: new THREE.Color(.55, .48, .42) }, /** How hard the wind blows, 0 to 1. */ uWind: { value: .3 },
   };
+  /** The shadow the place itself throws in moonlight: the picture, how to look things up in it, and whether there is one. */ readonly still = { d: { value: null as THREE.Texture | null }, m: { value: new THREE.Matrix4() }, on: { value: 0 } };
   /** The numbers above, sent once for each picture. */ readonly parcel = new Parcel(this.u);
   /** The pictures above: only these are handed to every material. */ readonly pics = { uPool: this.u.uPool, uAO: this.u.uAO, uAir: this.u.uAir, uLast: this.u.uLast, uDepth: this.u.uDepth, uShade: this.u.uShade, uShadeD: this.u.uShadeD, uEnv: this.u.uEnv };
 }
@@ -172,9 +173,9 @@ vec3 lit(vec3 N, vec3 n, vec3 amb, float near){
   #ifdef CAST
   float dark[${SLOTS}]; vec3 toward[${SLOTS}]; for (int i = 0; i < ${SLOTS}; i++) { toward[i] = toLamp(i, vP); dark[i] = dot(toward[i], N) > -.05 ? 1. - shade(i, vP, N) : 0.; toward[i] = toward[i] * F; }
   #ifdef DIR
-  vec3 sd = normalize(S.xyz + 1e-4); for (int i = 0; i < ${SLOTS}; i++) k *= 1. - dark[i] * uShadeFix[i] * smoothstep(.45, .88, dot(sd, toward[i]));
+  vec3 sd = normalize(S.xyz + 1e-4); for (int i = 0; i < ${SLOTS}; i++) if (dark[i] * uShadeFix[i] > .001) k *= 1. - dark[i] * smoothstep(.45, .88, dot(sd, toward[i])) * min(1., given(i, vP) * max(toward[i].z, 0.) * 1.1 / max(dot(b, vec3(.3, .5, .2)) * S.z, 1e-4));
   #else
-  for (int i = 0; i < ${SLOTS}; i++) k *= 1. - dark[i] * uShadeFix[i] * smoothstep(0., .3, toward[i].z);
+  for (int i = 0; i < ${SLOTS}; i++) k *= 1. - dark[i] * uShadeFix[i] * smoothstep(0., .3, toward[i].z) * min(1., given(i, vP) * max(toward[i].z, 0.) * 1.1 / max(dot(b, vec3(.3, .5, .2)) * .5, 1e-4));
   #endif
   #endif
   vec3 sum = b * (S.w * amb + max(0., dot(m, S.xyz)) * k * near); gDir = F * S.xyz; gCol = b * k;
@@ -203,12 +204,19 @@ vec3 lit(vec3 N, vec3 n, vec3 amb, float near){
     #else
     float w = dark[i] * smoothstep(0., .3, toward[i].z);
     #endif
-    vec3 h0 = g0 * uShadeMask[i * 3]; left -= w * (h0.r * uGlow[0] + h0.g * uGlow[1] + h0.b * uGlow[2]);
+    vec3 h0 = g0 * uShadeMask[i * 3]; float own = h0.r + h0.g + h0.b;
     #if GLOW_MAPS > 1
-    vec3 h1 = g1 * uShadeMask[i * 3 + 1]; left -= w * (h1.r * uGlow[3] + h1.g * uGlow[4] + h1.b * uGlow[5]);
+    vec3 h1 = g1 * uShadeMask[i * 3 + 1]; own += h1.r + h1.g + h1.b;
     #endif
     #if GLOW_MAPS > 2
-    vec3 h2 = g2 * uShadeMask[i * 3 + 2]; left -= w * (h2.r * uGlow[6] + h2.g * uGlow[7] + h2.b * uGlow[8]);
+    vec3 h2 = g2 * uShadeMask[i * 3 + 2]; own += h2.r + h2.g + h2.b;
+    #endif
+    w *= min(1., given(i, vP) * max(toward[i].z, 0.) * 1.1 / max(own * max(G.z, .1), 1e-4)); left -= w * (h0.r * uGlow[0] + h0.g * uGlow[1] + h0.b * uGlow[2]);
+    #if GLOW_MAPS > 1
+    left -= w * (h1.r * uGlow[3] + h1.g * uGlow[4] + h1.b * uGlow[5]);
+    #endif
+    #if GLOW_MAPS > 2
+    left -= w * (h2.r * uGlow[6] + h2.g * uGlow[7] + h2.b * uGlow[8]);
     #endif
   }
   left = max(left, 0.);
@@ -304,7 +312,11 @@ void main(){
     #ifdef DEEP
     float lod = .5 * log2(max(dot(ax, ax), dot(ay, ay)) * float(textureSize(uRelief, 0).x) * float(textureSize(uRelief, 0).x)); if (vMade.w > 0.) uv = sink(uv, layer, V * F, vMade.w * .1, lod, dist);
     #endif
-    vec4 r = textureGrad(uRelief, vec3(uv, layer), ax, ay); vec2 l2 = r.xy * 2. - 1.; n = normalize(F * vec3(l2, sqrt(max(.05, 1. - dot(l2, l2))))); cav = r.z; high = r.a; rough += vMade.z * (.5 - cav); t = vec4(textureGrad(uTiles, vec3(uv, layer), ax, ay).rgb, 1.); }
+    // Plaster, snow and mud wander: each patch shows another part of the picture, so no stain comes back in rows.
+    float k = 0., mv = 0.; vec2 go = vec2(0); if (vLook.g > .5) { k = noise(uv * .85 + 3.) * 5.; go = sin(vec2(3., 7.) * floor(k)); mv = smoothstep(.72, .98, fract(k)); }
+    vec4 r = textureGrad(uRelief, vec3(uv + go, layer), ax, ay); vec3 co = textureGrad(uTiles, vec3(uv + go, layer), ax, ay).rgb;
+    if (mv > 0.) { vec2 on = uv + sin(vec2(3., 7.) * (floor(k) + 1.)); r = mix(r, textureGrad(uRelief, vec3(on, layer), ax, ay), mv); co = mix(co, textureGrad(uTiles, vec3(on, layer), ax, ay).rgb, mv); }
+    vec2 l2 = r.xy * 2. - 1.; n = normalize(F * vec3(l2, sqrt(max(.05, 1. - dot(l2, l2))))); cav = r.z; high = r.a; rough += vMade.z * (.5 - cav); t = vec4(co, 1.); }
   #endif
   #ifdef CUT
   // Far away the small copies of a picture blur fine twigs to nothing: thicken them again.
@@ -444,7 +456,7 @@ function trait(raw: string, lit: boolean, tiles: Tiles, pics: Pics, mirror: bool
   if (shine) { d.SHINE = ""; look[3] = coal ? 82 : 255; made[0] = at + 1; }
   else if (plain) { const c = PLAIN[name], [grain, rough, metal] = MADE_OF(name), g = SURFACES[grain]; d.PLAIN = ""; for (let i = 0; i < 3; i++) look[i] = b(Math.sqrt(c[i])); look[3] = b(rough); if (g) { made[0] = tiles.at.get(grain) ?? 0; made[2] = b(g.vary); made[3] = b(1 / g.size / 8); } made[1] = b(metal); gloss(rough, metal, false); }
   else if (type === "pic" || type === "cut") { hole = true; const view = name.startsWith("view-"), rough = GLASSY.test(name) ? .3 : .6; d.PIC = d.CUT = ""; look[3] = b(rough); made[0] = pics.at.get(name) ?? 0; made[2] = view ? 128 : /-lit$/.test(name) || name === "door-inn" ? 255 : 0; if (type === "cut") { d.SWAY = ""; made[3] = 255; } else if (!PIPE.direct) { d.EMBOSS = "2.2"; d.GLOSS = ""; look[0] = HARD.test(name) ? 255 : 0; made[1] = view ? 255 : tiles.at.get(WOODEN.test(name) ? "d-wood" : WOVEN.test(name) ? "d-cloth" : "d-grain") ?? 255; } }
-  else { const f = SURFACES[name] ?? SURFACES.plaster; d.TILE = ""; if (lit) { d.BROAD = d.GRIMY = ""; look[0] = WALLS.has(name) ? 255 : 0; } look[3] = b(f.rough); made[0] = tiles.at.get(name) ?? 0; made[1] = b(f.metal); made[2] = b(f.vary); made[3] = rich && f.sunk ? b((f.deep / f.size) * 10) : 0; if (rich) d.DEEP = ""; if (wet) { d.WET = ""; if (mirror) d.MIRROR = ""; } gloss(f.rough, f.metal, wet); }
+  else { const f = SURFACES[name] ?? SURFACES.plaster; d.TILE = ""; if (lit) { d.BROAD = d.GRIMY = ""; look[0] = WALLS.has(name) ? 255 : 0; look[1] = LOOSE.has(name) ? 255 : 0; } look[3] = b(f.rough); made[0] = tiles.at.get(name) ?? 0; made[1] = b(f.metal); made[2] = b(f.vary); made[3] = rich && f.sunk ? b((f.deep / f.size) * 10) : 0; if (rich) d.DEEP = ""; if (wet) { d.WET = ""; if (mirror) d.MIRROR = ""; } gloss(f.rough, f.metal, wet); }
   return { key: Object.keys(d).sort().join(" "), defines: d, look, made, hole };
 }
 
@@ -467,74 +479,6 @@ export function worldMaterial(t: Trait, mood: Mood, light: Lightmaps, lit: boole
   return new THREE.ShaderMaterial({
     name: t.mix ? t.key : `world ${t.key}`, defines, vertexShader: WORLD_V, fragmentShader: WORLD_F, alphaToCoverage: t.hole, side: "SWAY" in t.defines ? THREE.DoubleSide : THREE.FrontSide, uniformsGroups: [mood.parcel.group],
     uniforms: { ...mood.pics, ...own, uSway: sway, uTiles: { value: tiles.colour.texture }, uRelief: { value: tiles.relief.texture }, uPics: { value: pics.layers.texture }, uLights: { value: light.layers }, uLightMax: { value: light.max }, uGlowMax: { value: gm } },
-  });
-}
-
-// ------------------------------------------------------------------ people
-
-export type SkinLight = { uCube: { value: THREE.Vector3[] }; uFade: { value: number }; uTintBody: { value: THREE.Color }; uGhost: { value: number }; uBlink: { value: number }; uEyes: { value: THREE.Vector4[] }; uMouth: { value: THREE.Vector4 }; uTalk: { value: number } };
-export const skinLight = (): SkinLight => ({
-  uCube: { value: Array.from({ length: 6 }, () => new THREE.Vector3(.5, .5, .5)) }, uFade: { value: 1 }, uTintBody: { value: new THREE.Color(1, 1, 1) }, uGhost: { value: 0 }, uBlink: { value: 0 },
-  uEyes: { value: [new THREE.Vector4(-1, -1, 1, 1), new THREE.Vector4(-1, -1, 1, 1)] }, uMouth: { value: new THREE.Vector4(-1, -1, 1, 1) }, uTalk: { value: 0 },
-});
-
-const SKIN_V = /* glsl */ `
-#include <skinning_pars_vertex>
-varying vec2 vUv; varying vec3 vP, vN;
-void main(){
-  vUv = uv; vec3 objectNormal = normal;
-  #include <skinbase_vertex>
-  #include <skinnormal_vertex>
-  vec3 transformed = position;
-  #include <skinning_vertex>
-  vN = normalize(mat3(modelMatrix) * objectNormal); vec4 p = modelMatrix * vec4(transformed, 1.); vP = p.xyz;
-  gl_Position = projectionMatrix * viewMatrix * p;
-}`;
-const SKIN_F = /* glsl */ `
-${COMMON}
-${LIVE}
-uniform sampler2D map; uniform vec3 uCube[6]; uniform vec3 uTintBody; uniform float uFade, uGhost, uBlink, uTalk; uniform vec4 uEyes[2]; uniform vec4 uMouth;
-varying vec2 vUv; varying vec3 vP, vN;
-float bayer(vec2 p){ vec2 q = floor(mod(p, 4.)); float a = mod(q.x + q.y * 2., 4.) * .25; return fract(a + hash(q) * .999); }
-void main(){
-  float dist = distance(vP, cameraPosition);
-  if (uFade < 1. && bayer(gl_FragCoord.xy) >= uFade) discard;
-  vec2 uv = vUv; float lid = 0.;
-  for (int i = 0; i < 2; i++) { vec4 e = uEyes[i]; vec2 q = (uv - e.xy) / e.zw; float in_ = step(max(abs(q.x), abs(q.y)), 1.); if (in_ > 0. && uBlink > .01) { float y = q.y * .5 + .5; if (y < uBlink) { uv.y = e.y - e.w * 1.15; lid = smoothstep(.12, 0., uBlink - y) * (1. - q.x * q.x); } } }
-  vec3 t = texture2D(map, uv).rgb * uTintBody; t = mix(t, vec3(.03, .015, .012), lid * .85);
-  if (uTalk > .01) { vec2 q = (vUv - uMouth.xy) / uMouth.zw; q.y = (q.y - uTalk * .5) / max(uTalk, .05); float m = 1. - smoothstep(.75, 1., length(q)); t = mix(t, mix(vec3(.05, .012, .012), vec3(.32, .06, .06), smoothstep(-.1, .9, q.y)), m); }
-  float outer = gl_FrontFacing ? 1. : .40; vec3 n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), s = n * n, v = normalize(cameraPosition - vP);
-  vec3 l = s.x * (n.x > 0. ? uCube[0] : uCube[1]) + s.y * (n.y > 0. ? uCube[2] : uCube[3]) + s.z * (n.z > 0. ? uCube[4] : uCube[5]);
-  vec3 all = (uCube[0] + uCube[1] + uCube[2] + uCube[4] + uCube[5]) * .2;
-  // A person has to read against the scenery: a little lift in the shadows and a cool edge from behind.
-  l = max(l * 1.22, all * .55) + all * .10; 
-  #ifdef LIVE
-  l *= mix(1., open(), .7);
-  #endif
-  float rim = pow(1. - max(dot(n, v), 0.), 3.2); l += torch(vP, n);
-  vec3 c = (t * l + rim * (.35 + .65 * max(n.y, 0.)) * all * vec3(.55, .68, .95) * .55 * step(.5, outer)) * outer;
-  if (uGhost > 0.) { float w = noise(vP.xy * 7. + uTime * .9) * .5 + noise(vP.zy * 15. - uTime * 1.3) * .5; c = mix(c, vec3(.62, .8, 1.) * (.15 + rim * 1.3 + smoothstep(.58, .8, w) * .14), uGhost); }
-  gl_FragColor = vec4(finish(c, dist, vP.y), uGhost > 0. ? mix(1., clamp(.07 + rim * .85, 0., .75), uGhost) : 1.);
-}`;
-const SHADOW_V = /* glsl */ `
-#include <skinning_pars_vertex>
-uniform vec3 uToLight; uniform float uDrop; varying float vH; varying vec3 vP;
-void main(){
-  vec3 objectNormal = normal;
-  #include <skinbase_vertex>
-  vec3 transformed = position;
-  #include <skinning_vertex>
-  float g = modelMatrix[3].y - uDrop; vec4 p = modelMatrix * vec4(transformed, 1.); vH = p.y - g; p.xz -= uToLight.xz * (max(vH, 0.) / max(uToLight.y, .35)); p.y = g + .012; vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p;
-}`;
-
-export function skinMaterial(map: THREE.Texture, mood: Mood, light: SkinLight): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({ name: "person", defines: pipe(), vertexShader: SKIN_V, fragmentShader: SKIN_F, side: THREE.DoubleSide, uniformsGroups: [mood.parcel.group], uniforms: { ...mood.pics, ...light, map: { value: map } } });
-}
-export function shadowMaterial(mood: Mood, light: SkinLight, toLight: { value: THREE.Vector3 }, strength: { value: number }, drop: { value: number } = { value: 0 }): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    name: "shadow", transparent: true, depthWrite: false, defines: pipe(), vertexShader: SHADOW_V, uniformsGroups: [mood.parcel.group], uniforms: { ...mood.pics, uFade: light.uFade, uGhost: light.uGhost, uToLight: toLight, uStrength: strength, uDrop: drop },
-    fragmentShader: /* glsl */ `${COMMON} uniform float uStrength, uFade, uGhost; varying float vH; varying vec3 vP; void main(){ float d = distance(vP, cameraPosition); gl_FragColor = vec4(uFog * .10, uStrength * uFade * (1. - uGhost * .8) * (1. - smoothstep(uFogAt.x, uFogAt.y * .7, d))); }`,
-    stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilRef: 0, stencilZPass: THREE.IncrementStencilOp, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
   });
 }
 

@@ -5,10 +5,13 @@ import { effects, Glints, PRINT, Prints, Puffs, weather } from "./fx";
 import { Floor } from "./floor";
 import { Input } from "./input";
 import { join, Mood, picsOf, sky, texture, texturesReady, tilesOf, worldMaterial, type Joined, type Lightmaps } from "./paint";
+import { LOOKS } from "./looks";
 import { ease, Person, wrap, type StepEvent } from "./person";
 import { gauge, Picture, type Tier } from "./picture";
 import { loadPlace, probeLight, type PlaceFile, type V2 } from "./place";
+import { dressing, Plants } from "./plants";
 import { depthMaterial, firstMaterial, LAYER } from "./shadow";
+import { skyOf, type Sky } from "./sky";
 import { lightLayers, Pics, Tiles, type Layers } from "./tiles";
 
 // One stage runs all three chapters: it holds the place, the people in it, the camera and the clock.
@@ -18,7 +21,7 @@ import { lightLayers, Pics, Tiles, type Layers } from "./tiles";
 export type Thing = { id: string; label: string; kind: "look" | "talk" | "go" | "use"; stand: V2; look: THREE.Vector3; reach?: number; use: () => void; quiet?: boolean; turn?: boolean };
 export type Near = { thing: Thing; x: number; y: number } | null;
 
-type Loaded = { file: PlaceFile; group: THREE.Group; floor: Floor; levels: THREE.Color[]; movers: Record<string, THREE.Object3D>; sway: { value: number }; snow: THREE.Object3D | null; tiles: Tiles; lights: Layers; pics: Pics; materials: THREE.Material[] };
+type Loaded = { file: PlaceFile; group: THREE.Group; floor: Floor; levels: THREE.Color[]; movers: Record<string, THREE.Object3D>; sway: { value: number }; snow: THREE.Object3D | null; tiles: Tiles; lights: Layers; pics: Pics; materials: THREE.Material[]; sky: Sky | null; plants: Plants | null };
 const files = new Map<string, Promise<PlaceFile>>();
 /** Every spot the game sends somebody to must be one a body can stand on: ease those that touch a wall or a table out of it. */
 function reachable(o: unknown, floor: Floor) {
@@ -53,7 +56,7 @@ export class Stage {
   /** Open a place. Its people and things are the chapter's business. */
   async open(name: string, opts: { snow?: boolean; rain?: boolean } = {}) {
     const f = await fetchPlace(name), info = f.info, kinds = f.parts.flatMap((p) => p.materials), rich = this.tier === "high", low = this.tier === "low", n = Math.ceil(f.light.glow.length / 3), pics = [`${name}-light`, ...Array.from({ length: n }, (_, i) => `${name}-glow${i}`), ...(f.light.dir ? [`${name}-dir`, ...(n ? [`${name}-gdir`] : [])] : [])];
-    const [tiles, pictures, lights] = await Promise.all([Tiles.make(this.renderer, tilesOf(kinds), rich && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) >= 8 ? 1024 : 512), Pics.make(this.renderer, picsOf(kinds), low), lightLayers(this.renderer, pics, rich ? f.light.size : Math.min(1024, f.light.size))]), L: Lightmaps = { layers: lights.texture, max: f.light.max, glowMax: f.light.glow, dir: !!f.light.dir };
+    const grown = await dressing(f), [tiles, pictures, lights] = await Promise.all([Tiles.make(this.renderer, [...new Set([...tilesOf(kinds), ...grown.tiles])], rich && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) >= 8 ? 1024 : 512), Pics.make(this.renderer, [...new Set([...picsOf(kinds), ...grown.pics])], low), lightLayers(this.renderer, pics, rich ? f.light.size : Math.min(1024, f.light.size))]), L: Lightmaps = { layers: lights.texture, max: f.light.max, glowMax: f.light.glow, dir: !!f.light.dir };
     const group = new THREE.Group(), sway = { value: 0 }, movers: Record<string, THREE.Object3D> = {}, all = new THREE.Box3();
     // One material for each kind of paint and one for each kind of depth, shared by every part of the place.
     const paints = new Map<string, THREE.ShaderMaterial>(), firsts = [firstMaterial()], darks = [depthMaterial(), depthMaterial({ pics: pictures.layers.texture, sway })];
@@ -65,21 +68,22 @@ export class Stage {
       }
       if (m) { box.position.set(...m.at); box.rotation.y = (m.ry * Math.PI) / 180; movers[p.name.slice(6)] = box; } else { if (!p.geometry.boundingBox) p.geometry.computeBoundingBox(); all.union(p.geometry.boundingBox!); } group.add(box);
     }
-    const S = info.sky; if (S) { this.mood.u.uFog.value.setRGB(...S.fog); this.mood.u.uFogAt.value.set(S.near, S.far); const dome = sky(this.mood, S.pic ? texture(`tex/${S.pic}`, false) : null, new THREE.Color(...(S.top ?? [.05, .08, .2]))); dome.layers.enable(LAYER.look); group.add(dome); } else { this.mood.u.uFog.value.setRGB(.02, .02, .03); this.mood.u.uFogAt.value.set(30, 90); }
+    const plants = await Plants.make(f, this.mood, tiles, pictures, this.tier); if (plants) { group.add(plants.group); for (const p of info.plants ?? []) if (p.near) all.expandByPoint(new THREE.Vector3(p.at[0], p.at[1] + p.s[1] * 9, p.at[2])); }
+    const S = info.sky, heaven = skyOf(this.renderer, this.mood, info, rich); if (S) { const F = LOOKS[name]?.fog; this.mood.u.uFog.value.setRGB(...(F?.color ?? S.fog)); this.mood.u.uFogAt.value.set(F?.near ?? S.near, F?.far ?? S.far); const dome = heaven?.dome ?? sky(this.mood, S.pic ? texture(`tex/${S.pic}`, false) : null, new THREE.Color(...(S.top ?? [.05, .08, .2]))); dome.layers.enable(LAYER.look); group.add(dome); } else { this.mood.u.uFog.value.setRGB(.02, .02, .03); this.mood.u.uFogAt.value.set(30, 90); }
     const groups = Object.keys(info.groups); effects(info.fx.filter((x) => !x.on), groups, this.mood).forEach((o) => group.add(o)); for (const n in movers) { const own = info.fx.filter((x) => x.on === n); if (own.length) effects(own, groups, this.mood).forEach((o) => movers[n].add(o)); } const many = this.tier === "high" ? 1 : .55; let snow: THREE.Object3D | null = null;
     if (opts.snow ?? info.fx.some((x) => x.kind === "snowfall")) group.add((snow = weather("snow", this.mood, Math.round(1900 * many)))); if (opts.rain ?? info.fx.some((x) => x.kind === "rain")) group.add((snow = weather("rain", this.mood, Math.round(1500 * many)))); if (info.fx.some((x) => x.kind === "dust")) group.add(weather("dust", this.mood, Math.round(260 * many))); if (info.fx.some((x) => x.kind === "sparks")) group.add(weather("embers", this.mood, Math.round(160 * many)));
-    await Promise.all([texturesReady(), this.renderer.compileAsync(group, this.eye.cam, this.scene).catch(() => undefined), this.picture.film?.ready()]);
-    const floor = new Floor(info); reachable(info, floor); this.clearPlace(); this.scene.add(group); this.place = { file: f, group, floor, levels: groups.map(() => new THREE.Color()), movers, sway, snow, tiles, lights, pics: pictures, materials: [...paints.values(), ...firsts, ...darks] }; this.picture.open(info, all); for (const k of Object.keys(this.levels)) delete this.levels[k];
+    await Promise.all([texturesReady(), this.renderer.compileAsync(group, this.eye.cam, this.scene).catch(() => undefined), this.picture.film?.ready()]); await heaven?.open(this.time);
+    const floor = new Floor(info); reachable(info, floor); this.clearPlace(); this.scene.add(group); this.place = { file: f, group, floor, levels: groups.map(() => new THREE.Color()), movers, sway, snow, tiles, lights, pics: pictures, materials: [...paints.values(), ...firsts, ...darks], sky: heaven, plants }; this.picture.open(info, all); for (const k of Object.keys(this.levels)) delete this.levels[k];
     this.prints.clear(); this.puffs.clear(); this.underfoot = info.wet ? "wet" : info.indoor ? "floor" : snow && info.fx.some((x) => x.kind === "snowfall") ? "snow" : "dust"; this.things = []; this.nearId = ""; const C = info.camera; this.eye.indoor = !!info.indoor; this.eye.top = info.ceiling ? info.ceiling - .22 : 99; this.eye.far = this.eye.dist = C?.dist ?? (info.indoor ? 2.7 : 3.4); this.eye.fov = C?.fov ?? 50; this.eye.pitch = C?.pitch ?? (info.indoor ? .2 : .13); this.lights(0); this.show(0);
   }
   /** Draw what the camera sees. The first picture of a place, which has the most to prepare, is drawn while the screen is still dark. */
-  private show(dt: number) { const cam = this.eye, p = this.player; this.picture.draw({ cam: cam.cam, dt, at: p?.pos ?? cam.cam.position.clone().setY(0), floor: this.place?.floor ?? null, lum: this.lum, sum: this.sum, aim: cam.aim }); }
+  private show(dt: number) { const cam = this.eye, p = this.player; this.place?.sky?.tick(this.time, dt, (2 * Math.tan((cam.cam.fov * Math.PI) / 360)) / this.mood.u.uRes.value.y); this.picture.draw({ cam: cam.cam, dt, at: p?.pos ?? cam.cam.position.clone().setY(0), floor: this.place?.floor ?? null, lum: this.lum, sum: this.sum, aim: cam.aim }); }
   /** Shaders for people take a moment to prepare the first time: before they appear, not while. */
   private ready(p: Person) { return this.renderer.compileAsync(p.root, this.eye.cam, this.scene).then(() => undefined, () => undefined); }
-  private clearPlace() { const p = this.place; if (!p) return; this.scene.remove(p.group); p.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { if (!Array.isArray(m.material)) m.material.dispose(); if (!p.file.parts.some((q) => q.geometry === m.geometry || (q.sets as Joined | undefined)?.plain === m.geometry)) m.geometry.dispose(); } }); for (const k of p.materials) k.dispose(); p.tiles.dispose(); p.lights.dispose(); p.pics.dispose(); this.place = null; }
+  private clearPlace() { const p = this.place; if (!p) return; this.scene.remove(p.group); p.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { if (!Array.isArray(m.material)) m.material.dispose(); if (!p.file.parts.some((q) => q.geometry === m.geometry || (q.sets as Joined | undefined)?.plain === m.geometry)) m.geometry.dispose(); } }); for (const k of p.materials) k.dispose(); p.tiles.dispose(); p.lights.dispose(); p.pics.dispose(); p.sky?.dispose(); p.plants?.dispose(); this.place = null; }
 
   async add(id: string, body: string, x: number, z: number, yaw: number, opts: { scale?: number; tint?: THREE.ColorRepresentation; solid?: boolean } = {}): Promise<Person> {
-    const p = new Person(body, opts.scale ?? 1); p.floor = this.high; p.pos.set(x, this.high(x, z), z); p.yaw = yaw; this.people.get(id)?.dispose(); this.people.set(id, p); p.onStep = (e) => this.tread(p, e); this.scene.add(p.root); await p.load(this.mood, opts.tint); await this.ready(p); this.lit(p, true); return p;
+    const p = new Person(body, opts.scale ?? 1); p.floor = this.high; p.pos.set(x, this.high(x, z), z); p.yaw = yaw; this.people.get(id)?.dispose(); this.people.set(id, p); p.onStep = (e) => this.tread(p, e); this.scene.add(p.root); await p.load(this.mood, opts.tint); await this.ready(p); this.lit(p, 0, true); return p;
   }
   /** A foot has come down: powder, dust or drops, by how fast they go. */
   private tread(p: Person, e: StepEvent) { const v = p.speed, k = v > 4.2 ? 1 : v > 2.2 ? .62 : this.underfoot === "snow" || this.underfoot === "wet" ? .24 : 0; if (k && p.seen && p.fade > .5 && this.tier !== "low" && (this.underfoot !== "floor" || v > 4.2)) this.puffs.kick(this.underfoot, e.x, p.pos.y, e.z, -Math.sin(p.yaw) * k, -Math.cos(p.yaw) * k, k, p.light.uCube.value[2]); this.onStep?.({ ...e, who: p }); }
@@ -105,7 +109,7 @@ export class Stage {
   /** Height of the ground at a point of the place that is open now. */
   readonly high = (x: number, z: number) => this.place?.floor.y(x, z) ?? 0;
   async cast(body: string, scale = 1): Promise<Person> { const p = new Person(body, scale); p.floor = this.high; this.scene.add(p.root); p.onStep = (e) => this.tread(p, e); await p.load(this.mood); await this.ready(p); p.onHop = (w, h) => { if (w === "down") this.eye.land(h); this.puffs.kick(this.underfoot, p.pos.x, p.pos.y, p.pos.z, 0, 0, w === "down" ? .55 + h * .4 : .4, p.light.uCube.value[2], w === "down"); this.onHop?.(p, w, h); }; this.player?.dispose(); this.player = p; return p; }
-  private lit(p: Person, now = false) { if (!this.place) return; probeLight(this.place.file, this.place.levels, p.pos.x, p.pos.z, this.cube); if (now) for (let i = 0; i < 25; i++) p.shine(this.cube); else p.shine(this.cube); }
+  private lit(p: Person, dt: number, now = false) { if (!this.place) return; probeLight(this.place.file, this.place.levels, p.pos.x, p.pos.z, this.cube); const L = this.picture.lit; L.floor = this.place.floor; p.shine(this.cube, L, dt, now); }
 
   // ------------------------------------------------------------ getting about
   /** Send the player somewhere; done runs on arrival. */
@@ -133,7 +137,7 @@ export class Stage {
   private view = new THREE.Frustum(); private vp = new THREE.Matrix4(); private ball = new THREE.Sphere();
   tick(dt: number) {
     this.time += dt; this.frames++; this.mood.u.uTime.value = this.time; this.dark = this.darkTo > this.dark ? Math.min(this.darkTo, this.dark + dt * 3.4) : Math.max(this.darkTo, this.dark - dt * 1.9); this.mood.u.uDark.value = ease(0, 1, this.dark); const P = this.place, p = this.player; this.lights(dt);
-    if (P) { P.sway.value = this.time; const s = P.movers; for (const n in s) { const m = P.file.info.movers[n]; if (m.swing === "sign") s[n].rotation.x = Math.sin(this.time * 1.25) * .07 + Math.sin(this.time * .53) * .06; } }
+    if (P) { P.sway.value = this.time; P.plants?.tick(this.time, P.levels); const s = P.movers; for (const n in s) { const m = P.file.info.movers[n]; if (m.swing === "sign") s[n].rotation.x = Math.sin(this.time * 1.25) * .07 + Math.sin(this.time * .53) * .06; } }
     this.input.poll(dt);
     if (p && P) {
       const i = this.input.move, m = Math.hypot(i.x, i.y); p.want.x = this.led?.x ?? 0; p.want.z = this.led?.z ?? 0; this.led = null;
@@ -145,12 +149,12 @@ export class Stage {
           if (d < (end ? .10 : p.speed > 2 ? .42 : .3) || (end && this.stuck > .8) || this.stuck > 2.2) { this.route.shift(); if (!this.route.length) { const f = this.then; this.then = null; f?.(); } } else { const v = Math.min(this.routeRun && !this.quiet ? this.speeds.jog : this.quiet ? this.speeds.hush : this.speeds.walk, Math.max(.5, Math.sqrt(11 * Math.max(0, total - .06)))); p.want.x = (dx / d) * v; p.want.z = (dz / d) * v; }
         }
       }
-      P.floor.extra = [...this.people.values()].filter((q) => q.fade > .5 && q.radius > 0).map((q) => ({ x: q.pos.x, z: q.pos.z, r: q.radius })); p.glance = this.eye.busy ? null : this.eye.yaw; p.update(dt, (v) => P.floor.settle(v)); this.lit(p); this.lum = this.cube.reduce((a, q) => a + q.x * .3 + q.y * .5 + q.z * .2, 0) / 6; this.bumps(dt); this.yield_(dt); if (p.skids && this.tier !== "low" && this.frames % 3 === 0 && this.underfoot !== "floor") this.puffs.kick(this.underfoot, p.pos.x + Math.sin(p.yaw) * .2, p.pos.y, p.pos.z + Math.cos(p.yaw) * .2, Math.sin(p.yaw) * .7, Math.cos(p.yaw) * .7, .5, p.light.uCube.value[2]);
+      P.floor.extra = [...this.people.values()].filter((q) => q.fade > .5 && q.radius > 0).map((q) => ({ x: q.pos.x, z: q.pos.z, r: q.radius })); p.glance = this.eye.busy ? null : this.eye.yaw; p.update(dt, (v) => P.floor.settle(v)); this.lit(p, dt); this.lum = this.cube.reduce((a, q) => a + q.x * .3 + q.y * .5 + q.z * .2, 0) / 6; this.bumps(dt); this.yield_(dt); if (p.skids && this.tier !== "low" && this.frames % 3 === 0 && this.underfoot !== "floor") this.puffs.kick(this.underfoot, p.pos.x + Math.sin(p.yaw) * .2, p.pos.y, p.pos.z + Math.cos(p.yaw) * .2, Math.sin(p.yaw) * .7, Math.cos(p.yaw) * .7, .5, p.light.uCube.value[2]);
     }
     let n = 0; for (const q of this.people.values()) {
       // Nobody is worked out while out of sight, and those far off move every second or fourth frame.
       n++; if (q.fade < .01 && !q.root.visible) continue; const c = this.eye.cam.position, d = Math.hypot(q.pos.x - c.x, q.pos.z - c.z), every = d > 30 || (!q.seen && d > 6) ? 4 : d > 15 ? 2 : 1; if ((this.frames + n) % every) continue;
-      q.update(dt * every, q.bound && P ? (v) => P.floor.settle(v, .22) : undefined); if ((this.frames + n) % (3 * every) === 0) this.lit(q);
+      q.update(dt * every, q.bound && P ? (v) => P.floor.settle(v, .22) : undefined); if ((this.frames + n) % (3 * every) === 0) this.lit(q, dt * 3 * every);
     }
     this.onFrame?.(dt); const cam = this.eye; if (p) { const { w, h } = this.size; cam.update(dt, { pos: p.pos, yaw: p.yaw, speed: p.speed, scale: p.scale, crouch: p.low, phase: p.moment, up: p.height0 }, P?.floor ?? null, w / h < 1.05 ? 1 : 0); this.unveil(dt); const close = cam.cam.position.distanceTo(new THREE.Vector3(p.pos.x, p.pos.y + 1.35 * p.scale, p.pos.z)); p.fade = this.hidden ? 0 : cam.busy ? Math.max(p.fade, .999) : ease(.45, 1.0, close); }
     this.nearest(); if (this.hover && this.onHover && this.frames % 4 === 0) { const t = this.input.enabled ? this.pick(...this.hover) : null; this.onHover(t, ...this.hover); this.renderer.domElement.style.cursor = t ? "pointer" : ""; }

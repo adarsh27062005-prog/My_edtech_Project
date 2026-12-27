@@ -77,7 +77,7 @@ void main(){
   for (int i = 0; i < ${HALOS}; i++) { if (i >= uLamps) break; vec4 L = uLampP[i], A = uLampD[i]; vec3 q = L.xyz - o; float b = dot(q, dir), h = sqrt(max(dot(q, q) - b * b, .0)) + L.w, g;
     if (A.w <= -1.) g = (atan((T - b) / h) + atan(b / h)) / h;
     else { g = 0.; float lo = max(0., b - 5.), hi = min(T, b + 5.), dt = (hi - lo) / 10.; if (dt > 0.) for (int k = 0; k < 10; k++) { vec3 p = o + dir * (lo + (float(k) + j) * dt) - L.xyz; float r2 = dot(p, p); g += smoothstep(A.w, mix(A.w, 1., .45), dot(p, A.xyz) * inversesqrt(r2)) / (r2 + L.w) * dt; } }
-    sum += uLampC[i] * g * smoothstep(9., 2.5, h); }
+    sum += uLampC[i] * g * smoothstep(7., 2., h) / (1. + .55 * h * h); }
   if (uSunC.r + uSunC.g + uSunC.b > 0.) { float mu = dot(dir, uSunDir), g = .62, ph = (1. - g * g) / pow(1. + g * g - 2. * g * mu, 1.5) * .25, a = 0., far2 = min(T, 34.), dt = far2 / 18.; for (int k = 0; k < 18; k++) { vec3 p = o + dir * (float(k) + j) * dt; vec4 q = uSunM * vec4(p, 1.); a += (max(max(q.x, q.y), max(1. - q.x, 1. - q.y)) > 1. ? 1. : textureGrad(uSunD, q.xyz - vec3(0., 0., .0012), vec2(0), vec2(0))) * (.55 + .9 * n3(p * .55 + vec3(uTime * .12, 0., uTime * .05))) * exp(-max(p.y, 0.) * .10) * dt; } sum += uSunC * ph * a; }
   if (uTorchAt.w > 0.) { float a = 0., far2 = min(T, 12.), dt = far2 / 12.; for (int k = 0; k < 12; k++) { vec3 p = o + dir * (float(k) + j) * dt - uTorchAt.xyz; float r2 = dot(p, p); a += smoothstep(uTorchCone.x, uTorchCone.y, dot(p, uTorchDir) * inversesqrt(r2)) / (r2 + .5) * dt; } sum += uTorchColor * a * .35; }
   sum *= uAirK * mix(1., .55 + .9 * n3(o * .3 + dir * min(T, 7.) * .55 + vec3(uTime * .1, uTime * -.03, 0.)), uDrift);

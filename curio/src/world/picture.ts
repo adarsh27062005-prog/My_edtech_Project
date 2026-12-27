@@ -8,6 +8,7 @@ import { LOOKS } from "./looks";
 import type { Mood } from "./paint";
 import type { PlaceInfo } from "./place";
 import { LAYER, Shadows, Still, type Lamp } from "./shadow";
+import type { Lit } from "./skin";
 
 // One frame, from start to finish: shadows of people, the world upside down for puddles, a quick depth picture
 // for contact shading and light in the air, then the world itself in linear light, then the film (film.ts).
@@ -63,8 +64,9 @@ export class Picture {
   open(info: PlaceInfo, box: THREE.Box3) {
     this.info = info; this.names = Object.keys(info.groups); this.lamps = info.lamps ?? []; this.fresh = true; this.frames = 0; const u = this.mood.u, L = LOOKS[info.name] ?? {}, G = { ...PLAIN_GRADE, ...L.grade }; u.uLift.value.set(...G.lift); u.uGamma.value.set(...G.gamma); u.uGain.value.set(...G.gain); u.uLook.value.set(G.exposure, G.sat, G.contrast, 0); if (this.film) this.film.grade = G; u.uGrime.value.setRGB(...(L.grime ?? [.6, .52, .45]));
     const xs = info.bounds.map((p) => p[0]), zs = info.bounds.map((p) => p[1]); this.box.copy(box); if (info.indoor) this.box.set(new THREE.Vector3(Math.min(...xs) - .3, 0, Math.min(...zs) - .3), new THREE.Vector3(Math.max(...xs) + .3, info.ceiling ?? 3, Math.max(...zs) + .3)); this.shadows?.open(this.lamps, this.names);
-    const F = this.film; if (F) { F.sun.d.value = null; F.sun.c.value.set(0, 0, 0); }
+    this.mood.still.d.value = null; this.mood.still.on.value = 0; const F = this.film; if (F) { F.sun.d.value = null; F.sun.c.value.set(0, 0, 0); } this.lit = { lamps: this.lamps, floor: null, level: this.glow, tone: (g) => (g ? u.uGlow.value[this.names.indexOf(g)] ?? null : null), slot: (n) => this.shadows?.slot(n) ?? -1, still: !!this.still && this.lamps.some((l) => l.kind === "sun") };
   }
+  /** What people need to know about the lamps here. */ lit: Lit = { lamps: [], floor: null, level: () => 1, tone: () => null, slot: () => -1, still: false };
   private glow = (g: string | undefined) => { if (!g) return 1; const c = this.mood.u.uGlow.value[this.names.indexOf(g)]; return c ? c.r * .3 + c.g * .5 + c.b * .2 : 0; };
 
   /** The lamps whose light hangs in the air: the ten that count most from here. The eleventh fades to nothing, so none of them ever pops. */
@@ -81,7 +83,7 @@ export class Picture {
     const r = this.r, u = this.mood.u, F = this.film, cam = s.cam, scene = this.scene, info = this.info; this.frames++; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; r.setClearColor(INK, 1); if (!F || !info) { r.setRenderTarget(null); r.render(scene, cam); scene.matrixWorldAutoUpdate = true; this.pace(s.dt); return; }
     this.meter.begin(); cam.updateMatrixWorld(); const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion); ahead.y = 0; ahead.normalize();
     if (this.fresh) {
-      const sun = this.lamps.find((l) => l.kind === "sun"); if (sun && this.still) { F.sun.m.value.copy(this.still.draw(scene, sun.aim, this.box)); F.sun.d.value = this.still.map.depthTexture; const q = Math.hypot(...sun.aim) || 1, p = (sun.power / Math.PI) * F.grade.shaft; F.sun.dir.value.set(-sun.aim[0] / q, -sun.aim[1] / q, -sun.aim[2] / q); F.sun.c.value.set(sun.color[0] * p, sun.color[1] * p, sun.color[2] * p); }
+      const sun = this.lamps.find((l) => l.kind === "sun"); if (sun && this.still) { F.sun.m.value.copy(this.still.draw(scene, sun.aim, this.box)); F.sun.d.value = this.still.map.depthTexture; const M = this.mood.still; M.d.value = F.sun.d.value; M.m.value.copy(F.sun.m.value); M.on.value = 1; const q = Math.hypot(...sun.aim) || 1, p = (sun.power / Math.PI) * F.grade.shaft; F.sun.dir.value.set(-sun.aim[0] / q, -sun.aim[1] / q, -sun.aim[2] / q); F.sun.c.value.set(sun.color[0] * p, sun.color[1] * p, sun.color[2] * p); }
       this.around?.open(scene, new THREE.Vector3(s.at.x, s.at.y + 1.5, s.at.z), this.box.min, this.box.max, s.lum, s.sum);
     }
     this.shadows?.draw(scene, s.at, ahead, s.floor, this.glow, s.dt, this.fresh); this.fresh = false; this.around?.tick(scene, new THREE.Vector3(s.at.x, s.at.y + 1.5, s.at.z), s.lum, s.sum); this.reflect(cam, info.wet ?? 0);

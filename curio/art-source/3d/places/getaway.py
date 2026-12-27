@@ -10,7 +10,7 @@ s.group("kiosk", BULB, .9, .05); s.group("street", BULB, .7, 0)
 BK, KB, FK = -5.2, -2.5, 5.6                        # house fronts, kerb, far kerb
 s.grid(lambda u, v: (-32 + 64 * u, 0, FK - (FK - KB) * v), 70, 11, "mix:asphalt|asphalt|asphalt~wet", uv=lambda u, v: (-32 + 64 * u, -(FK - (FK - KB) * v)), col=lambda u, v: max(0, min(1, .55 + .5 * math.sin(u * 60) * math.cos(v * 6 + u * 14))))
 for z0, z1 in ((KB, BK), (FK + 3.0, FK)): s.box(0, 0, (z0 + z1) / 2, 64, .13, abs(z0 - z1), "concrete~wet", skip="u")
-s.quad((-34, -.01, BK), (34, -.01, BK), (34, -.01, -24), (-34, -.01, -24), "mud"); s.quad((-40, -.03, 40), (40, -.03, 40), (40, -.03, -24), (-40, -.03, -24), "asphalt")
+s.quad((-34, -.01, BK), (34, -.01, BK), (34, -.01, -24), (-34, -.01, -24), "mud"); s.quad((-40, -.03, 40), (38, -.03, 40), (38, -.03, -24), (-40, -.03, -24), "asphalt")
 s.data["levels"] = [[-32, BK, 32, KB, .13, .13, "z"]]
 # ------------------------------------------------ the mansion's back wall and the servants' gate
 def wall_(a, b): s.box((a + b) / 2, 0, BK - .2, b - a, 2.9, .4, "stucco", skip="u"); s.box((a + b) / 2, 2.9, BK - .2, b - a, .12, .56, "concrete"); s.block((a + b) / 2, BK - .2, b - a, .5)
@@ -22,7 +22,7 @@ s.block(-8.3, BK - .2, 2, .4); s.exit("gate", (-8.3, BK + 1.1), (-8.3, 1.5, BK))
 s.box(-10, 0, -18, 26, 11, 9, "stucco", skip="u")
 for x in (-19, -15.5, -12, -8.5, -5, -1.5): s.picture("pic:win-slats", x, 4.8, -13.44, 1.9, 2.57)
 for k, x, z, h in (("tree-rain", -13.5, -8.6, 8), ("tree-palm", -5.0, -8.0, 8.5), ("tree-palm", -21, -9, 9), ("tree-rain", -26, -9, 9)): tree(s, k, x, z, h, block=False)
-for x, w in ((-11.6, 2.3), (-4.6, 2.6), (-17, 2.6)): s.face([(x - w / 2, 3.1 - w * .7, BK + .06), (x + w / 2, 3.1 - w * .7, BK + .06), (x + w / 2, 3.1 - w * .7 + w / .987, BK + .06), (x - w / 2, 3.1 - w * .7 + w / .987, BK + .06)], "cut:bougain", uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+for x, w in ((-11.6, 2.3), (-4.6, 2.6), (-17, 2.6)): s.plant("boug", x, 3.12, BK + .03, w / 2.6, 0)
 # ------------------------------------------------ the shops, shutters down
 for i, (x0, w, m) in enumerate(((-2.6, 7.2, "stucco"), (4.6, 7.6, "plaster"), (12.2, 8.0, "stucco"), (20.2, 11.8, "plaster"))):
     with s.at(x0 + w / 2, 0, BK):
@@ -68,7 +68,17 @@ with s.mover("taxi", .6, 0, -.9, 90, ghost=True): car(s, True)
 s.block(.6, -.9, 4.3, 1.75, h=1.4); s.spot("taxi", (-.4, .65), (0, 1.0, -.1)); s.spot("driver", (1.5, .65), (1.3, 1.05, -.1))
 for i, (x, n) in enumerate(((-24, "arcade"), (-13.6, "flats"), (-3.6, "arcade"), (7.4, "arcade"), (17.6, "flats"), (27.5, "arcade"))): flat_block(s, x, FK + 3.0 + (.3 if n == "flats" else 0), 11.6 if n == "arcade" else 12.6, .1, 180, n, 10.45 if n == "arcade" else 9.8)
 tree(s, "tree-rain", -9.2, FK + 1.4, 7.5); tree(s, "tree-rain", 13, FK + 1.4, 7); tree(s, "tree-palm", 2.2, FK + 1.6, 8)
-for x, ry in ((-33, 90), (35, -90)): flat_block(s, x, 1.5, 15, 0, ry, "flats"); flat_block(s, x - 3 * (1 if x > 0 else -1), 10, 14, 0, ry, "arcade", 12)
+flat_block(s, -33, 1.5, 15, 0, 90, "flats"); flat_block(s, -30, 10, 14, 0, 90, "arcade", 12)
+# ------------------------------------------------ where the street ends: the sea, and the sun coming up over it
+s.box(37.6, 0, 2, .8, .82, 60, "concrete", skip="b"); s.box(37.6, .82, 2, 1.1, .12, 60, "concrete", skip="b"); s.box(34.6, 0, 2, 4.4, .12, 60, "paving", skip="b")
+for z in (-9, -1.6, 6.2, 15): s.tube((36.6, .1, z), (36.6, 5.4, z), .075, .05, 8, "iron"); s.beam((36.6, 5.35, z), (35.5, 5.5, z), .05, .05, "iron")
+for z, h in ((-4.6, 8.4), (3.4, 9.2), (10.4, 8.2), (-13, 9)): tree(s, "tree-palm", 34.6, z, h, y=.12, block=False)
+for x, z, k in ((66, -7, 1.0), (84, 6.5, 1.3), (110, -1.5, 1.1)):              # fishing boats going out
+    with s.at(x, -3.4, z, 70 + k * 20, s=k):
+        s.grid(lambda u, v: ((u - .5) * 7, .25 + .9 * abs(u - .5) ** 2 * 4 + .9 * v, (v - .0) * 1.1 * math.sqrt(max(0, 1 - (2 * u - 1) ** 2)) * (1 if True else 1)), 10, 2, "timber"); s.grid(lambda u, v: ((.5 - u) * 7, .25 + .9 * abs(u - .5) ** 2 * 4 + .9 * v, -(v - .0) * 1.1 * math.sqrt(max(0, 1 - (2 * u - 1) ** 2))), 10, 2, "timber")
+        s.tube((.3, .4, 0), (.1, 6.4, 0), .07, .04, 6, "timber"); s.beam((-2.2, 2.0, 0), (2.6, 6.9, 0), .05, .05, "timber")
+        for q in (1, -1): s.face([(-2.1, 2.0, .03 * q), (1.9, 2.3, .03 * q), (2.5, 6.8, .03 * q)][::q], "canvas")
+s.sow("weed", 90, -20, BK + .02, 20, BK + .3, lambda x, z: .5, (.4, .9), y=.3); s.sow("grass", 60, -20, BK + .02, 20, BK + .22, lambda x, z: .5, (.3, .6), y=.3); s.sow("litter", 260, -16, BK, 16, FK + 1.6, lambda x, z: .9 if z < KB or z > FK - .8 else .25, (.6, 1.15), y=.3)
 s.data["bounds"] = [(-13, FK - .4), (13, FK - .4), (13, BK + .2), (-13, BK + .2)]
 s.person("nani", 1.7, -2.95, (.6, -1), talk=(2.5, -2.2)); s.person("bunty", -1.7, -3.2, (.2, -1.4), talk=(-1.6, -2.1), pose="lean")
 s.start("start", -8.2, -3.6, (0, -1.6)); s.fx("dust", 0, 0, 0); s.data["wet"] = .55

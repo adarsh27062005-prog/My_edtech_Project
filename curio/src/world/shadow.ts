@@ -20,6 +20,11 @@ export function reach(l: Lamp, x: number, y: number, z: number): number {
   if (l.kind === "area") return (l.power * Math.max(0, c)) / (PI2 * r2); let k = 1; if (l.kind === "spot") { const half = ((l.angle ?? 70) * Math.PI) / 360, e = Math.cos(half), i = Math.cos(half * .4); k = THREE.MathUtils.smoothstep(c, e, Math.max(i, e + .01)); } return (l.power * k) / (4 * PI2 * r2);
 }
 
+/** How bright each lamp is on somebody at p right now, walls in between taken into account. level: brightness of a light group. */
+export function weigh(lamps: Lamp[], p: THREE.Vector3, floor: Floor | null, level: (g: string | undefined) => number, out: number[]): number[] {
+  out.length = lamps.length; lamps.forEach((l, i) => { let k = reach(l, p.x, p.y + 1, p.z) * level(l.group) * (l.color[0] * .3 + l.color[1] * .5 + l.color[2] * .2); if (k > .004 && floor && l.kind !== "sun") { const s = floor.sight(p.x, p.z, l.at[0], l.at[2], Math.min(2.2, (l.at[1] + p.y + 1) / 2), .02); if (s < .97) k *= .08; } out[i] = k; }); return out;
+}
+
 const VERT = /* glsl */ `
 #ifdef SKIN
 #include <skinning_pars_vertex>
@@ -78,19 +83,16 @@ export class Shadows {
     r.initRenderTarget(this.map); mood.u.uShade.value = this.map.texture; mood.u.uShadeD.value = d;
   }
   open(lamps: Lamp[], groups: string[]) { this.lamps = lamps; this.groups = groups; this.power = lamps.map(() => 0); this.want = []; this.wait = 0; for (const s of this.slots) { s.lamp = -1; s.on = 0; } }
-  /** How bright each lamp is on somebody at p right now, walls in between taken into account. level: brightness of a light group. */
-  weigh(p: THREE.Vector3, floor: Floor | null, level: (g: string | undefined) => number, out: number[] = this.power) {
-    this.lamps.forEach((l, i) => { let k = reach(l, p.x, p.y + 1, p.z) * level(l.group) * (l.color[0] * .3 + l.color[1] * .5 + l.color[2] * .2); if (k > .004 && floor && l.kind !== "sun") { const s = floor.sight(p.x, p.z, l.at[0], l.at[2], Math.min(2.2, (l.at[1] + p.y + 1) / 2), .02); if (s < .97) k *= .08; } out[i] = k; }); return out;
-  }
+  /** Which picture shows this lamp, or -1. */ slot(lamp: number) { return this.slots.findIndex((s) => s.lamp === lamp && s.on > 0); }
   /** Draw the shadow pictures for this frame. at: the player; ahead: where the camera looks over the ground. */
   draw(scene: THREE.Scene, at: THREE.Vector3, ahead: THREE.Vector3, floor: Floor | null, level: (g: string | undefined) => number, dt: number, quick = false) {
     const u = this.mood.u; if (!this.lamps.length) { for (let i = 0; i < SLOTS; i++) u.uShadeK.value[i].x = 0; return; }
-    if ((this.wait -= dt) <= 0) { this.wait = .12; const w = this.weigh(at, floor, level); const held = this.slots.map((s) => s.lamp); this.want = w.map((k, i) => i).filter((i) => w[i] > .004).sort((a, b) => w[b] * (held.includes(b) ? 1.15 : 1) - w[a] * (held.includes(a) ? 1.15 : 1)); }
+    if ((this.wait -= dt) <= 0) { this.wait = .12; const w = weigh(this.lamps, at, floor, level, this.power); const held = this.slots.map((s) => s.lamp); this.want = w.map((k, i) => i).filter((i) => w[i] > .004).sort((a, b) => w[b] * (held.includes(b) ? 1.15 : 1) - w[a] * (held.includes(a) ? 1.15 : 1)); }
     const best = this.want.slice(0, SLOTS), next = this.power[this.want[SLOTS]] ?? 0, r = this.r; let any = false;
     this.slots.forEach((s, i) => {
       const keep = best.includes(s.lamp); s.on = keep ? Math.min(1, s.on + dt * (quick ? 99 : 3)) : Math.max(0, s.on - dt * (quick ? 99 : 4)); if (s.on <= 0) { const free = best.find((b) => !this.slots.some((q) => q.lamp === b)); s.lamp = free ?? -1; const g = free === undefined ? undefined : this.lamps[free].group, at = g ? this.groups.indexOf(g) : -1; u.uShadeFix.value[i] = at < 0 ? 1 : 0; for (let k = 0; k < 3; k++) u.uShadeMask.value[i * 3 + k].set(at === k * 3 ? 1 : 0, at === k * 3 + 1 ? 1 : 0, at === k * 3 + 2 ? 1 : 0); }
       const K = u.uShadeK.value[i]; if (s.lamp < 0) { K.x = 0; return; } const l = this.lamps[s.lamp], mine = this.power[s.lamp] || 1e-4, lead = THREE.MathUtils.clamp((mine - next) / mine * 2.2, 0, 1); K.x = s.on * lead; if (K.x <= .001) return;
-      const A = u.uShadeAt.value[i], n = this.size; let cam: THREE.Camera;
+      const A = u.uShadeAt.value[i], n = this.size; let cam: THREE.Camera; { const tone = l.group ? 1 : l.color[0] * .3 + l.color[1] * .5 + l.color[2] * .2, away = Math.hypot(...l.aim) || 1; if (l.kind === "area") u.uShadeP.value[i].set(l.aim[0] / away, l.aim[1] / away, l.aim[2] / away, (l.power * tone) / PI2); else u.uShadeP.value[i].set(0, 0, 0, l.kind === "sun" ? (l.power * tone) / Math.PI : (l.power * tone) / (4 * PI2)); }
       if (l.kind === "sun") {
         const c = s.far, d = new THREE.Vector3(...l.aim).normalize(), e = 9, mid = at.clone().addScaledVector(ahead, 4); mid.y += .8; c.position.copy(mid).addScaledVector(d, -18); c.up.set(0, 1, 0); if (Math.abs(d.y) > .99) c.up.set(0, 0, 1); c.lookAt(mid); c.updateMatrixWorld();
         // Move in whole steps of the picture, or edges would crawl while the player walks.
@@ -103,7 +105,6 @@ export class Shadows {
     });
     if (any && !this.map.texture.generateMipmaps) { this.map.texture.generateMipmaps = true; } phase.value.set(0, 0, 0, 0);
   }
-  /** Lamp and strength of each slot, for lighting people. */
   dispose() { this.map.depthTexture?.dispose(); this.map.dispose(); }
 }
 

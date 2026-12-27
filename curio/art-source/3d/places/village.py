@@ -176,14 +176,12 @@ s.block(-13.4, -4.95, 1.1, .8, h=.8); s.snow_cap(-13.4, .6, -4.95, .7, .7, .14)
 for x, z, w, h in ((-20.8, 4.7, 2.6, .5), (-5.5, 5.3, 4.5, .35), (4.0, 5.2, 4.0, .35), (11.5, 5.2, 2.6, .4), (-23.6, -4.6, 1.8, .6), (19.2, -27.5, 1.2, .4), (14.9, -10.2, 1.0, .5), (19.3, -8, .9, .3)): drift(s, x, z, w, 1.3, h)
 # a snowman someone's children built
 with s.at(3.6, 0, 4.55, 190):
-    for y, rr in ((.36, .42), (.92, .3), (1.32, .21)): s.lathe(0, y - rr, 0, [(rr * math.sin(a), rr - rr * math.cos(a)) for a in (i / 8 * math.pi for i in range(9))], 14, "snow")
+    for y, rr in ((.36, .42), (.92, .3), (1.32, .21)):
+        with s.props(): s.lathe(0, y - rr, 0, [(rr * math.sin(a), rr - rr * math.cos(a)) for a in (i / 16 * math.pi for i in range(17))], 30, "snow")
     with s.props(): s.tube((0, 1.33, .2), (0, 1.3, .46), .03, .004, 6, "brick"); s.beam((.25, 1.0, 0), (.75, 1.35, .05), .025, .025); s.beam((-.25, 1.0, 0), (-.72, 1.2, .1), .025, .025); s.lathe(0, 1.47, 0, [(.24, 0), (.24, .02), (.15, .03), (.14, .22), (0, .22)], 12, "iron")
     for k in (-.07, .07):
         with s.props(): s.lathe(k, 1.36, .185, [(0, 0), (.022, .02), (0, .04)], 6, "iron")
     s.round(0, 0, .42, 1.6)
-for kind, x, z, h in (("tree-oak", -8.5, 9.2, 9), ("tree-oak2", 5.5, 9.4, 9), ("tree-fir", -15.5, 8.4, 7.5), ("tree-fir", -21.5, 9.8, 9), ("tree-oak2", 18.5, 9, 9), ("tree-fir", 11.2, 8.8, 7.2), ("tree-oak", -27.5, -3.5, 9), ("tree-fir", -22.7, -8.3, 8), ("tree-oak", 24.6, -4.8, 7), ("tree-fir", 23.3, -21.4, 6.6), ("tree-oak2", 22.4, -28.4, 8.5),
-                   ("tree-fir", 10.4, -34, 8.6), ("tree-oak", 27, -36, 9.5), ("tree-fir", 8.5, -20, 8), ("tree-oak2", -12.6, -9.2, 8.5), ("tree-oak", -31, 7.5, 9), ("tree-fir", 25.5, 8.2, 8), ("tree-oak2", 30.5, 4, 9), ("tree-oak2", 12.4, -36.5, 8), ("tree-fir", -3, 12.5, 8), ("tree-fir", 1.5, 14, 9.5), ("tree-oak2", 33, -14, 9), ("tree-fir", 34, -9, 8)): tree(s, kind, x, z, h, block=False)
-
 # ------------------------------------------------ the land
 ROAD = [(-34, .6), (-20, .3), (-6, .1), (6, .1), (13, -.6), (16.4, -4), (17, -12), (16.9, -22), (17.2, -31), (17.2, -37)]
 def road(x, z):
@@ -197,6 +195,13 @@ def height(x, z):
     west = max(0, -6.5 - z) * smoothstep(-10, -14, x) * .06 if x < -8 else 0
     return hill + west + .03 * math.sin(x * 1.4) * math.sin(z * 1.7) * min(1, away(x, z, ROAD) * .3)
 ground(s, -44, 44, -58, 30, road, height, 1.0, across=lambda x, z: x > 11 and z < -3)
+for kind, x, z, h in (("tree-oak", -8.5, 9.2, 9), ("tree-oak2", 5.5, 9.4, 9), ("tree-fir", -15.5, 8.4, 7.5), ("tree-fir", -21.5, 9.8, 9), ("tree-oak2", 18.5, 9, 9), ("tree-fir", 11.2, 8.8, 7.2), ("tree-oak", -27.5, -3.5, 9), ("tree-fir", -22.7, -8.3, 8), ("tree-oak", 24.6, -4.8, 7), ("tree-fir", 23.3, -21.4, 6.6), ("tree-oak2", 22.4, -28.4, 8.5),
+                   ("tree-fir", 10.4, -34, 8.6), ("tree-oak", 27, -36, 9.5), ("tree-fir", 8.5, -20, 8), ("tree-oak2", -12.6, -9.2, 8.5), ("tree-oak", -31, 7.5, 9), ("tree-fir", 25.5, 8.2, 8), ("tree-oak2", 30.5, 4, 9), ("tree-oak2", 12.4, -36.5, 8), ("tree-fir", -3, 12.5, 8), ("tree-fir", 1.5, 14, 9.5), ("tree-oak2", 33, -14, 9), ("tree-fir", 34, -9, 8)): tree(s, kind, x, z, h, y=height(x, z), block=False)
+for x, k, ry in ((-9.4, 1.0, 180), (-8.6, .8, 180), (-21.2, 1.05, 180), (10.6, .95, 180), (24.0, 1.0, 180)): s.plant("ivy", x, -.05, 5.66, (k * 1.2, k * .62, 1.0), ry)
+# last summer's grass stands through the snow: along the walls and fences, and thinly in the fields
+s.data["snowy"] = True
+def dry(x, z): return 0 if road(x, z) > .12 else .9 if 6.2 < z < 7.6 or 4.7 < z < 5.7 else .16 if z > 6.2 else .5 if z < -4.4 and away(x, z, ROAD) > 3 else .05
+s.sow("dry", 1500, -27, 4.6, 27, 12, dry, (.45, 1.0), y=1.9); s.sow("dry", 700, -26, -42, 26, -4.4, dry, (.4, .95), y=1.2); s.sow("dry", 500, -40, 8, 40, 24, lambda x, z: .5, (.6, 1.2), y=9)
 s.data["bounds"] = [(-23.9, 5.3), (19.3, 5.3), (19.3, -11.9), (23.4, -11.9), (23.4, -14.1), (19.3, -14.1), (19.3, -30.6), (14.6, -30.6), (14.6, -4.6), (-23.9, -4.4)]
 s.start("start", .6, 3.4, (0, -5)); s.start("inn-bar", 0, -3.1, (0, 6)); s.start("study", 22.2, -13, (10, -13)); s.start("jaffers", -16.6, -3.2, (-16, 5))
 s.data["sky"] = {"pic": "sky-village", "fog": [.21, .29, .45], "near": 14, "far": 74}

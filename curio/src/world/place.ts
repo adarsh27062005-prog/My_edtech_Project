@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Growth, Tufts } from "./plants";
 import type { Lamp } from "./shadow";
 
 // A place is one gzipped file written by art-source/3d/pack.py: geometry, plus everything the game
@@ -31,6 +32,8 @@ export type PlaceInfo = {
   wet?: number;
   /** Every lamp the light was traced from, moon and sun included. */
   lamps?: Lamp[];
+  /** What grows here (see plants.ts), what is sown over the ground, and whether snow lies on it. */
+  plants?: Growth[]; tufts?: Tufts[]; snowy?: boolean;
 };
 
 export type Part = {
@@ -43,7 +46,7 @@ export type Part = {
 };
 
 export type Probes = { x: number; z: number; step: number; nx: number; nz: number; base: Uint8Array; glow: Uint8Array | null };
-export type PlaceFile = { info: PlaceInfo; parts: Part[]; light: { max: number; size: number; glow: number[]; /** Pictures that tell where the light comes from. */ dir?: boolean }; probes: Probes };
+export type PlaceFile = { info: PlaceInfo; parts: Part[]; light: { max: number; size: number; glow: number[]; /** Pictures that tell where the light comes from. */ dir?: boolean }; probes: Probes; /** The light round each plant: low and high, six sides each. */ plantLight: { base: Uint8Array; glow: Uint8Array | null; top: number[] } | null; /** Grass and leaves: where, which way and how big, and the light of the ground there. */ tufts: { at: Float32Array; turn: Uint8Array; base: Uint8Array; glow: Uint8Array | null } | null };
 
 /** A part as pack.py writes it: numbers are places in the buffer. */
 type Raw = {
@@ -119,9 +122,10 @@ export async function loadPlace(name: string): Promise<PlaceFile> {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(p.lo[0] + p.span[0] / 2, p.lo[1] + p.span[1] / 2, p.lo[2] + p.span[2] / 2), Math.hypot(...p.span) / 2);
     return { name: p.name, geometry: g, materials: p.groups.map((x) => x[0]), lit: p.lit };
   });
-  const P = head.probes, cells = P.nx * P.nz * 6;
+  const P = head.probes, cells = P.nx * P.nz * 6, A = head.plants, T = head.tufts, many = (A?.top.length ?? 0) * 12;
+  let tufts: PlaceFile["tufts"] = null; if (T) { const at = new Float32Array(T.n * 3); steps(T.at, 3, T.n, false, (c, i, v) => { at[i * 3 + c] = T.lo[c] + (v / 65535) * T.span[c]; }); tufts = { at, turn: buf.slice(T.turn, T.turn + T.n * 2), base: buf.slice(T.base, T.base + T.n * 3), glow: T.glow === undefined ? null : buf.slice(T.glow, T.glow + T.n * glows) }; }
   return {
-    info: head.place, parts, light: head.light,
+    info: head.place, parts, light: head.light, tufts, plantLight: A ? { base: buf.slice(A.base, A.base + many * 3), glow: A.glow === undefined ? null : buf.slice(A.glow, A.glow + many * glows), top: A.top } : null,
     probes: { x: P.x, z: P.z, step: P.step, nx: P.nx, nz: P.nz, base: buf.slice(P.base, P.base + cells * 3), glow: P.glow === undefined ? null : buf.slice(P.glow, P.glow + cells * glows) },
   };
 }

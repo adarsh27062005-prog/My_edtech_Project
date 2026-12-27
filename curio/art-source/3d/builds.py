@@ -172,16 +172,13 @@ def lamp_post(s, x, z, h=3.1, snow=True, **k):
     lantern(s, x, h + .08, z, r=.17, **k); s.round(x, z, .14, h)
 
 
-# width / height of the painted trees
-TREES = {"tree-oak": .744, "tree-oak2": .388, "tree-fir": .488, "tree-plane": .744, "tree-bare": .388}
+# Trees by their old names: which plant of plants.py, and how tall that one is.
+TREES = {"tree-oak": ("oak", 9.3), "tree-oak2": ("ash", 9.2), "tree-fir": ("fir", 8.2), "tree-plane": ("plane", 10.5), "tree-bare": ("lime", 9.5), "tree-palm": ("palm", 8.8), "tree-rain": ("rain", 8.5), "tree-banyan": ("banyan", 13.0)}
 
-def tree(s, kind, x, z, h, y=0, block=True, planes=3):
-    """A painted tree: crossed pictures (seen from both sides by the game), so it has body all the way round."""
-    a = s.rng.uniform(0, 180); w = h * TREES.get(kind, .7)
-    with s.at(x, y - .05, z, a):
-        for i in range(planes):
-            with s.at(ry=i * 180 / planes): s.face([(-w / 2, 0, 0), (w / 2, 0, 0), (w / 2, h, 0), (-w / 2, h, 0)], f"cut:{kind}", uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
-    if block: s.round(x, z, .3, 3)
+def tree(s, kind, x, z, h, y=0, block=True):
+    """A tree h metres high."""
+    name, tall = TREES[kind]; s.plant(name, x, y - .04, z, h / tall)
+    if block: s.round(x, z, .34, 3)
 
 
 def stone_wall(s, a, b, h=1.0, t=.42, mat="stone", snow=True, block=True):

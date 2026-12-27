@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { PIPE } from "./glsl";
-import { shadowMaterial, skinLight, skinMaterial, type Mood } from "./paint";
+import type { Mood } from "./paint";
 import { depthMaterial, LAYER } from "./shadow";
+import { Keys, shadowMaterial, skinLight, skinMaterial, type Lit } from "./skin";
 import { dutyAt, leg, strideAt, type Leg } from "./gait";
 import type { V2, V3 } from "./place";
 
@@ -17,21 +18,22 @@ function coarse(g: THREE.BufferGeometry, cell = .032): THREE.BufferGeometry {
   const out: number[] = []; for (let i = 0; i < I.count; i += 3) { const a = to[I.getX(i)], b = to[I.getX(i + 1)], c = to[I.getX(i + 2)]; if (a !== b && b !== c && a !== c) out.push(a, b, c); }
   const f = new THREE.BufferGeometry(); for (const n in g.attributes) f.setAttribute(n, g.attributes[n]); f.setIndex(out); return f;
 }
-type Rest = { names: string[]; parent: number[]; at: THREE.Vector3[]; off: THREE.Vector3[]; geometry: THREE.BufferGeometry; far: THREE.BufferGeometry; map: THREE.Texture; extras: Record<string, unknown>; hem: number };
+type Rest = { names: string[]; parent: number[]; at: THREE.Vector3[]; off: THREE.Vector3[]; geometry: THREE.BufferGeometry; far: THREE.BufferGeometry; map: THREE.Texture; made: THREE.Texture; extras: Record<string, unknown>; hem: number };
 const shelf = new Map<string, Promise<Rest>>();
-const gltf = new GLTFLoader();
+const gltf = new GLTFLoader(), pictures = new THREE.TextureLoader();
 
 function loadBody(name: string): Promise<Rest> {
   let p = shelf.get(name);
   if (!p) {
-    p = gltf.loadAsync(`/game/3d/people/${name}.glb`).then((g) => {
+    const pic = (n: string, colour: boolean) => pictures.loadAsync(`/game/3d/people/${name}-${n}.webp`).then((t) => { t.flipY = false; t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = colour ? 8 : 2; return t; });
+    p = Promise.all([gltf.loadAsync(`/game/3d/people/${name}.glb`), pic("m", false), PIPE.live ? pic("x", true) : null]).then(([g, made, large]) => {
       let mesh: THREE.SkinnedMesh | null = null; g.scene.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) mesh = o as THREE.SkinnedMesh; });
       if (!mesh) throw new Error(`${name}: no body`); const m = mesh as THREE.SkinnedMesh, bones = m.skeleton.bones; g.scene.updateMatrixWorld(true);
-      const at = bones.map((b) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld)), parent = bones.map((b) => bones.indexOf(b.parent as THREE.Bone)), map = (m.material as THREE.MeshStandardMaterial).map!; map.anisotropy = 8; map.colorSpace = THREE.SRGBColorSpace;
+      const at = bones.map((b) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld)), parent = bones.map((b) => bones.indexOf(b.parent as THREE.Bone)), small = (m.material as THREE.MeshStandardMaterial).map!, map = large ?? small; if (large) small.dispose(); else { map.anisotropy = 8; map.colorSpace = THREE.SRGBColorSpace; }
       // how low the skirt or coat hangs
       let hem = 9; const J = m.geometry.getAttribute("skinIndex"), W = m.geometry.getAttribute("skinWeight"), Y = m.geometry.getAttribute("position"), low = new Set(bones.map((b, i) => (/^skirt\db$/.test(b.name) ? i : -1)));
       for (let i = 0; i < Y.count; i++) if (low.has(J.getX(i)) && W.getX(i) > .5) hem = Math.min(hem, Y.getY(i));
-      return { names: bones.map((b) => b.name), parent, at, off: at.map((v, i) => (parent[i] < 0 ? v.clone() : v.clone().sub(at[parent[i]]))), geometry: m.geometry, far: coarse(m.geometry), map, extras: (g.scene.userData ?? {}) as Record<string, unknown>, hem };
+      return { names: bones.map((b) => b.name), parent, at, off: at.map((v, i) => (parent[i] < 0 ? v.clone() : v.clone().sub(at[parent[i]]))), geometry: m.geometry, far: coarse(m.geometry), map, made, extras: (g.scene.userData ?? {}) as Record<string, unknown>, hem };
     });
     shelf.set(name, p);
   }
@@ -100,7 +102,7 @@ export class Person {
   look: THREE.Vector3 | null = null; pose: Pose = POSES.stand; talking = 0; fade = 1; /** Thinned out while they stand between the camera and the player. */ veil = 1; /** Kept out of walls as it walks. */ bound = false;
   onStep: ((e: StepEvent) => void) | null = null;
   /** How high the ground is where they stand. */ floor: ((x: number, z: number) => number) | null = null;
-  speed = 0; readonly light = skinLight(); readonly scale: number; radius = .3; /** Nobody walks through them, but they step aside: how much room they take. */ soft = 0; height = 1.74; private spread = 0; private belly = 0;
+  speed = 0; readonly light = skinLight(); private keys = new Keys(); readonly scale: number; radius = .3; /** Nobody walks through them, but they step aside: how much room they take. */ soft = 0; height = 1.74; private spread = 0; private belly = 0;
   private rest!: Rest; private bones: Record<string, THREE.Bone> = {}; private id: Record<string, number> = {}; private W: Record<string, THREE.Quaternion> = {}; private restQ: Record<string, THREE.Quaternion> = {};
   private meshes: THREE.SkinnedMesh[] = []; private toLight = { value: new THREE.Vector3(.4, 1, .3) }; private shade = { value: .4 };
   /** Speed the way they are heading, the heading itself, and a slow shuffle that needs no turning. */ private v = 0; private course = 0; private slip = { x: 0, z: 0 }; private wall = { x: 0, z: 0 }; private yawV = 0; private face = 0; private push = 0;
@@ -133,7 +135,7 @@ export class Person {
     // A frame draws everybody several times over (shadows, depth, reflections): their bones are worked out for the first of them only.
     const work = skeleton.update.bind(skeleton); skeleton.update = () => { if (this.moved) { this.moved = false; work(); } };
     if (tint) this.light.uTintBody.value.set(tint);
-    const mats = [skinMaterial(r.map, mood, this.light), PIPE.cast ? depthMaterial({ skin: true, fade: this.solid }) : shadowMaterial(mood, this.light, this.toLight, this.shade, this.drop)];
+    const mats = [skinMaterial(r.map, r.made, mood, this.light), PIPE.cast ? depthMaterial({ skin: true, fade: this.solid }) : shadowMaterial(mood, this.light, this.toLight, this.shade, this.drop)];
     mats.forEach((m, i) => { const k = new THREE.SkinnedMesh(r.geometry, m); k.bind(skeleton, new THREE.Matrix4()); k.frustumCulled = false; k.renderOrder = i ? 1 : 4; if (i && PIPE.cast) { k.layers.set(LAYER.depth); k.layers.enable(LAYER.caster); } this.root.add(k); this.meshes.push(k); });
     this.root.scale.setScalar(s); this.height = (r.extras.height as number | undefined) ?? 1.74; this.spread = (r.extras.arm as number | undefined) ?? 0; this.belly = Math.max(0, ((r.extras.front as number | undefined) ?? .115) - .115);
     // Rest directions, so every limb can be aimed by where it should point.
@@ -389,8 +391,8 @@ export class Person {
   }
 
   /** Take the light of the spot: six directions, and a shadow that falls away from the brightest side. */
-  shine(cube: THREE.Vector3[]) {
-    const lum = (v: THREE.Vector3) => v.x * .35 + v.y * .5 + v.z * .15, L = cube.map(lum); for (let i = 0; i < 6; i++) this.light.uCube.value[i].copy(cube[i]);
+  shine(cube: THREE.Vector3[], lit: Lit, dt: number, now = false) {
+    const lum = (v: THREE.Vector3) => v.x * .35 + v.y * .5 + v.z * .15, L = cube.map(lum); this.keys.update(this.light, cube, this.pos, dt, lit, now);
     const x = L[0] - L[1], z = L[4] - L[5], h = Math.hypot(x, z), all = L[0] + L[1] + L[4] + L[5] + 1e-3; const k = Math.min(1.25, (h / Math.max(L[2], .02)) * .95) / Math.max(h, 1e-4); this.toLight.value.lerp(new THREE.Vector3(x * k, 1, z * k), .12); this.shade.value = .22 + .34 * Math.min(1, (h / all) * 2.4);
   }
   /** Moment of the stride, 0 to 1, and how far they crouch: the camera moves in step. */ get moment() { return this.phase; } get low() { return this.poseNow.crouch; }

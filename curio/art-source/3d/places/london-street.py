@@ -156,6 +156,8 @@ with s.at(46, 0, 12.5, 180): mist_row(s, -14, 14, 0, 9.6, lit=.4, mat="brick")
 # ------------------------------------------------ the garden square across the road
 railings(s, (-28.6, SOUTH), (34, SOUTH), h=1.35, gap=.2, y=P)
 for kind, x, z, h in (("tree-plane", -20, 11.4, 10), ("tree-bare", -12.5, 10.2, 9), ("tree-plane", -3.6, 12.2, 11), ("tree-bare", 5.2, 10.4, 9.5), ("tree-plane", 14.5, 11.8, 10.5), ("tree-bare", 23, 10.6, 9), ("tree-plane", 30, 12.5, 10), ("tree-bare", -26, 13, 9), ("tree-bare", 1.2, 15.5, 9), ("tree-bare", 18.6, 16, 9)): tree(s, kind, x, z, h, block=False)
+s.sow("grass", 1500, -28.6, SOUTH + .3, 34, 21, lambda x, z: .9 if z < SOUTH + 3 else .5, (.4, 1.0), y=.2); s.sow("weed", 90, -28.6, SOUTH + .3, 34, 13, lambda x, z: .5, (.5, 1.0), y=.2)
+s.sow("litter", 900, -28.6, FAR + .1, 34, 17, lambda x, z: .9 if z > SOUTH - 1.1 else .35, (.55, 1.05), y=.4); s.sow("litter", 160, -26, -4, 32, FAR, lambda x, z: .5, (.5, .95), y=.4)
 with s.at(-6, 0, 27, 180): mist_row(s, -15, 15, 0, 10.2, lit=.4)
 with s.at(24, 0, 27, 180): mist_row(s, -14, 14, 0, 9.4, lit=.35, mat="brick")
 with s.at(-34, 0, 27, 180): mist_row(s, -12, 12, 0, 9.4, lit=.35, mat="brick")

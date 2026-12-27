@@ -37,8 +37,8 @@ with s.at(GW + 1.45, .12, .17): s.box(0, .85, .0, .62, .82, .07, "steel"); scree
 s.spot("lock", (GW + 1.45, 1.15), (GW + 1.45, 1.42, .28)); s.spot("camscreen", (GW + 1.45, 1.15), (GW + 1.45, 1.42, .28))
 with s.props(): s.tube((5.6, .12, .55), (5.6, 4.0, .55), .055, .045, 8, "iron")
 spycam(s, 5.45, 4.0, .75, -32, 30, None); s.lamp(5.6, 3.6, 1.0, RED, 40, .1, group="alarm", glow=1.4); s.round(5.6, .55, .15, 3)
-bg = lambda x, z, w, ry=0, y=1.0: s.face([(x - w / 2, y, z), (x + w / 2, y, z), (x + w / 2, y + w / .987, z), (x - w / 2, y + w / .987, z)], "cut:bougain", uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
-for x, w in ((-3.5, 2.2), (-7.6, 2.8), (7.9, 2.7), (11, 2.4), (-12, 2.4)): bg(x, .3, w, y=3.3 - w * .82)
+def bg(x, z, w, top=3.32): s.plant("boug", x, top, z, w / 2.6, 0)
+for x, w in ((-3.5, 2.2), (-7.6, 2.8), (7.9, 2.7), (11, 2.4), (-12, 2.4)): bg(x, .22, w)
 
 # ------------------------------------------------ the guard's hut
 with s.at(-4.7, .12, 1.35, 0):
@@ -54,12 +54,15 @@ s.spot("hut", (-3.3, 2.15), (-4.7, 1.35, 2.0))
 # ------------------------------------------------ the garden
 def bed_(x, z, w, d, ry=0, h=.75):
     with s.at(x, 0, z, ry):
-        s.box(0, 0, 0, w + .2, .14, d + .2, "brick"); soft(s, 0, .05, 0, w, h, d, "leaves", 5, nu=24, nv=8)
+        s.box(0, 0, 0, w + .2, .14, d + .2, "brick"); soft(s, 0, .05, 0, w * .84, h * .82, d * .72, "leaves", 5, nu=24, nv=8); s.plant("bed", 0, .05, 0, (w / 2.3, h / .75, d), s.rng.choice((0, 180)))
         with s.props():
             for i in range(int(w * d * 6)): a, b = s.rng.uniform(-.46, .46) * w, s.rng.uniform(-.44, .44) * d; e = (1 - abs(a / w * 2) ** 5) * (1 - abs(b / d * 2) ** 5); s.lathe(a, .05 + h * (.5 + .5 * max(0, e) ** .2) - .03, b, [(0, 0), (.055, .025), (.06, .06), (.03, .085), (0, .09)], 7, s.rng.choice(["red", "red", "pink", "maroon"]))
         s.block(0, 0, w + .1, d + .1, h=h)
 bed_(3.6, -2.35, 2.4, .95, 4); bed_(-3.7, -3.1, 2.2, 1.0, -5); bed_(4.2, -6.1, 2.2, 1.0, 8); bed_(-4.4, -7.0, 2.4, 1.0, -4)
 tree(s, "tree-rain", -7.4, -5.0, 7.6); tree(s, "tree-palm", 7.3, -4.0, 7.2); tree(s, "tree-palm", 8.2, -8.4, 8); tree(s, "tree-palm", -8.6, -9.6, 7.4); tree(s, "tree-rain", 13.5, -7, 8.5, block=False); tree(s, "tree-rain", -14.5, -8, 8.5, block=False)
+def lawn(x, z): return (1 - path(x, z)) * (.95 if z > -1.4 or abs(x) > 5.4 else .6)
+s.sow("grass", 1500, X0 - 1, -13, X1 + 1, -.35, lawn, (.45, 1.05), y=.2); s.sow("weed", 170, X0 - 1, -12, X1 + 1, -.35, lambda x, z: .6 * lawn(x, z), (.6, 1.25), y=.2); s.sow("weed", 60, -15, .25, 15, .5, lambda x, z: .7 if abs(x) > GW + 1 else 0, (.4, .9), y=.3)
+s.sow("litter", 420, X0, -13, X1, 4.5, lambda x, z: .9 if abs(x) > 3 else .45, (.6, 1.2), y=.2)
 with s.at(0.9, 0, -5.4):                          # a dry fountain
     s.lathe(0, 0, 0, [(1.05, 0), (1.08, .4), (.98, .44), (.94, .3), (0, .3)], 22, "concrete"); s.lathe(0, .3, 0, [(.2, 0), (.13, .2), (.11, .55), (.4, .72), (.42, .78), (.1, .76), (.08, 1.0), (.2, 1.1), (0, 1.12)], 16, "concrete"); s.round(0, 0, 1.12, 1.2)
 for x, z in ((-2.35, -5.4), (3.0, -8.6)):
