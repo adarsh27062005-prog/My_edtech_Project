@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { PIPE } from "./glsl";
 import { shadowMaterial, skinLight, skinMaterial, type Mood } from "./paint";
+import { depthMaterial, LAYER } from "./shadow";
 import { dutyAt, leg, strideAt, type Leg } from "./gait";
 import type { V2, V3 } from "./place";
 
@@ -116,9 +118,11 @@ export class Person {
   private armW = [0, 0]; private armAt = [new THREE.Vector3(), new THREE.Vector3()]; private armTwist = [0, 0]; private gesture: Gesture = "none"; private gestureT = 0; private poseNow = { sit: 0, crouch: 0, lean: 0, hunch: 0 };
   private blinkAt = 1; private mouth = 0; private held: { hand: string; obj: THREE.Object3D }[] = [];
 
-  /** Draw only what can be seen from here: nothing off screen, a simpler body far away, no line or shadow beyond that. */
+  /** Whether they stop light and stand in the depth picture: not while they are thinned out or unseen. */ private solid = { value: 1 };
+  /** Draw only what can be seen from here: nothing off screen, a simpler body far away, no shadow beyond that. */
   seen = true;
-  detail(seen: boolean, d: number) { this.seen = seen; const [skin, line, shade] = this.meshes; if (!skin || !this.rest) return; skin.visible = seen; line.visible = seen && d < 24; shade.visible = seen && d < 28; const g = d > 13 ? this.rest.far : this.rest.geometry; if (skin.geometry !== g) for (const m of this.meshes) m.geometry = g; }
+  private moved = true;
+  detail(seen: boolean, d: number) { this.seen = seen; this.moved = true; const [skin, shade] = this.meshes; if (!skin || !this.rest) return; skin.visible = seen; shade.visible = PIPE.cast ? seen || d < 9 : seen && d < 28; this.solid.value = this.light.uGhost.value > .45 ? 0 : this.fade * this.veil; const g = d > 13 ? this.rest.far : this.rest.geometry; if (skin.geometry !== g) for (const m of this.meshes) m.geometry = g; }
   constructor(name: string, scale = 1) { this.name = name; this.scale = scale; this.root.visible = false; this.manner = { stride: 1, arms: 1, bounce: 1, stoop: 0, sway: 1, ...MANNERS[name] }; }
 
   async load(mood: Mood, tint?: THREE.ColorRepresentation): Promise<this> {
@@ -126,9 +130,11 @@ export class Person {
     const bones = r.names.map((n) => { const b = new THREE.Bone(); b.name = n; return b; });
     bones.forEach((b, i) => { b.position.copy(r.off[i]); if (r.parent[i] >= 0) bones[r.parent[i]].add(b); else this.root.add(b); this.bones[b.name] = b; this.id[b.name] = i; this.W[b.name] = new THREE.Quaternion(); });
     const inv = r.at.map((v) => new THREE.Matrix4().makeTranslation(-v.x, -v.y, -v.z)), skeleton = new THREE.Skeleton(bones, inv);
+    // A frame draws everybody several times over (shadows, depth, reflections): their bones are worked out for the first of them only.
+    const work = skeleton.update.bind(skeleton); skeleton.update = () => { if (this.moved) { this.moved = false; work(); } };
     if (tint) this.light.uTintBody.value.set(tint);
-    const mats = [skinMaterial(r.map, mood, this.light, false), skinMaterial(r.map, mood, this.light, true), shadowMaterial(mood, this.light, this.toLight, this.shade, this.drop)];
-    mats.forEach((m, i) => { const k = new THREE.SkinnedMesh(r.geometry, m); k.bind(skeleton, new THREE.Matrix4()); k.frustumCulled = false; k.renderOrder = i === 2 ? 1 : i === 1 ? 3 : 4; this.root.add(k); this.meshes.push(k); });
+    const mats = [skinMaterial(r.map, mood, this.light), PIPE.cast ? depthMaterial({ skin: true, fade: this.solid }) : shadowMaterial(mood, this.light, this.toLight, this.shade, this.drop)];
+    mats.forEach((m, i) => { const k = new THREE.SkinnedMesh(r.geometry, m); k.bind(skeleton, new THREE.Matrix4()); k.frustumCulled = false; k.renderOrder = i ? 1 : 4; if (i && PIPE.cast) { k.layers.set(LAYER.depth); k.layers.enable(LAYER.caster); } this.root.add(k); this.meshes.push(k); });
     this.root.scale.setScalar(s); this.height = (r.extras.height as number | undefined) ?? 1.74; this.spread = (r.extras.arm as number | undefined) ?? 0; this.belly = Math.max(0, ((r.extras.front as number | undefined) ?? .115) - .115);
     // Rest directions, so every limb can be aimed by where it should point.
     const dir = (a: string, b: string) => r.at[this.id[b]].clone().sub(r.at[this.id[a]]);

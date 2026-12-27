@@ -1,21 +1,24 @@
 import * as THREE from "three";
+import { Beat } from "./beat";
 import { Eye } from "./camera";
 import { effects, Glints, PRINT, Prints, Puffs, weather } from "./fx";
 import { Floor } from "./floor";
 import { Input } from "./input";
-import { inkLines, Mood, sky, texture, texturesReady, worldMaterial, type Lightmaps } from "./paint";
-import { damp, ease, Person, wrap, type StepEvent } from "./person";
+import { join, Mood, picsOf, sky, texture, texturesReady, tilesOf, worldMaterial, type Joined, type Lightmaps } from "./paint";
+import { ease, Person, wrap, type StepEvent } from "./person";
+import { gauge, Picture, type Tier } from "./picture";
 import { loadPlace, probeLight, type PlaceFile, type V2 } from "./place";
+import { depthMaterial, firstMaterial, LAYER } from "./shadow";
+import { lightLayers, Pics, Tiles, type Layers } from "./tiles";
 
 // One stage runs all three chapters: it holds the place, the people in it, the camera and the clock.
 // The chapters tell it where to go and who stands where; it tells them what the player is near.
 
-export type Tier = "high" | "mid" | "low";
 /** Something that can be walked up to and used. */
 export type Thing = { id: string; label: string; kind: "look" | "talk" | "go" | "use"; stand: V2; look: THREE.Vector3; reach?: number; use: () => void; quiet?: boolean; turn?: boolean };
 export type Near = { thing: Thing; x: number; y: number } | null;
 
-type Loaded = { file: PlaceFile; group: THREE.Group; floor: Floor; levels: THREE.Color[]; movers: Record<string, THREE.Object3D>; sway: { value: number }; snow: THREE.Object3D | null };
+type Loaded = { file: PlaceFile; group: THREE.Group; floor: Floor; levels: THREE.Color[]; movers: Record<string, THREE.Object3D>; sway: { value: number }; snow: THREE.Object3D | null; tiles: Tiles; lights: Layers; pics: Pics; materials: THREE.Material[] };
 const files = new Map<string, Promise<PlaceFile>>();
 /** Every spot the game sends somebody to must be one a body can stand on: ease those that touch a wall or a table out of it. */
 function reachable(o: unknown, floor: Floor) {
@@ -24,48 +27,59 @@ function reachable(o: unknown, floor: Floor) {
 export const fetchPlace = (n: string) => { let p = files.get(n); if (!p) { p = loadPlace(n); p.catch(() => files.delete(n)); files.set(n, p); } return p; };
 
 export class Stage {
-  readonly renderer: THREE.WebGLRenderer; readonly scene = new THREE.Scene(); readonly mood = new Mood(); readonly eye = new Eye(); readonly input: Input; readonly prints = new Prints(this.mood); readonly glints = new Glints(this.mood); readonly puffs = new Puffs(this.mood); /** What lies under people's feet here. */ underfoot: "snow" | "dust" | "wet" | "floor" = "floor";
-  place: Loaded | null = null; player: Person | null = null; people = new Map<string, Person>(); things: Thing[] = []; tier: Tier = "high"; paused = false; time = 0; frames = 0;
+  /** What this machine can be asked for: settled first, everything else is made for it. */ readonly tier: Tier = gauge();
+  /** Keeps time with the screen. */ readonly beat = new Beat(); readonly renderer: THREE.WebGLRenderer; readonly picture: Picture; readonly scene = new THREE.Scene(); readonly mood = new Mood(); readonly eye = new Eye(); readonly input: Input; readonly prints = new Prints(this.mood); readonly glints = new Glints(this.mood); readonly puffs = new Puffs(this.mood); /** What lies under people's feet here. */ underfoot: "snow" | "dust" | "wet" | "floor" = "floor";
+  place: Loaded | null = null; player: Person | null = null; people = new Map<string, Person>(); things: Thing[] = []; paused = false; time = 0; frames = 0;
   /** Light groups the game has changed: name to brightness. */
   readonly levels: Record<string, number> = {};
   onNear: ((n: Near) => void) | null = null; onFrame: ((dt: number) => void) | null = null; onStep: ((e: StepEvent & { who: Person }) => void) | null = null; onArrive: ((what: string) => void) | null = null; onJump: (() => void) | null = null; onHop: ((who: Person, what: "up" | "down", hard: number) => void) | null = null; onHover: ((t: Thing | null, x: number, y: number) => void) | null = null;
-  /** Keep the player out of the picture (title screens, scenes about somebody else). */ hidden = false; /** Metres a second. */ readonly speeds = { hush: 1.25, walk: 1.75, jog: 3.2, sprint: 5.6 }; /** Creep instead of jogging: somebody might hear. */ quiet = false; private raf = 0; private last = 0; private usual = .017; private route: V2[] = []; private then: (() => void) | null = null; private routeRun = false; private nearId = ""; private cube = Array.from({ length: 6 }, () => new THREE.Vector3()); private slow = 0; private ratio = 1; private ro: ResizeObserver; private dark = 0; private darkTo = 0; private hover: V2 | null = null; private stuck = 0;
+  /** Keep the player out of the picture (title screens, scenes about somebody else). */ hidden = false; /** Metres a second. */ readonly speeds = { hush: 1.25, walk: 1.75, jog: 3.2, sprint: 5.6 }; /** Creep instead of jogging: somebody might hear. */ quiet = false; private raf = 0; private last = 0; private usual = .017; private route: V2[] = []; private then: (() => void) | null = null; private routeRun = false; private nearId = ""; private cube = Array.from({ length: 6 }, () => new THREE.Vector3()); /** How light it is where the player stands, and how bright the changing lights are together. */ private lum = .3; private sum = 0; private ro: ResizeObserver; private dark = 0; private darkTo = 0; private hover: V2 | null = null; private stuck = 0;
 
   constructor(private host: HTMLElement) {
-    const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true, powerPreference: "high-performance", alpha: false })); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.setClearColor(0x0b0d14); r.info.autoReset = true;
+    const low = this.tier === "low", r = (this.renderer = new THREE.WebGLRenderer({ antialias: low, stencil: low, depth: low, powerPreference: "high-performance", alpha: false })); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; this.picture = new Picture(r, this.scene, this.mood, this.tier, this.beat);
     const c = r.domElement; c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none"; host.append(c); this.input = new Input(c); this.eye.cam.layers.enable(1); this.prints.mesh.layers.set(1); this.glints.mesh.layers.set(1); this.puffs.mesh.layers.set(1); this.prints.floor = this.high; this.scene.add(this.prints.mesh, this.glints.mesh, this.puffs.mesh); this.scene.matrixWorldAutoUpdate = true;
-    const mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8, touch = matchMedia("(pointer: coarse)").matches; this.tier = mem <= 3 ? "low" : touch ? "mid" : "high"; this.ratio = Math.min(devicePixelRatio || 1, this.tier === "high" ? 2 : 1.5);
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(host); this.resize();
     this.input.onLook = (x, y) => this.eye.turn(x, y); this.input.onZoom = (k) => this.eye.zoom(k); this.input.onTap = (x, y, d) => this.tap(x, y, d); this.input.onHover = (x, y) => { this.hover = [x, y]; }; this.input.onJump = () => { if (!this.eye.busy && this.player?.jump()) this.onJump?.(); };
-    this.last = performance.now(); const loop = (now: number) => { this.raf = requestAnimationFrame(loop); const took = Math.min(.1, (now - this.last) / 1000); this.last = now; if (this.paused || document.hidden) return;
+    this.last = performance.now(); const loop = (now: number) => { this.raf = requestAnimationFrame(loop); if (!this.beat.due(now)) return; const took = Math.min(.1, (now - this.last) / 1000); this.last = now; if (this.paused || document.hidden) return;
       // One slow frame must not throw everybody forward: time runs a little slow for it instead.
-      this.usual += (took - this.usual) * .12; this.tick(Math.min(took, Math.max(.03, this.usual * 1.7))); }; this.raf = requestAnimationFrame(loop);
+      this.usual += (took - this.usual) * .12; const start = performance.now(); this.tick(Math.min(took, Math.max(.03, this.usual * 1.7))); this.picture.work += (performance.now() - start - this.picture.work) * .08; }; this.raf = requestAnimationFrame(loop);
   }
 
-  dispose() { cancelAnimationFrame(this.raf); this.ro.disconnect(); this.input.dispose(); this.clearPlace(); for (const p of this.people.values()) p.dispose(); this.player?.dispose(); this.pool?.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
-  resize() { const w = Math.max(2, this.host.clientWidth), h = Math.max(2, this.host.clientHeight); this.renderer.setPixelRatio(this.ratio); this.renderer.setSize(w, h, false); this.eye.cam.aspect = w / h; this.eye.cam.updateProjectionMatrix(); this.mood.u.uRes.value.set(w * this.ratio, h * this.ratio); }
+  dispose() { cancelAnimationFrame(this.raf); this.ro.disconnect(); this.input.dispose(); this.clearPlace(); for (const p of this.people.values()) p.dispose(); this.player?.dispose(); this.picture.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
+  resize() { const w = Math.max(2, this.host.clientWidth), h = Math.max(2, this.host.clientHeight); this.eye.cam.aspect = w / h; this.eye.cam.updateProjectionMatrix(); this.picture.resize(w, h); }
   get size() { return { w: this.host.clientWidth, h: this.host.clientHeight }; }
 
   // ------------------------------------------------------------ places
   /** Open a place. Its people and things are the chapter's business. */
   async open(name: string, opts: { snow?: boolean; rain?: boolean } = {}) {
-    const f = await fetchPlace(name), L: Lightmaps = { base: texture(`${name}-light`, false, false), glow: [], max: f.light.max, glowMax: f.light.glow }; for (let i = 0; i * 3 < f.light.glow.length; i++) L.glow.push(texture(`${name}-glow${i}`, false, false));
-    const group = new THREE.Group(), sway = { value: 0 }, movers: Record<string, THREE.Object3D> = {}, info = f.info;
+    const f = await fetchPlace(name), info = f.info, kinds = f.parts.flatMap((p) => p.materials), rich = this.tier === "high", low = this.tier === "low", n = Math.ceil(f.light.glow.length / 3), pics = [`${name}-light`, ...Array.from({ length: n }, (_, i) => `${name}-glow${i}`), ...(f.light.dir ? [`${name}-dir`, ...(n ? [`${name}-gdir`] : [])] : [])];
+    const [tiles, pictures, lights] = await Promise.all([Tiles.make(this.renderer, tilesOf(kinds), rich && ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) >= 8 ? 1024 : 512), Pics.make(this.renderer, picsOf(kinds), low), lightLayers(this.renderer, pics, rich ? f.light.size : Math.min(1024, f.light.size))]), L: Lightmaps = { layers: lights.texture, max: f.light.max, glowMax: f.light.glow, dir: !!f.light.dir };
+    const group = new THREE.Group(), sway = { value: 0 }, movers: Record<string, THREE.Object3D> = {}, all = new THREE.Box3();
+    // One material for each kind of paint and one for each kind of depth, shared by every part of the place.
+    const paints = new Map<string, THREE.ShaderMaterial>(), firsts = [firstMaterial()], darks = [depthMaterial(), depthMaterial({ pics: pictures.layers.texture, sway })];
     for (const p of f.parts) {
-      const mats = p.materials.map((k) => worldMaterial(k, this.mood, L, p.lit, sway, this.tier !== "low")), mesh = new THREE.Mesh(p.geometry, mats), box = new THREE.Group(); box.add(mesh); if (p.ink && this.tier !== "low") { const ink = inkLines(p.ink, this.mood); ink.layers.set(1); box.add(ink); }
-      const m = p.name.startsWith("mover:") ? info.movers[p.name.slice(6)] : null; if (m) { box.position.set(...m.at); box.rotation.y = (m.ry * Math.PI) / 180; movers[p.name.slice(6)] = box; } else mesh.frustumCulled = false; group.add(box);
+      const m = p.name.startsWith("mover:") ? info.movers[p.name.slice(6)] : null, box = new THREE.Group(), { traits, plain } = join(p, tiles, pictures, !low), mesh = new THREE.Mesh(p.geometry, traits.map((t) => { const k = `${p.lit} ${t.key}`; let w = paints.get(k); if (!w) paints.set(k, (w = worldMaterial(t, this.mood, L, p.lit, sway, tiles, pictures))); return w; })); mesh.layers.enable(LAYER.look); mesh.frustumCulled = !!m; box.add(mesh);
+      if (!low) {
+        // The same shape twice more without paint: first of all in the picture, so nothing hidden is painted, and for depth pictures.
+        const first = new THREE.Mesh(plain, firsts), dark = new THREE.Mesh(plain, darks); first.renderOrder = -20; first.layers.set(1); dark.layers.set(LAYER.depth); dark.layers.enable(m?.ghost ? LAYER.caster : LAYER.still); first.frustumCulled = dark.frustumCulled = !!m; box.add(first, dark);
+      }
+      if (m) { box.position.set(...m.at); box.rotation.y = (m.ry * Math.PI) / 180; movers[p.name.slice(6)] = box; } else { if (!p.geometry.boundingBox) p.geometry.computeBoundingBox(); all.union(p.geometry.boundingBox!); } group.add(box);
     }
-    const S = info.sky; if (S) { this.mood.u.uFog.value.setRGB(...S.fog); this.mood.u.uFogAt.value.set(S.near, S.far); group.add(sky(this.mood, S.pic ? texture(`tex/${S.pic}`, false) : null, new THREE.Color(...(S.top ?? [.05, .08, .2])))); } else { this.mood.u.uFog.value.setRGB(.02, .02, .03); this.mood.u.uFogAt.value.set(30, 90); }
+    const S = info.sky; if (S) { this.mood.u.uFog.value.setRGB(...S.fog); this.mood.u.uFogAt.value.set(S.near, S.far); const dome = sky(this.mood, S.pic ? texture(`tex/${S.pic}`, false) : null, new THREE.Color(...(S.top ?? [.05, .08, .2]))); dome.layers.enable(LAYER.look); group.add(dome); } else { this.mood.u.uFog.value.setRGB(.02, .02, .03); this.mood.u.uFogAt.value.set(30, 90); }
     const groups = Object.keys(info.groups); effects(info.fx.filter((x) => !x.on), groups, this.mood).forEach((o) => group.add(o)); for (const n in movers) { const own = info.fx.filter((x) => x.on === n); if (own.length) effects(own, groups, this.mood).forEach((o) => movers[n].add(o)); } const many = this.tier === "high" ? 1 : .55; let snow: THREE.Object3D | null = null;
     if (opts.snow ?? info.fx.some((x) => x.kind === "snowfall")) group.add((snow = weather("snow", this.mood, Math.round(1900 * many)))); if (opts.rain ?? info.fx.some((x) => x.kind === "rain")) group.add((snow = weather("rain", this.mood, Math.round(1500 * many)))); if (info.fx.some((x) => x.kind === "dust")) group.add(weather("dust", this.mood, Math.round(260 * many))); if (info.fx.some((x) => x.kind === "sparks")) group.add(weather("embers", this.mood, Math.round(160 * many)));
-    await texturesReady(); await this.renderer.compileAsync(group, this.eye.cam, this.scene).catch(() => undefined);
-    const floor = new Floor(info); reachable(info, floor); this.clearPlace(); this.scene.add(group); this.place = { file: f, group, floor, levels: groups.map(() => new THREE.Color()), movers, sway, snow }; for (const k of Object.keys(this.levels)) delete this.levels[k];
-    this.prints.clear(); this.puffs.clear(); this.underfoot = info.wet ? "wet" : info.indoor ? "floor" : snow && info.fx.some((x) => x.kind === "snowfall") ? "snow" : "dust"; this.things = []; this.nearId = ""; const C = info.camera; this.eye.indoor = !!info.indoor; this.eye.top = info.ceiling ? info.ceiling - .22 : 99; this.eye.far = this.eye.dist = C?.dist ?? (info.indoor ? 2.7 : 3.4); this.eye.fov = C?.fov ?? 50; this.eye.pitch = C?.pitch ?? (info.indoor ? .2 : .13); this.lights(0);
+    await Promise.all([texturesReady(), this.renderer.compileAsync(group, this.eye.cam, this.scene).catch(() => undefined), this.picture.film?.ready()]);
+    const floor = new Floor(info); reachable(info, floor); this.clearPlace(); this.scene.add(group); this.place = { file: f, group, floor, levels: groups.map(() => new THREE.Color()), movers, sway, snow, tiles, lights, pics: pictures, materials: [...paints.values(), ...firsts, ...darks] }; this.picture.open(info, all); for (const k of Object.keys(this.levels)) delete this.levels[k];
+    this.prints.clear(); this.puffs.clear(); this.underfoot = info.wet ? "wet" : info.indoor ? "floor" : snow && info.fx.some((x) => x.kind === "snowfall") ? "snow" : "dust"; this.things = []; this.nearId = ""; const C = info.camera; this.eye.indoor = !!info.indoor; this.eye.top = info.ceiling ? info.ceiling - .22 : 99; this.eye.far = this.eye.dist = C?.dist ?? (info.indoor ? 2.7 : 3.4); this.eye.fov = C?.fov ?? 50; this.eye.pitch = C?.pitch ?? (info.indoor ? .2 : .13); this.lights(0); this.show(0);
   }
-  private clearPlace() { const p = this.place; if (!p) return; this.scene.remove(p.group); p.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { for (const k of Array.isArray(m.material) ? m.material : [m.material]) k.dispose(); if (!p.file.parts.some((q) => q.geometry === m.geometry)) m.geometry.dispose(); } }); this.place = null; }
+  /** Draw what the camera sees. The first picture of a place, which has the most to prepare, is drawn while the screen is still dark. */
+  private show(dt: number) { const cam = this.eye, p = this.player; this.picture.draw({ cam: cam.cam, dt, at: p?.pos ?? cam.cam.position.clone().setY(0), floor: this.place?.floor ?? null, lum: this.lum, sum: this.sum, aim: cam.aim }); }
+  /** Shaders for people take a moment to prepare the first time: before they appear, not while. */
+  private ready(p: Person) { return this.renderer.compileAsync(p.root, this.eye.cam, this.scene).then(() => undefined, () => undefined); }
+  private clearPlace() { const p = this.place; if (!p) return; this.scene.remove(p.group); p.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { if (!Array.isArray(m.material)) m.material.dispose(); if (!p.file.parts.some((q) => q.geometry === m.geometry || (q.sets as Joined | undefined)?.plain === m.geometry)) m.geometry.dispose(); } }); for (const k of p.materials) k.dispose(); p.tiles.dispose(); p.lights.dispose(); p.pics.dispose(); this.place = null; }
 
   async add(id: string, body: string, x: number, z: number, yaw: number, opts: { scale?: number; tint?: THREE.ColorRepresentation; solid?: boolean } = {}): Promise<Person> {
-    const p = new Person(body, opts.scale ?? 1); p.floor = this.high; p.pos.set(x, this.high(x, z), z); p.yaw = yaw; this.people.get(id)?.dispose(); this.people.set(id, p); p.onStep = (e) => this.tread(p, e); this.scene.add(p.root); await p.load(this.mood, opts.tint); this.lit(p, true); return p;
+    const p = new Person(body, opts.scale ?? 1); p.floor = this.high; p.pos.set(x, this.high(x, z), z); p.yaw = yaw; this.people.get(id)?.dispose(); this.people.set(id, p); p.onStep = (e) => this.tread(p, e); this.scene.add(p.root); await p.load(this.mood, opts.tint); await this.ready(p); this.lit(p, true); return p;
   }
   /** A foot has come down: powder, dust or drops, by how fast they go. */
   private tread(p: Person, e: StepEvent) { const v = p.speed, k = v > 4.2 ? 1 : v > 2.2 ? .62 : this.underfoot === "snow" || this.underfoot === "wet" ? .24 : 0; if (k && p.seen && p.fade > .5 && this.tier !== "low" && (this.underfoot !== "floor" || v > 4.2)) this.puffs.kick(this.underfoot, e.x, p.pos.y, e.z, -Math.sin(p.yaw) * k, -Math.cos(p.yaw) * k, k, p.light.uCube.value[2]); this.onStep?.({ ...e, who: p }); }
@@ -90,7 +104,7 @@ export class Stage {
   remove(id: string) { this.people.get(id)?.dispose(); this.people.delete(id); }
   /** Height of the ground at a point of the place that is open now. */
   readonly high = (x: number, z: number) => this.place?.floor.y(x, z) ?? 0;
-  async cast(body: string, scale = 1): Promise<Person> { const p = new Person(body, scale); p.floor = this.high; this.scene.add(p.root); p.onStep = (e) => this.tread(p, e); await p.load(this.mood); p.onHop = (w, h) => { if (w === "down") this.eye.land(h); this.puffs.kick(this.underfoot, p.pos.x, p.pos.y, p.pos.z, 0, 0, w === "down" ? .55 + h * .4 : .4, p.light.uCube.value[2], w === "down"); this.onHop?.(p, w, h); }; this.player?.dispose(); this.player = p; return p; }
+  async cast(body: string, scale = 1): Promise<Person> { const p = new Person(body, scale); p.floor = this.high; this.scene.add(p.root); p.onStep = (e) => this.tread(p, e); await p.load(this.mood); await this.ready(p); p.onHop = (w, h) => { if (w === "down") this.eye.land(h); this.puffs.kick(this.underfoot, p.pos.x, p.pos.y, p.pos.z, 0, 0, w === "down" ? .55 + h * .4 : .4, p.light.uCube.value[2], w === "down"); this.onHop?.(p, w, h); }; this.player?.dispose(); this.player = p; return p; }
   private lit(p: Person, now = false) { if (!this.place) return; probeLight(this.place.file, this.place.levels, p.pos.x, p.pos.z, this.cube); if (now) for (let i = 0; i < 25; i++) p.shine(this.cube); else p.shine(this.cube); }
 
   // ------------------------------------------------------------ getting about
@@ -114,7 +128,7 @@ export class Stage {
   fadeTo(k: number) { this.darkTo = k; } get darkness() { return this.dark; }
 
   // ------------------------------------------------------------ every frame
-  private lights(dt: number) { const P = this.place; if (!P) return; void dt; const names = Object.keys(P.file.info.groups); names.forEach((n, i) => { const g = P.file.info.groups[n], t = this.time; let k = this.levels[n] ?? g.level; if (g.flicker) k *= 1 + g.flicker * (Math.sin(t * 11.3 + i) * .35 + Math.sin(t * 17.9 + i * 3) * .25 + Math.sin(t * 5.1 + i * 7) * .4) * .5; P.levels[i].setRGB(g.color[0] * k, g.color[1] * k, g.color[2] * k); this.mood.u.uGlow.value[i].copy(P.levels[i]); }); for (let i = names.length; i < 9; i++) this.mood.u.uGlow.value[i].setRGB(0, 0, 0); }
+  private lights(dt: number) { const P = this.place; if (!P) return; void dt; const names = Object.keys(P.file.info.groups); this.sum = 0; names.forEach((n, i) => { const g = P.file.info.groups[n], t = this.time; let k = this.levels[n] ?? g.level; this.sum += k * (g.color[0] * .3 + g.color[1] * .5 + g.color[2] * .2); if (g.flicker) k *= 1 + g.flicker * (Math.sin(t * 11.3 + i) * .35 + Math.sin(t * 17.9 + i * 3) * .25 + Math.sin(t * 5.1 + i * 7) * .4) * .5; P.levels[i].setRGB(g.color[0] * k, g.color[1] * k, g.color[2] * k); this.mood.u.uGlow.value[i].copy(P.levels[i]); }); for (let i = names.length; i < 9; i++) this.mood.u.uGlow.value[i].setRGB(0, 0, 0); }
 
   private view = new THREE.Frustum(); private vp = new THREE.Matrix4(); private ball = new THREE.Sphere();
   tick(dt: number) {
@@ -131,7 +145,7 @@ export class Stage {
           if (d < (end ? .10 : p.speed > 2 ? .42 : .3) || (end && this.stuck > .8) || this.stuck > 2.2) { this.route.shift(); if (!this.route.length) { const f = this.then; this.then = null; f?.(); } } else { const v = Math.min(this.routeRun && !this.quiet ? this.speeds.jog : this.quiet ? this.speeds.hush : this.speeds.walk, Math.max(.5, Math.sqrt(11 * Math.max(0, total - .06)))); p.want.x = (dx / d) * v; p.want.z = (dz / d) * v; }
         }
       }
-      P.floor.extra = [...this.people.values()].filter((q) => q.fade > .5 && q.radius > 0).map((q) => ({ x: q.pos.x, z: q.pos.z, r: q.radius })); p.glance = this.eye.busy ? null : this.eye.yaw; p.update(dt, (v) => P.floor.settle(v)); this.lit(p); this.bumps(dt); this.yield_(dt); if (p.skids && this.tier !== "low" && this.frames % 3 === 0 && this.underfoot !== "floor") this.puffs.kick(this.underfoot, p.pos.x + Math.sin(p.yaw) * .2, p.pos.y, p.pos.z + Math.cos(p.yaw) * .2, Math.sin(p.yaw) * .7, Math.cos(p.yaw) * .7, .5, p.light.uCube.value[2]);
+      P.floor.extra = [...this.people.values()].filter((q) => q.fade > .5 && q.radius > 0).map((q) => ({ x: q.pos.x, z: q.pos.z, r: q.radius })); p.glance = this.eye.busy ? null : this.eye.yaw; p.update(dt, (v) => P.floor.settle(v)); this.lit(p); this.lum = this.cube.reduce((a, q) => a + q.x * .3 + q.y * .5 + q.z * .2, 0) / 6; this.bumps(dt); this.yield_(dt); if (p.skids && this.tier !== "low" && this.frames % 3 === 0 && this.underfoot !== "floor") this.puffs.kick(this.underfoot, p.pos.x + Math.sin(p.yaw) * .2, p.pos.y, p.pos.z + Math.cos(p.yaw) * .2, Math.sin(p.yaw) * .7, Math.cos(p.yaw) * .7, .5, p.light.uCube.value[2]);
     }
     let n = 0; for (const q of this.people.values()) {
       // Nobody is worked out while out of sight, and those far off move every second or fourth frame.
@@ -141,7 +155,7 @@ export class Stage {
     this.onFrame?.(dt); const cam = this.eye; if (p) { const { w, h } = this.size; cam.update(dt, { pos: p.pos, yaw: p.yaw, speed: p.speed, scale: p.scale, crouch: p.low, phase: p.moment, up: p.height0 }, P?.floor ?? null, w / h < 1.05 ? 1 : 0); this.unveil(dt); const close = cam.cam.position.distanceTo(new THREE.Vector3(p.pos.x, p.pos.y + 1.35 * p.scale, p.pos.z)); p.fade = this.hidden ? 0 : cam.busy ? Math.max(p.fade, .999) : ease(.45, 1.0, close); }
     this.nearest(); if (this.hover && this.onHover && this.frames % 4 === 0) { const t = this.input.enabled ? this.pick(...this.hover) : null; this.onHover(t, ...this.hover); this.renderer.domElement.style.cursor = t ? "pointer" : ""; }
     { const c = cam.cam; c.updateMatrixWorld(); this.view.setFromProjectionMatrix(this.vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); const see = (q: Person) => { this.ball.center.set(q.root.position.x, q.root.position.y + .9, q.root.position.z); this.ball.radius = 1.7; q.detail(this.view.intersectsSphere(this.ball), c.position.distanceTo(this.ball.center)); }; for (const q of this.people.values()) see(q); if (this.player) see(this.player); }
-    this.reflect(cam.cam); this.renderer.render(this.scene, cam.cam); this.pace(dt);
+    this.show(dt);
   }
   private nearest() {
     const p = this.player; if (!p || !this.onNear) return; let best: Thing | null = null, d = 1; if (this.input.enabled && !this.eye.busy) for (const t of this.things) { if (t.quiet) continue; const r = t.reach ?? (t.kind === "go" ? 1.5 : 1.7), dx = t.stand[0] - p.pos.x, dz = t.stand[1] - p.pos.z, q = Math.min(Math.hypot(dx, dz), Math.hypot(t.look.x - p.pos.x, t.look.z - p.pos.z)); if (q > r) continue; const facing = Math.abs(wrap(Math.atan2(t.look.x - p.pos.x, t.look.z - p.pos.z) - p.yaw)), score = q / r + facing * .22 - (t.id === this.nearId ? .12 : 0); if (score < d) { d = score; best = t; } }
@@ -149,21 +163,6 @@ export class Stage {
     // Something close behind the camera can still be used: its name waits at the foot of the picture.
     this.onNear(s.z > 1 ? { thing: best, x: .5, y: .86 } : { thing: best, x: s.x, y: s.y });
   }
-  // ------------------------------------------------------------ wet ground
-  private pool: THREE.WebGLRenderTarget | null = null; private under = new THREE.PerspectiveCamera();
-  /** Before the picture itself: the same scene from below the ground, for puddles and wet stone to look up. Lines, prints and rain are left out. */
-  private reflect(cam: THREE.PerspectiveCamera) {
-    const wet = this.place?.file.info.wet; if (!wet || this.tier === "low") return; const { w, h } = this.size, tw = Math.min(768, Math.round(w * .6)), th = Math.max(2, Math.round((tw * h) / w));
-    if (!this.pool) { this.pool = new THREE.WebGLRenderTarget(tw, th, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, stencilBuffer: true }); this.mood.u.uPool.value = this.pool.texture; } else if (this.pool.width !== tw || this.pool.height !== th) this.pool.setSize(tw, th);
-    cam.updateMatrixWorld(); const v = this.under, p = cam.position, d = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
-    v.position.set(p.x, -p.y, p.z); v.up.set(-up.x, up.y, -up.z); v.lookAt(p.x + d.x, -p.y - d.y, p.z + d.z); v.near = cam.near; v.far = cam.far; v.updateMatrixWorld(); v.projectionMatrix.copy(cam.projectionMatrix);
-    this.mood.u.uPoolAt.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
-    // Cut away what lies under the ground: bend the near plane onto it.
-    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.01).applyMatrix4(v.matrixWorldInverse), c = new THREE.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant), e = v.projectionMatrix.elements, q = new THREE.Vector4((Math.sign(c.x) + e[8]) / e[0], (Math.sign(c.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); c.multiplyScalar(2 / c.dot(q)); e[2] = c.x; e[6] = c.y; e[10] = c.z + 1; e[14] = c.w; v.projectionMatrixInverse.copy(v.projectionMatrix).invert();
-    const res = this.mood.u.uRes.value.clone(), dark = this.mood.u.uDark.value; this.mood.u.uRes.value.set(tw, th); this.mood.u.uDark.value = 0; this.mood.u.uWet.value = 0; this.mood.u.uPool.value = null; this.renderer.setRenderTarget(this.pool); this.renderer.clear(); this.renderer.render(this.scene, v); this.renderer.setRenderTarget(null); this.mood.u.uRes.value.copy(res); this.mood.u.uDark.value = dark; this.mood.u.uWet.value = wet; this.mood.u.uPool.value = this.pool.texture;
-  }
-
-  /** Give up sharpness, never smoothness: if frames come slowly, draw fewer pixels. */
-  private pace(dt: number) { if (this.frames < 40) return; this.slow = damp(this.slow, dt > .024 ? 1 : dt < .0175 ? -1 : 0, .8, dt); if (this.slow > .55 && this.ratio > .62) { this.ratio = Math.max(.62, this.ratio * .86); this.slow = 0; this.resize(); } else if (this.slow < -.9 && this.ratio < Math.min(devicePixelRatio || 1, this.tier === "high" ? 2 : 1.5) * .98 && this.frames % 240 === 0) { this.ratio = Math.min(this.ratio * 1.08, Math.min(devicePixelRatio || 1, 2)); this.resize(); } }
 }
 export { PRINT };
+export type { Tier };

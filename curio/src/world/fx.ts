@@ -1,14 +1,16 @@
 import * as THREE from "three";
-import { COMMON, GLOWS, type Mood } from "./paint";
+import { ADDED, COMMON as BASE, pipe, SHARED } from "./glsl";
+import type { Mood } from "./paint";
 import type { Fx, V3 } from "./place";
 
+const COMMON = `${BASE}\n${ADDED}\n`;
 const QUAD = new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]);
 
 /** Pictures that always face the eye: halos round lamps, flames, chimney smoke, dust in a beam. */
 const FACING: Record<string, { move: string; paint: string; additive: boolean; copies: number; upright?: boolean }> = {
   glow: {
     additive: true, copies: 1, move: "c += normalize(cameraPosition - c) * .25; float pulse = 1. + .05 * sin(uTime * 9. + seed * 40.) * sin(uTime * 5.3 + seed * 17.); s *= pulse;",
-    paint: "float r = length(q); float a = pow(max(0., 1. - r), 2.6) * .55 + pow(max(0., 1. - r * 3.4), 2.) * .55; col = vC * a; ",
+    paint: "float r = length(q); float a = pow(max(0., 1. - r), 2.6) * .55 + pow(max(0., 1. - r * 3.4), 2.) * .55; col = vC * a * .5; ",
   },
   smoke: {
     additive: false, copies: 9, move: "float t = fract(uTime * .085 + k / 9. + seed); c += vec3(.7 + seed * .3, 0., -.25) * t * t * 2.6 + vec3(sin(uTime * .5 + k) * .12, t * 4.2, 0.); s *= .35 + t * 1.6; vA = smoothstep(0., .12, t) * (1. - t) * .5; ang = k * 2.1 + uTime * .1;",
@@ -16,11 +18,11 @@ const FACING: Record<string, { move: string; paint: string; additive: boolean; c
   },
   fire: {
     additive: true, copies: 3, upright: true, move: "c.y += s.y * .92; c.xz += vec2(sin(k * 2.4 + seed), cos(k * 1.7)) * s.x * .28; s *= vec2(1. - k * .16, 1. - k * .13);",
-    paint: "vec2 p = vec2(q.x, q.y * .5 + .5); float t = uTime * 1.35 + vK * 3.7; float n = noise(vec2(p.x * 2.6 + vK * 9., p.y * 2.2 - t * 1.9)) * .62 + noise(vec2(p.x * 5.7, p.y * 4.6 - t * 3.1)) * .38; float w = (1. - p.y) * (.42 + .4 * smoothstep(0., .22, p.y)); float wd = abs(p.x + (n - .5) * .75 * p.y) / max(w, .02); float a = smoothstep(1., .15, wd) * smoothstep(1., .42, p.y + (n - .5) * .5) ; a = floor(a * 5. + .5) / 5.; col = mix(vec3(1.5, .30, .04), vec3(1.7, 1.05, .34), smoothstep(.35, .95, a - p.y * .35)) * a * .85;",
+    paint: "vec2 p = vec2(q.x, q.y * .5 + .5); float t = uTime * 1.35 + vK * 3.7; float n = noise(vec2(p.x * 2.6 + vK * 9., p.y * 2.2 - t * 1.9)) * .62 + noise(vec2(p.x * 5.7, p.y * 4.6 - t * 3.1)) * .38; float w = (1. - p.y) * (.42 + .4 * smoothstep(0., .22, p.y)); float wd = abs(p.x + (n - .5) * .75 * p.y) / max(w, .02); float a = smoothstep(1., .15, wd) * smoothstep(1., .42, p.y + (n - .5) * .5) ; a = floor(a * 5. + .5) / 5.; col = mix(vec3(1.5, .30, .04), vec3(1.7, 1.05, .34), smoothstep(.35, .95, a - p.y * .35)) * a * 2.6;",
   },
   embers: {
     additive: true, copies: 9, move: "float t = fract(uTime * (.22 + .13 * fract(k * .37 + seed)) + k * .618 + seed); c += vec3(sin(uTime * 1.9 + k * 4.) * .10 * t + (fract(k * .71) - .5) * .5, t * 1.15, (fract(k * .43) - .5) * .2); s = vec2(.007 + .006 * fract(k * .53)); vA *= smoothstep(0., .1, t) * (1. - t);",
-    paint: "col = vec3(1.6, .62, .16) * smoothstep(1., .2, length(q));",
+    paint: "col = vec3(1.6, .62, .16) * 5. * smoothstep(1., .2, length(q));",
   },
   steam: {
     additive: false, copies: 5, move: "float t = fract(uTime * .22 + k / 5. + seed); c += vec3(sin(uTime * .9 + k * 2.) * .05, t * .7, 0.); s *= .4 + t; vA = smoothstep(0., .2, t) * (1. - t) * .28;",
@@ -35,8 +37,8 @@ export function facing(kind: keyof typeof FACING | string, items: { at: V3; size
   items.forEach((it, i) => { for (let k = 0; k < K.copies; k++) { const j = i * K.copies + k; at.set([...it.at, it.seed ?? (i * .618 + .13) % 1], j * 4); si.set([...it.size, k, (it.group ?? -1) + (it.hue ? 20 : 0)], j * 4); co.set(it.hue ?? it.color ?? [1, 1, 1], j * 3); } });
   g.setAttribute("at", new THREE.InstancedBufferAttribute(at, 4)); g.setAttribute("si", new THREE.InstancedBufferAttribute(si, 4)); g.setAttribute("co", new THREE.InstancedBufferAttribute(co, 3)); g.instanceCount = n;
   const m = new THREE.ShaderMaterial({
-    name: kind, transparent: true, depthWrite: false, blending: K.additive ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { ...mood.u },
-    vertexShader: /* glsl */ `attribute vec4 at, si; attribute vec3 co; uniform float uTime; uniform vec3 uGlow[${GLOWS}]; varying vec2 vQ; varying vec3 vC, vP; varying float vK, vA;
+    name: kind, transparent: true, depthWrite: false, blending: K.additive ? THREE.AdditiveBlending : THREE.NormalBlending, defines: pipe(), uniformsGroups: [mood.parcel.group], uniforms: { ...mood.pics },
+    vertexShader: /* glsl */ `attribute vec4 at, si; attribute vec3 co; ${SHARED} varying vec2 vQ; varying vec3 vC, vP; varying float vK, vA;
       void main(){ vec3 c = (modelMatrix * vec4(at.xyz, 1.)).xyz; vec2 s = si.xy; float seed = at.w, k = si.z, ang = 0.; vQ = position.xy; vK = fract(seed + k * .37); vA = 1.; vC = co;
         if (si.w > -.5) { bool own = si.w > 18.5; vec3 g = uGlow[int((own ? si.w - 20. : si.w) + .5)]; float l = max(g.r, max(g.g, g.b)); vC = own ? co * l * (.72 + .42 * sin(uTime * 3.6 - seed * 6.2832)) : g; vA = l; }
         ${K.move}
@@ -45,7 +47,7 @@ export function facing(kind: keyof typeof FACING | string, items: { at: V3; size
     fragmentShader: /* glsl */ `${COMMON} varying vec2 vQ; varying vec3 vC, vP; varying float vK, vA;
       void main(){ vec2 q = vQ; vec3 col = vec3(0); float al = 1.; ${K.paint}
         float d = distance(vP, cameraPosition);
-        ${K.additive ? "float f = (1. - smoothstep(uFogAt.y * .5, uFogAt.y * 1.3, d) * .75) * (1. - uDark) * (1. - smoothstep(1.2, .3, d)); gl_FragColor = vec4(pow(max(col * f, 0.), vec3(1. / 1.8)) * min(vA, 1.4), 1.);" : "gl_FragColor = vec4(finish(col, d, vP.y), al * (1. - smoothstep(.9, .3, d)));"} }`,
+        ${K.additive ? "float f = (1. - smoothstep(uFogAt.y * .5, uFogAt.y * 1.3, d) * .75) * (1. - smoothstep(1.2, .3, d)); gl_FragColor = vec4(ray(max(col * f, 0.) * min(vA, 1.4)), 1.);" : "gl_FragColor = vec4(finish(col, d, vP.y), al * (1. - smoothstep(.9, .3, d)));"} }`,
   });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = K.additive ? 6 : 5;
   return mesh;
@@ -63,8 +65,8 @@ export function weather(kind: "snow" | "rain" | "dust" | "embers", mood: Mood, c
     embers: ["vec3(12., 6., 12.)", "vec3(.25, .55, .1)", "vec3(sin(uTime * 1.3 + seed.w * 30.) * .3, 0., cos(uTime * 1.1 + seed.x * 40.) * .3)", "vec2(.007 + .006 * seed.w)"],
   }[kind];
   const m = new THREE.ShaderMaterial({
-    name: kind, transparent: true, depthWrite: false, blending: kind === "snow" ? THREE.NormalBlending : THREE.AdditiveBlending, uniforms: { ...mood.u, uAmount: { value: 1 } },
-    vertexShader: /* glsl */ `attribute vec4 seed; uniform float uTime, uAmount; varying vec2 vQ; varying float vA, vD;
+    name: kind, transparent: true, depthWrite: false, blending: kind === "snow" ? THREE.NormalBlending : THREE.AdditiveBlending, defines: pipe(), uniformsGroups: [mood.parcel.group], uniforms: { ...mood.pics, uAmount: { value: 1 } },
+    vertexShader: /* glsl */ `attribute vec4 seed; ${SHARED} uniform float uAmount; varying vec2 vQ; varying float vA, vD;
       void main(){ vec3 box = ${V[0]}; vec3 c = seed.xyz * box + ${V[1]} * uTime * (.75 + .5 * seed.w) + ${V[2]}; vec3 o = vec3(cameraPosition.x, max(cameraPosition.y, 2.), cameraPosition.z) - box * vec3(.5, .38, .5); c = o + mod(c - o, box);
         vec3 e = abs((c - o) / box - .5) * 2.; float edge = 1. - smoothstep(.72, 1., max(e.x, e.z)); vD = distance(c, cameraPosition);
         vec2 s = ${V[3]}; vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = ${kind === "rain" ? "normalize(vec3(-.115, 1., -.05))" : "vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1])"};
@@ -72,9 +74,9 @@ export function weather(kind: "snow" | "rain" | "dust" | "embers", mood: Mood, c
     fragmentShader: /* glsl */ `${COMMON} varying vec2 vQ; varying float vA, vD;
       void main(){ ${{
         snow: "float a = smoothstep(1., .35, length(vQ)) * vA * .85; gl_FragColor = vec4(finish(vec3(.62, .70, .88), vD * .8, 1.), a);",
-        rain: "float a = (1. - abs(vQ.x)) * (1. - abs(vQ.y)) * vA; gl_FragColor = vec4(vec3(.42, .5, .62) * a * .42 * (1. - uDark), 1.);",
-        dust: "float a = smoothstep(1., .2, length(vQ)) * vA; gl_FragColor = vec4(vec3(.62, .48, .28) * a * .26 * (1. - uDark), 1.);",
-        embers: "float a = smoothstep(1., .2, length(vQ)) * vA; gl_FragColor = vec4(vec3(1., .5, .15) * a * .8 * (1. - uDark), 1.);",
+        rain: "float a = (1. - abs(vQ.x)) * (1. - abs(vQ.y)) * vA; gl_FragColor = vec4(ray(vec3(.42, .5, .62) * a * .16), 1.);",
+        dust: "float a = smoothstep(1., .2, length(vQ)) * vA; gl_FragColor = vec4(ray(vec3(.62, .48, .28) * a * .10), 1.);",
+        embers: "float a = smoothstep(1., .2, length(vQ)) * vA; gl_FragColor = vec4(ray(vec3(1., .5, .15) * a * 5.), 1.);",
       }[kind]} }`,
   });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 7;
@@ -92,8 +94,8 @@ export class Prints {
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.b = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.a.setUsage(THREE.DynamicDrawUsage); this.b.setUsage(THREE.DynamicDrawUsage);
     this.h = new THREE.InstancedBufferAttribute(new Float32Array(max), 1); this.h.setUsage(THREE.DynamicDrawUsage); g.setAttribute("a", this.a); g.setAttribute("b", this.b); g.setAttribute("h", this.h); g.instanceCount = max;
     const m = new THREE.ShaderMaterial({
-      name: "prints", transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide, uniforms: { ...mood.u },
-      vertexShader: /* glsl */ `attribute vec4 a, b; attribute float h; uniform float uTime; varying vec2 vQ; varying float vK, vA, vD; varying vec3 vP;
+      name: "prints", defines: pipe(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide, uniformsGroups: [mood.parcel.group], uniforms: { ...mood.pics },
+      vertexShader: /* glsl */ `attribute vec4 a, b; attribute float h; ${SHARED} varying vec2 vQ; varying float vK, vA, vD; varying vec3 vP;
         void main(){ float age = uTime - b.x, life = b.y; vK = b.z; vA = age < 0. || life <= 0. ? 0. : smoothstep(0., .18, age) * (1. - smoothstep(life * .7, life, age)); vQ = vec2(position.x * a.w, position.y);
           float c = cos(a.z), s = sin(a.z), k = b.w; vec2 p = position.xy * vec2(.066, .155) * k; vP = vec3(a.x + p.x * c + p.y * s, h + .014, a.y - p.x * s + p.y * c); vD = distance(vP, cameraPosition); if (vA <= 0.) { gl_Position = vec4(2., 2., 2., 1.); return; } gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
       fragmentShader: /* glsl */ `${COMMON} varying vec2 vQ; varying float vK, vA, vD; varying vec3 vP;
@@ -103,8 +105,8 @@ export class Prints {
             d = min(d, el(q, vec2(-.46, .80), vec2(.22, .15))); d = min(d, el(q, vec2(-.10, .86), vec2(.15, .11))); d = min(d, el(q, vec2(.18, .80), vec2(.14, .10))); d = min(d, el(q, vec2(.42, .71), vec2(.13, .09))); d = min(d, el(q, vec2(.64, .58), vec2(.12, .08))); }
           else d = min(el(q, vec2(0., .30), vec2(.62, .66)), max(el(q, vec2(0., -.62), vec2(.50, .36)), q.y + .32));
           float e = fwidth(d) * 1.2 + .03, in_ = smoothstep(e, -e, d); if (in_ * vA < .01) discard;
-          if (vK > 1.5 && vK < 2.5) { float p = .62 + .38 * sin(uTime * 3.2 - vP.x * 1.4 - vP.z * 1.4); vec3 c = vec3(1., .72, .24) * p; gl_FragColor = vec4(c, in_ * vA * .9 * (1. - uDark)); return; }
-          if (vK > 3.5) { float p = .6 + .4 * sin(uTime * 4. - vP.z * 2.); gl_FragColor = vec4(vec3(.62, .82, 1.) * p, in_ * vA * .8 * (1. - uDark)); return; }
+          if (vK > 1.5 && vK < 2.5) { float p = .62 + .38 * sin(uTime * 3.2 - vP.x * 1.4 - vP.z * 1.4); vec3 c = vec3(1., .72, .24) * p; gl_FragColor = vec4(mark(c), in_ * vA * .9); return; }
+          if (vK > 3.5) { float p = .6 + .4 * sin(uTime * 4. - vP.z * 2.); gl_FragColor = vec4(mark(vec3(.62, .82, 1.) * p), in_ * vA * .8); return; }
           float rim = smoothstep(-.35, 0., d); vec3 c = vK > 2.5 ? vec3(.055, .030, .014) : mix(vec3(.075, .115, .215), vec3(.24, .32, .50), rim); gl_FragColor = vec4(finish(c, vD, 0.), in_ * vA * (vK > 2.5 ? .78 : .62)); }`,
     });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.time = mood.u.uTime;
@@ -127,8 +129,8 @@ export class Puffs {
     const g = new THREE.InstancedBufferGeometry(), at = (n: number) => { const q = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n); q.setUsage(THREE.DynamicDrawUsage); return q; }; g.setAttribute("position", new THREE.BufferAttribute(QUAD, 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.a = at(4); this.b = at(4); this.c = at(4); this.d = at(3); g.setAttribute("a", this.a); g.setAttribute("b", this.b); g.setAttribute("c", this.c); g.setAttribute("d", this.d); g.instanceCount = max;
     const m = new THREE.ShaderMaterial({
-      name: "puffs", transparent: true, depthWrite: false, uniforms: { ...mood.u },
-      vertexShader: /* glsl */ `attribute vec4 a, b, c; attribute vec3 d; uniform float uTime; varying vec2 vQ; varying vec3 vC; varying float vA, vD, vS, vK;
+      name: "puffs", defines: pipe(), transparent: true, depthWrite: false, uniformsGroups: [mood.parcel.group], uniforms: { ...mood.pics },
+      vertexShader: /* glsl */ `attribute vec4 a, b, c; attribute vec3 d; ${SHARED} varying vec2 vQ; varying vec3 vC; varying float vA, vD, vS, vK;
         void main(){ float age = uTime - a.w, t = age / max(c.x, .01); if (c.x <= 0. || t < 0. || t > 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
           float soft = c.z, drag = (1. - exp(-age * 3.4 * soft - age * .2)) / (3.4 * soft + .2); vec3 p = a.xyz + b.xyz * drag; p.y = max(a.y + .012, p.y - .5 * mix(9.8, .5, soft) * age * age); float s = b.w * mix(1., .55 + 2.1 * sqrt(t), soft);
           vA = c.w * mix(1. - smoothstep(.7, 1., t), smoothstep(0., .06, t) * (1. - t) * (1. - t), soft); vQ = position.xy; vC = d; vS = soft; vK = c.y; vD = distance(p, cameraPosition); vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
@@ -155,9 +157,9 @@ export class Glints {
     const g = (this.g = new THREE.InstancedBufferGeometry()); g.setAttribute("position", new THREE.BufferAttribute(QUAD, 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); g.setAttribute("a", this.a); g.instanceCount = 0;
     const m = new THREE.ShaderMaterial({
-      name: "glints", transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, uniforms: { ...mood.u },
-      vertexShader: /* glsl */ `attribute vec4 a; varying vec2 vQ; varying float vA; uniform float uTime; void main(){ vQ = position.xy; float d = distance(a.xyz, cameraPosition); float t = uTime * 1.7 + a.x * 3.; vA = (.45 + .55 * pow(.5 + .5 * sin(t), 3.)) * (1. - smoothstep(9., 17., d)) * a.w; vec4 p = viewMatrix * vec4(a.xyz, 1.); p.xyz *= 1. - min(.32 / max(.4, -p.z), .5); p.xy += position.xy * (.10 + .012 * d) * (.7 + .3 * vA); gl_Position = projectionMatrix * p; }`,
-      fragmentShader: /* glsl */ `varying vec2 vQ; varying float vA; uniform float uDark; void main(){ vec2 q = abs(vQ); float s = max(0., 1. - (q.x * 9. + q.y)) + max(0., 1. - (q.x + q.y * 9.)) + max(0., 1. - length(q) * 3.4) * .8; gl_FragColor = vec4(vec3(1., .86, .5) * s * vA * (1. - uDark), 1.); }`,
+      name: "glints", defines: pipe(), transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, uniformsGroups: [mood.parcel.group], uniforms: { ...mood.pics },
+      vertexShader: /* glsl */ `attribute vec4 a; varying vec2 vQ; varying float vA; ${SHARED} void main(){ vQ = position.xy; float d = distance(a.xyz, cameraPosition); float t = uTime * 1.7 + a.x * 3.; vA = (.45 + .55 * pow(.5 + .5 * sin(t), 3.)) * (1. - smoothstep(9., 17., d)) * a.w; vec4 p = viewMatrix * vec4(a.xyz, 1.); p.xyz *= 1. - min(.32 / max(.4, -p.z), .5); p.xy += position.xy * (.10 + .012 * d) * (.7 + .3 * vA); gl_Position = projectionMatrix * p; }`,
+      fragmentShader: /* glsl */ `${COMMON} varying vec2 vQ; varying float vA; void main(){ vec2 q = abs(vQ); float s = max(0., 1. - (q.x * 9. + q.y)) + max(0., 1. - (q.x + q.y * 9.)) + max(0., 1. - length(q) * 3.4) * .8; gl_FragColor = vec4(mark(vec3(1., .86, .5) * min(s * vA, 1.6)), 1.); }`,
     });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 9;
   }
@@ -172,14 +174,14 @@ export class Beacon {
   constructor(mood: Mood) {
     const q = new THREE.BufferGeometry(); q.setAttribute("position", new THREE.BufferAttribute(QUAD, 3)); q.setIndex([0, 1, 2, 0, 2, 3]);
     const gem = new THREE.ShaderMaterial({
-      name: "beacon", transparent: true, depthWrite: false, depthTest: false, uniforms: { ...mood.u },
-      vertexShader: /* glsl */ `varying vec2 vQ; varying float vD; uniform float uTime; void main(){ vQ = position.xy; vec4 p = modelViewMatrix * vec4(0., .05 * sin(uTime * 2.2), 0., 1.); vD = -p.z; p.xy += position.xy * (.17 + .026 * max(0., vD - 2.)); gl_Position = projectionMatrix * p; }`,
-      fragmentShader: /* glsl */ `varying vec2 vQ; varying float vD; uniform float uTime, uDark; void main(){ vec2 q = vQ * vec2(1.35, 1.); float d = abs(q.x) + abs(q.y), e = fwidth(d) * 1.4; float body = smoothstep(.62 + e, .62 - e, d), edge = body - smoothstep(.44 + e, .44 - e, d), halo = max(0., 1. - length(vQ)) * .38; float p = .8 + .2 * sin(uTime * 3.); vec3 c = mix(vec3(1., .74, .28), vec3(1., .93, .7), smoothstep(.1, -.5, q.x - q.y * .4) * .7); c = mix(c, vec3(.16, .09, .03), edge * .85); float a = max(body, halo * p); if (a < .01) discard; gl_FragColor = vec4(c, a * smoothstep(.7, 1.5, vD) * (1. - uDark)); }`,
+      name: "beacon", defines: pipe(), transparent: true, depthWrite: false, depthTest: false, uniformsGroups: [mood.parcel.group], uniforms: { ...mood.pics },
+      vertexShader: /* glsl */ `varying vec2 vQ; varying float vD; ${SHARED} void main(){ vQ = position.xy; vec4 p = modelViewMatrix * vec4(0., .05 * sin(uTime * 2.2), 0., 1.); vD = -p.z; p.xy += position.xy * (.17 + .026 * max(0., vD - 2.)); gl_Position = projectionMatrix * p; }`,
+      fragmentShader: /* glsl */ `${COMMON} varying vec2 vQ; varying float vD; void main(){ vec2 q = vQ * vec2(1.35, 1.); float d = abs(q.x) + abs(q.y), e = fwidth(d) * 1.4; float body = smoothstep(.62 + e, .62 - e, d), edge = body - smoothstep(.44 + e, .44 - e, d), halo = max(0., 1. - length(vQ)) * .38; float p = .8 + .2 * sin(uTime * 3.); vec3 c = mix(vec3(1., .74, .28), vec3(1., .93, .7), smoothstep(.1, -.5, q.x - q.y * .4) * .7); c = mix(c, vec3(.16, .09, .03), edge * .85); float a = max(body, halo * p); if (a < .01) discard; gl_FragColor = vec4(mark(c), a * smoothstep(.7, 1.5, vD)); }`,
     });
     const ring = new THREE.ShaderMaterial({
-      name: "beacon-ring", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { ...mood.u },
+      name: "beacon-ring", defines: pipe(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniformsGroups: [mood.parcel.group], uniforms: { ...mood.pics },
       vertexShader: /* glsl */ `varying vec2 vQ; void main(){ vQ = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x * .52, .016, position.y * .52, 1.); }`,
-      fragmentShader: /* glsl */ `varying vec2 vQ; uniform float uTime, uDark; void main(){ float r = length(vQ), t = fract(uTime * .45); float a = smoothstep(.09, .0, abs(r - .72)) * .55 + smoothstep(.12, 0., abs(r - .72 * t)) * (1. - t) * .5 + max(0., 1. - r) * .16; gl_FragColor = vec4(vec3(1., .74, .3) * a * step(r, 1.) * (1. - uDark), 1.); }`, side: THREE.DoubleSide,
+      fragmentShader: /* glsl */ `${COMMON} varying vec2 vQ; void main(){ float r = length(vQ), t = fract(uTime * .45); float a = smoothstep(.09, .0, abs(r - .72)) * .55 + smoothstep(.12, 0., abs(r - .72 * t)) * (1. - t) * .5 + max(0., 1. - r) * .16; gl_FragColor = vec4(mark(vec3(1., .74, .3) * a * step(r, 1.)), 1.); }`, side: THREE.DoubleSide,
     });
     this.gem = new THREE.Mesh(q, gem); this.ring = new THREE.Mesh(q, ring); this.gem.renderOrder = 12; this.ring.renderOrder = 2; this.gem.frustumCulled = this.ring.frustumCulled = false; this.mesh = new THREE.Group(); this.mesh.add(this.gem, this.ring); this.mesh.visible = false;
   }
@@ -204,13 +206,13 @@ export class Fireworks {
     for (let i = 0; i < n; i++) { const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u), k = .82 + Math.random() * .18; dir.set([r * Math.cos(a) * k, u * k, r * Math.sin(a) * k], i * 3); who.set([Math.floor(i / per), Math.random()], i * 2); }
     g.setAttribute("position", new THREE.BufferAttribute(dir, 3)); g.setAttribute("who", new THREE.BufferAttribute(who, 2));
     const m = new THREE.ShaderMaterial({
-      name: "fireworks", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...mood.u, uAtF: { value: this.at }, uHueF: { value: this.hue } },
-      vertexShader: /* glsl */ `attribute vec2 who; uniform float uTime; uniform vec2 uRes; uniform vec4 uAtF[6]; uniform vec3 uHueF[6]; varying vec3 vC;
+      name: "fireworks", defines: pipe(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniformsGroups: [mood.parcel.group], uniforms: { ...mood.pics, uAtF: { value: this.at }, uHueF: { value: this.hue } },
+      vertexShader: /* glsl */ `attribute vec2 who; ${SHARED} uniform vec4 uAtF[6]; uniform vec3 uHueF[6]; varying vec3 vC;
         void main(){ int i = int(who.x + .5); vec4 A = uAtF[i]; float t = uTime - A.w, b = t - 1.1; if (t < 0. || b > 2.6) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; vC = vec3(0.); return; }
           vec3 p; float size; if (b < 0.) { float k = 1. - (1. - t / 1.1) * (1. - t / 1.1); p = vec3(A.x, mix(2., A.y, k) - who.y * 1.6 * (1. - k), A.z); vC = vec3(1., .7, .35) * .5; size = .09; }
           else { p = A.xyz + position * 6.2 * (1. - exp(-2.1 * b)) - vec3(0., .55 * b * b, 0.); float f = 1. - b / 2.6; vC = mix(vec3(1.), uHueF[i], smoothstep(0., .35, b)) * f * f * (.75 + .5 * sin(uTime * 23. + who.y * 60.)); size = .17; }
           vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = max(1.5, size * projectionMatrix[1][1] * uRes.y * .5 / max(1., -v.z)) * 2.; }`,
-      fragmentShader: /* glsl */ `uniform float uDark; varying vec3 vC; void main(){ float r = length(gl_PointCoord * 2. - 1.); float a = pow(max(0., 1. - r), 1.6); gl_FragColor = vec4(vC * a * 1.5 * (1. - uDark), 1.); }`,
+      fragmentShader: /* glsl */ `${COMMON} varying vec3 vC; void main(){ float r = length(gl_PointCoord * 2. - 1.); float a = pow(max(0., 1. - r), 1.6); gl_FragColor = vec4(ray(vC * a * 7.), 1.); }`,
     });
     this.mesh = new THREE.Points(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.layers.set(1);
   }

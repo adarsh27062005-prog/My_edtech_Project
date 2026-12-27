@@ -124,7 +124,7 @@ export function LogButton({ onOpen, disabled = false }: { onOpen: () => void; di
       onClick={onOpen}
       disabled={disabled}
       aria-label="Story so far (L)"
-      className="lamp-focus group relative flex items-center rounded-[0.4cqw] bg-[rgba(14,12,18,0.72)] p-[0.55cqw] shadow-[0_0.4cqw_1.4cqw_rgba(0,0,0,0.4)] backdrop-blur-[2px] transition-colors hover:bg-[rgba(40,34,44,0.9)]"
+      className="lamp-focus group relative flex items-center rounded-[0.4cqw] bg-[rgba(16,14,20,0.82)] p-[0.55cqw] shadow-[0_0.4cqw_1.4cqw_rgba(0,0,0,0.4)] transition-colors hover:bg-[rgba(40,34,44,0.9)]"
     >
       <span className="pointer-events-none absolute right-full top-1/2 mr-[0.6cqw] -translate-y-1/2 whitespace-nowrap rounded-[0.3cqw] bg-[rgba(14,12,18,0.85)] px-[0.7cqw] py-[0.35cqw] text-[max(0.95cqw,10.5px)] text-[#efe7da] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
         Story so far <span className="ml-[0.3cqw] text-[#efe7da]/55">L</span>

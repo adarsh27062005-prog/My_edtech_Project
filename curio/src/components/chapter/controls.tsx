@@ -12,7 +12,7 @@ import { toggleFullScreen, useFullScreen } from "./fullscreen";
  */
 
 const TOOL =
-  "lamp-focus flex shrink-0 items-center gap-[0.5cqw] whitespace-nowrap rounded-[0.3cqw] bg-[rgba(14,12,18,0.72)] px-[0.9cqw] py-[0.5cqw] text-[max(1.02cqw,10.5px)] text-[#efe7da] shadow-[0_0.4cqw_1.4cqw_rgba(0,0,0,0.4)] backdrop-blur-[2px] transition-colors hover:bg-[rgba(40,34,44,0.9)] hover:text-lamp-soft";
+  "lamp-focus flex shrink-0 items-center gap-[0.5cqw] whitespace-nowrap rounded-[0.3cqw] bg-[rgba(16,14,20,0.82)] px-[0.9cqw] py-[0.5cqw] text-[max(1.02cqw,10.5px)] text-[#efe7da] shadow-[0_0.4cqw_1.4cqw_rgba(0,0,0,0.4)] transition-colors hover:bg-[rgba(40,34,44,0.9)] hover:text-lamp-soft";
 
 export function ToolButton({
   onClick,

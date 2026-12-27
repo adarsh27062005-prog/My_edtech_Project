@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Lamp } from "./shadow";
 
 // A place is one gzipped file written by art-source/3d/pack.py: geometry, plus everything the game
 // has to know about it (walls to bump into, where to stand, lights that can change).
@@ -17,7 +18,7 @@ export type PlaceInfo = {
   people: Record<string, { at: V2; ry: number; talk?: V2; pose?: string }>;
   starts: Record<string, V3>;
   fx: Fx[];
-  movers: Record<string, { at: V3; ry: number; swing?: string }>;
+  movers: Record<string, { at: V3; ry: number; swing?: string; /** Left out when the light was traced, so it throws no painted-in shadow. */ ghost?: boolean }>;
   groups: Record<string, { color: V3; level: number; flicker: number }>;
   sky?: { pic?: string; fog: V3; near: number; far: number; top?: V3 };
   indoor?: boolean;
@@ -28,23 +29,26 @@ export type PlaceInfo = {
   levels?: [x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, along: "x" | "z"][];
   /** Ground that shines after rain, 0 to 1. */
   wet?: number;
+  /** Every lamp the light was traced from, moon and sun included. */
+  lamps?: Lamp[];
 };
 
 export type Part = {
   name: string;
   geometry: THREE.BufferGeometry;
   materials: string[];
-  ink: Float32Array | null;
   lit: boolean;
+  /** Set once the corners have been given their colours (see `join` in paint.ts). */
+  sets?: unknown;
 };
 
 export type Probes = { x: number; z: number; step: number; nx: number; nz: number; base: Uint8Array; glow: Uint8Array | null };
-export type PlaceFile = { info: PlaceInfo; parts: Part[]; light: { max: number; size: number; glow: number[] }; probes: Probes };
+export type PlaceFile = { info: PlaceInfo; parts: Part[]; light: { max: number; size: number; glow: number[]; /** Pictures that tell where the light comes from. */ dir?: boolean }; probes: Probes };
 
 /** A part as pack.py writes it: numbers are places in the buffer. */
 type Raw = {
-  name: string; n: number; lo: V3; span: V3; lit: boolean; tris: number; inks?: number; ink: number;
-  pos: number; nor: number; uv: number; uv2: number; base: number; glow: number; index: number; blend?: number;
+  name: string; n: number; lo: V3; span: V3; lit: boolean; tris: number;
+  pos: number; nor: number; uv: number; uv2: number; base: number; glow: number; index: number; blend?: number; dir?: number; gdir?: number;
   groups: [material: string, from: number, count: number, box: number[]][];
 };
 
@@ -107,14 +111,13 @@ export async function loadPlace(name: string): Promise<PlaceFile> {
         for (let c = 0; c < 3 && k * 3 + c < glows; c++) for (let i = 0; i < count; i++) a[i * 4 + c] = buf[p.glow + (k * 3 + c) * count + i];
         g.setAttribute(`glow${k}`, new THREE.BufferAttribute(a, 4, true));
       }
+      for (const [name, at] of [["dir", p.dir], ["gdir", p.gdir]] as const) if (at !== undefined) { const a = new Uint8Array(count * 4); for (let c = 0; c < 3; c++) for (let i = 0; i < count; i++) a[i * 4 + c] = buf[at + c * count + i]; g.setAttribute(name, new THREE.BufferAttribute(a, 4, true)); }
     }
     if (p.blend !== undefined) g.setAttribute("blend", new THREE.BufferAttribute(buf.slice(p.blend, p.blend + count), 1, true));
     g.setIndex(new THREE.BufferAttribute(index, 1));
     p.groups.forEach(([, from, len], i) => g.addGroup(from, len, i));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(p.lo[0] + p.span[0] / 2, p.lo[1] + p.span[1] / 2, p.lo[2] + p.span[2] / 2), Math.hypot(...p.span) / 2);
-    let ink: Float32Array | null = null;
-    if (p.inks) { const out = new Float32Array(p.inks * 6); ink = out; steps(p.ink, 6, p.inks, false, (c, i, v) => { out[i * 6 + c] = p.lo[c % 3] + (v / 65535) * p.span[c % 3]; }); }
-    return { name: p.name, geometry: g, materials: p.groups.map((x) => x[0]), ink, lit: p.lit };
+    return { name: p.name, geometry: g, materials: p.groups.map((x) => x[0]), lit: p.lit };
   });
   const P = head.probes, cells = P.nx * P.nz * 6;
   return {

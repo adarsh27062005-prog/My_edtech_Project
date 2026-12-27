@@ -23,6 +23,7 @@ export class Eye {
   /** Hand the camera a shot (or null to give it back). */
   show(s: Shot | null) { if (s === this.shot) return; this.a.p.copy(this.pos); this.a.q.copy(this.at); this.a.f = this.fovNow; this.shot = s; this.shotT = 0; this.mix = s?.cut ? 1 : 0; }
   get busy() { return this.shot !== null; }
+  /** What a scene looks at, for the soft focus behind it. */ get aim() { return this.shot?.at ?? null; }
   snap() { this.mix = 1; this.d = this.dist; this.first = true; }
   private first = true; private trail = new THREE.Vector3(); private yawNow = 0; private pitchNow = .16; private rush = 0; private vRush = 0; private beat = 0;
 
