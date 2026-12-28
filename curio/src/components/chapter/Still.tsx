@@ -1,7 +1,7 @@
 /** A picture of a chapter's world, taken with the game's own camera. It stands in for the world until that is there. */
 export default function Still({ of }: { of: "footprints" | "heist" | "mela" }) {
   return (
-    <div aria-hidden className="bleed pointer-events-none">
+    <div aria-hidden data-still className="bleed pointer-events-none">
       {/* A window taller than the stage shows more above and below, a wide one more at the sides: one picture for each. */}
       <picture className="contents">
         <source media="(max-aspect-ratio: 43/24)" srcSet={`/game/stills/${of}-t.webp`} />

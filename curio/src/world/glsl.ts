@@ -4,8 +4,8 @@ import * as THREE from "three";
 // frame (contact shadow, light hanging in the air, shadows of people, the surroundings to reflect).
 // Materials write linear light; the film step (film.ts) turns it into the picture on the screen.
 
-/** How the picture is made. direct: no film step, each material puts display colours on the screen (weak devices). cast: live shadows of people. live: contact shading, light in the air and reflections are worked out every frame. */
-export const PIPE = { direct: false, cast: true, live: true };
+/** How the picture is made. direct: no film step, each material puts display colours on the screen (weak devices). cast: live shadows of people. live: contact shading, light in the air and reflections are worked out every frame. fine: memory enough for surfaces and people in their full size. */
+export const PIPE = { direct: false, cast: true, live: true, fine: true };
 export const pipe = (): Record<string, string> => ({ ...(PIPE.direct ? { DIRECT: "" } : {}), ...(PIPE.cast ? { CAST: "" } : {}), ...(PIPE.live ? { LIVE: "" } : {}) });
 
 /** Lamps that throw live shadows at the same time. */

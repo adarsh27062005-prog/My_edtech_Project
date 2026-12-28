@@ -82,7 +82,12 @@ still takes longer than a second, a quiet sign says "On the way" (`onWait`, `.wa
   then bends that picture through him. On mid and low he keeps the pale outline.
 - **Eyelids.** The painter only painted open eyes. `lids.py` finds each eye, fills it with the skin round about and notes when the edge
   of the lid comes past every spot on its way down. All 23 faces share one small picture (`people/lids.webp`, places in `lids.ts`).
-  Eyes that lie too close to a brow or behind glasses are measured by hand in `BY_EYE`. Run it again after rebuilding somebody.
+  Eyes that lie too close to a brow or behind glasses are measured by hand in `BY_EYE`. The same outline says where the eye is wet
+  (`dry()`): the first version made a whole ellipse wet, so the skin round it glinted.
+- **Ears.** The heads came out of the painting without any. `ears.py` models one (rim, hollow, lobe, 148 corners a person), fits it over
+  the painted ear and colours it from there. It works on the finished file, so it runs after every rebuild, then `lids.py`.
+- **Hair.** `under` paints plain skin where the front view can't see, such as below the chin. `below` keeps that rule under the jaw; without
+  it the skin crept over the hair at the temples. `strands()` in `sculpt.py` paints short locks where no view shows the hair.
 - **Breath** in the cold leaves from the painted lips (`Person.mouthAt`).
 - `crown.py` closes the hole that a sculpted head leaves at the very top. `sculpt.py` runs it on every new person.
 
@@ -184,6 +189,7 @@ coals and charred wood, and a glow round it. Candles, stoves and the burning hou
 ## Building and baking
 
 From `curio/art-source/3d`: `python forge.py <tile>`, `python plants.py`, `python detective.py`, `python cast.py <name>`.
+After rebuilding somebody: `python ears.py <name>`, then `python lids.py`.
 A place: `blender --background --factory-startup --python places/<name>.py -- [fast]`, then `python pack.py <name>`,
 which also makes the camera's map (`python solid.py <name>` makes it for a file that is already there).
 `fast` is a draft with little light; the shipped files are full bakes.

@@ -54,6 +54,8 @@ const RELIEF = new THREE.ShaderMaterial({
     void main(){ vec2 p = 1. / vec2(textureSize(map, 0)); float r, s; vec2 fine = lean(p, 1., r), wide = lean(p, 3., s), g = mix(wide, fine, smoothstep(.012, .04, r)); vec3 n = normalize(vec3(-g * uSlope, 1.)); float c = h(vec2(0)), soft = uGuess > .5 ? dot(textureLod(map, vUv, 4.6).rgb, vec3(.3, .5, .2)) : textureLod(map, vUv, 4.6).r; gl_FragColor = vec4(n.xy * .5 + .5, clamp(.5 + (c - soft) * 1.4, 0., 1.), c); }`,
 });
 const scene = new THREE.Scene(), quad = new THREE.Mesh(QUAD, COPY); quad.frustumCulled = false; scene.add(quad);
+/** A world closes: the tools it used forget it. */
+export const leaveTools = () => { for (const m of [COPY, UNSTACK, STRETCH, RELIEF]) { m.uniforms.map.value = null; m.dispose(); } QUAD.dispose(); };
 
 /** A stack of pictures of one size. */
 export class Layers {
@@ -64,7 +66,7 @@ export class Layers {
   }
   get texture() { return this.target.texture; }
   put(r: THREE.WebGLRenderer, i: number, map: THREE.Texture, relief?: { slope: number; guess: boolean } | "holes" | "stack") {
-    const m = relief === "holes" ? STRETCH : relief === "stack" ? UNSTACK : relief ? RELIEF : COPY; m.uniforms.map.value = map; if (typeof relief === "object") { RELIEF.uniforms.uSlope.value = relief.slope; RELIEF.uniforms.uGuess.value = relief.guess ? 1 : 0; } quad.material = m; this.target.texture.mipmapsAutoUpdate = --this.left <= 0;
+    if (r.getContext().isContextLost()) return; /* the world was closed while this was on its way */ const m = relief === "holes" ? STRETCH : relief === "stack" ? UNSTACK : relief ? RELIEF : COPY; m.uniforms.map.value = map; if (typeof relief === "object") { RELIEF.uniforms.uSlope.value = relief.slope; RELIEF.uniforms.uGuess.value = relief.guess ? 1 : 0; } quad.material = m; this.target.texture.mipmapsAutoUpdate = --this.left <= 0;
     const was = r.getRenderTarget(); r.setRenderTarget(this.target, i); r.render(scene, CAM); r.setRenderTarget(was);
   }
   dispose() { this.target.dispose(); }

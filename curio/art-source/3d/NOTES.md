@@ -2,6 +2,8 @@
 
 `python cast.py wren mrs-hall landlord` builds those people (about 10 s each), `python cast.py all` builds everyone in `CAST`,
 and `python detective.py` builds the detective. All write `public/game/3d/people/<name>.glb` and `sheets/<name>-atlas.jpg`.
+Then run `python ears.py <name>` (gives the head its ears) and `python lids.py` (everybody's eyelids), in that order.
+`python detective.py some-file.glb` is a test build: it writes no material map and no large picture, so never copy it into the game.
 
 English: detective, wren, mrs-hall, landlord, clergyman, clergy-wife, jaffers, assistant, reporter, shopkeeper, boy, griffin.
 Heist: brain, nani, bunty, guard. Mela: apprentice, bua, pinky, chachi, halwai, babu, and villager and villager-f for the crowd.
@@ -14,7 +16,7 @@ versions of the scripts: a rebuild with `cast.py` changes them, so compare befor
 ## Known blemishes
 - mrs-hall: the shawl gapes when her arms are folded. Don't use the `folded` pose for her.
 - landlord: a dark gap shows beside the apron from the side when his arms are folded.
-- assistant: a darker patch at the nape and temple. reporter: a thin outline round the ear. shopkeeper: a stray ink line on the upper arm.
+- assistant: a few light flecks at the hairline of the nape. shopkeeper: a stray ink line on the upper arm.
 - Everyone: at a full stride the legs reach a little further than a real walk would.
 
 ## Adding a person
@@ -23,7 +25,7 @@ versions of the scripts: a rebuild with `cast.py` changes them, so compare befor
    give `align={"side": [(row in the side view, row in the front view), ...]}`.
 3. Write a function in `cast.py` and add it to `CAST`. Order of calls: bones, measure, hang, clothes, sleeves, hands, legs, shoes,
    head, neck, hats and hair pieces, build. Ring counts must be multiples of 4.
-4. Bare ears: pass the `face` half widths by hand, or the skin finder swallows the ears.
+4. Bare ears: pass the `face` half widths by hand, or the skin finder swallows the ears. Then give the ear a line in `EARS` (`ears.py`).
 5. Look at them in the engine from all sides, walking and talking, before calling it done.
 
 `f.rope()` hangs a band or a plait from one point. `f.strap()` carries a flat band over a shoulder and down the back (Nani's sari); it

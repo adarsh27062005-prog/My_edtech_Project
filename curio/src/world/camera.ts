@@ -38,10 +38,11 @@ export class Eye {
   /** The player comes down from a jump. */ land(k: number) { this.thud = 1; this.thudK = Math.min(1.3, k); } private thud = 0; private thudK = 0;
   bump(k = 1) { this.shake = Math.max(this.shake, k); }
   /** Hand the camera a shot (or null to give it back). */
-  show(s: Shot | null) { if (s === this.shot) return; this.a.p.copy(this.pos); this.a.q.copy(this.at); this.a.f = this.fovNow; this.shot = s; this.shotT = 0; this.mix = s?.cut ? 1 : 0; }
+  show(s: Shot | null) { if (s === this.shot) return; this.a.p.copy(this.pos); this.a.q.copy(this.at); this.a.f = this.fovNow; this.shot = s; this.shotT = 0; this.mix = s?.cut ? 1 : 0; if (s?.cut) this.cuts++; }
+  /** Goes up whenever the picture jumps somewhere else instead of travelling there. */ cuts = 0;
   get busy() { return this.shot !== null; }
   /** What a scene looks at, for the soft focus behind it. */ get aim() { return this.shot ? this.shot.sharp ?? this.shot.at : null; }
-  snap() { this.mix = 1; this.d = this.dist; this.first = true; }
+  snap() { this.mix = 1; this.d = this.dist; this.first = true; this.cuts++; }
   /** Which shoulder it looks over: 1 the right one, -1 the left one. */ private over = 1; private overTo = 1; private overT = 0; private lookWas = 0; private ride = 0; /** A small step to the side or up, past the edge of something. */ private stepX = 0; private stepY = 0; private pushX = 0; private pushZ = 0; private first = true; private trail = new THREE.Vector3(); private yawNow = 0; private pitchNow = .16; private rush = 0; private vRush = 0; private beat = 0;
 
   update(dt: number, who: { pos: THREE.Vector3; yaw: number; speed: number; crouch?: number; scale?: number; /** Moment of the stride, 0 to 1. */ phase?: number; /** Height off the ground in a jump. */ up?: number }, floor: Floor | null, portrait: number) {

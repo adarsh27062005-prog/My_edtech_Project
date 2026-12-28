@@ -495,6 +495,8 @@ export function texture(name: string, repeat = true, colour = true): THREE.Textu
   }
   return t;
 }
+/** A world closes: its graphics card lets go of these. They stay in memory for the next one. */
+export const leaveTextures = () => cache.forEach((t) => t.dispose());
 /** Resolves once every texture asked for so far has arrived (or failed). */
 export function texturesReady(): Promise<void> {
   return Promise.all([...cache.values()].map((t) => new Promise<void>((ok) => {

@@ -634,11 +634,13 @@ def build(s: Set, light=1024, samples=256, sky=(.2, .28, .5), sky_power=1.0, moo
     img, half = [bpy.data.images.new(n, k, k, float_buffer=True) for n, k in (("light", light), ("half", light // 2))]; shots = []
     for m in big.data.materials:
         nt = m.node_tree; n = nt.nodes.new("ShaderNodeTexImage"); n.image = img; nt.nodes.active = n; shots.append(n)
-    # Doors and drawers catch light twice, shut and open, so that nothing opens onto black.
+    # Doors and drawers catch light twice, shut and open, so that nothing opens onto black. So does a thing that flies (`pose`: how far
+    # from its place, then its turns round x, y and z as the game gives them).
     things = [(o, o.matrix_world.copy()) for o in [small, *movers.values()] if o]; spans, at = [], 0
     for n, o in movers.items():
         d = s.data["movers"][n]
         if d.get("open") or d.get("slide"): r = math.radians(d["ry"]); k = d.get("slide", 0); p = d["at"]; things.append((o, Matrix.Translation(to_blender((p[0] + math.sin(r) * k, p[1], p[2] + math.cos(r) * k))) @ Matrix.Rotation(r + math.radians(d.get("open", 0)), 4, "Z")))
+        if d.get("pose"): q = d["pose"]; up = Matrix.Rotation(math.pi / 2, 4, "X"); T = Matrix.Translation([a + b for a, b in zip(d["at"], q[:3])]); things.append((o, up @ T @ Matrix.Rotation(q[3], 4, "X") @ Matrix.Rotation(q[4], 4, "Y") @ Matrix.Rotation(q[5], 4, "Z") @ up.inverted()))
     for o, _ in things: spans.append((o, at, at + len(o.data.loops))); at = spans[-1][2]
     catch, counts = catcher(things, [o for o in [big, small, *movers.values()] if o]) if things else (None, None)
     bk = sc.render.bake; bk.use_pass_color = False; bk.use_pass_direct = True; bk.use_pass_indirect = True; bk.margin = 3; bk.margin_type = "EXTEND"

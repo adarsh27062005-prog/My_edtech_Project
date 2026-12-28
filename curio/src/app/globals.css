@@ -69,8 +69,8 @@ body {
   --h: min(100dvh, 56.25vw);
 }
 
-/* The painted view, for devices without 3D, ends where its paintings end. */
-.stage:has([data-painted]) {
+/* The painted view, for devices without 3D, ends where its paintings end. The opening screen's picture is large enough. */
+.stage:has([data-painted]):not(:has([data-still])) {
   --bx: 0px;
   --by: 0px;
   overflow: hidden;

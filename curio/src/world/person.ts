@@ -30,7 +30,7 @@ function loadBody(name: string): Promise<Rest> {
   let p = shelf.get(name);
   if (!p) {
     const pic = (n: string, colour: boolean) => pictures.loadAsync(`/game/3d/people/${name}-${n}.webp`).then((t) => { t.flipY = false; t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = colour ? 8 : 2; return t; });
-    p = Promise.all([gltf.loadAsync(`/game/3d/people/${name}.glb`), pic("m", false), PIPE.live ? pic("x", true) : null, loadLids()]).then(([g, made, large]) => {
+    p = Promise.all([gltf.loadAsync(`/game/3d/people/${name}.glb`), pic("m", false), PIPE.fine ? pic("x", true) : null, loadLids()]).then(([g, made, large]) => {
       let mesh: THREE.SkinnedMesh | null = null; g.scene.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) mesh = o as THREE.SkinnedMesh; });
       if (!mesh) throw new Error(`${name}: no body`); const m = mesh as THREE.SkinnedMesh, bones = m.skeleton.bones; g.scene.updateMatrixWorld(true);
       const at = bones.map((b) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld)), parent = bones.map((b) => bones.indexOf(b.parent as THREE.Bone)), small = (m.material as THREE.MeshStandardMaterial).map!, map = large ?? small; if (large) small.dispose(); else { map.anisotropy = 8; map.colorSpace = THREE.SRGBColorSpace; }
@@ -45,6 +45,9 @@ function loadBody(name: string): Promise<Rest> {
   }
   return p;
 }
+
+/** A world closes. Everybody's model stays in memory for the next one; what its graphics card had of them goes. */
+export const leaveBodies = () => { shut.value?.dispose(); for (const p of shelf.values()) p.then((r) => { for (const o of [r.geometry, r.far, r.map, r.made]) o.dispose(); }, () => undefined); };
 
 const X = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 1, 0);
 const LEG: Leg = { x: 0, len: 1, pitch: 0 };
@@ -203,7 +206,7 @@ export class Person {
     return this;
   }
 
-  dispose() { this.root.removeFromParent(); for (const m of this.meshes) (m.material as THREE.Material).dispose(); }
+  dispose() { this.root.removeFromParent(); for (const m of this.meshes) (m.material as THREE.Material).dispose(); this.frame?.dispose(); }
 
   /** Put the person somewhere at once, standing still. */
   place(x: number, z: number, yaw: number) {

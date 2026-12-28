@@ -29,7 +29,7 @@ export function gauge(): Tier {
   const mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8, touch = COARSE(), ask = new URLSearchParams(location.search).get("look"); let hdr = false, weak = false;
   try { const g = document.createElement("canvas").getContext("webgl2"); hdr = !!g?.getExtension("EXT_color_buffer_float"); const x = g?.getExtension("WEBGL_debug_renderer_info"); weak = WEAK.test(String(g?.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER))); g?.getExtension("WEBGL_lose_context")?.loseContext(); } catch { /* no WebGL2: the page says so itself */ }
   try { const k = localStorage.getItem(LIGHTER); if (k) weak = k === "1"; } catch { /* private window */ }
-  const t: Tier = !hdr ? "low" : ask === "low" || ask === "mid" || ask === "high" ? ask : mem <= 3 ? "low" : touch || weak ? "mid" : "high"; PIPE.direct = t === "low"; PIPE.cast = t !== "low"; PIPE.live = t === "high"; return t;
+  const t: Tier = !hdr ? "low" : ask === "low" || ask === "mid" || ask === "high" ? ask : mem <= 3 ? "low" : touch || weak ? "mid" : "high"; PIPE.direct = t === "low"; PIPE.cast = t !== "low"; PIPE.live = t === "high"; PIPE.fine = t === "high" && mem >= 8; return t;
 }
 
 /** What is given up, step by step, when a machine cannot keep up: a little sharpness first, then the extras nobody misses while playing. */
@@ -53,7 +53,7 @@ class Meter {
   }
 }
 
-export type Shot = { cam: THREE.PerspectiveCamera; dt: number; /** Where the player stands. */ at: THREE.Vector3; floor: Floor | null; /** How light it is there. */ lum: number; /** How bright all changing lights are together, without their flicker. */ sum: number; /** What a story scene looks at. */ aim: THREE.Vector3 | null; /** Everybody there. */ people: Person[]; /** People nobody can see, who are in the picture all the same. */ glass: Person[] };
+export type Shot = { cam: THREE.PerspectiveCamera; dt: number; /** Where the player stands. */ at: THREE.Vector3; floor: Floor | null; /** How light it is there. */ lum: number; /** How bright all changing lights are together, without their flicker. */ sum: number; /** What a story scene looks at. */ aim: THREE.Vector3 | null; /** How often the camera has jumped. */ cuts: number; /** Everybody there. */ people: Person[]; /** People nobody can see, who are in the picture all the same. */ glass: Person[] };
 
 const HALF = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1), INK = new THREE.Color(0x0b0d14);
 type Full = Grade & { fill: V3; fog: V3 };
@@ -88,6 +88,7 @@ export class Picture {
   private fill = new THREE.Vector3(); private flash = new THREE.Vector3();
   /** A short extra light on everything: fireworks, for one. */
   flare(c: THREE.Vector3) { if (this.flash.equals(c)) return; this.flash.copy(c); this.mood.u.uFill.value.copy(this.fill).add(c); }
+  private cuts = 0;
   /** Called before the first picture of a place, when everything stands where it belongs. */ first: ((r: THREE.WebGLRenderer, scene: THREE.Scene, box: THREE.Box3, bounds: PlaceInfo["bounds"]) => void) | null = null;
   /** What people need to know about the lamps here. */ lit: Lit = { lamps: [], floor: null, level: () => 1, tone: () => null, slot: () => -1, still: false };
   private glow = (g: string | undefined) => { if (!g) return 1; const c = this.mood.u.uGlow.value[this.names.indexOf(g)]; return c ? c.r * .3 + c.g * .5 + c.b * .2 : 0; };
@@ -115,7 +116,7 @@ export class Picture {
     const deep = this.tier === "high" && (this.strain < 3 || (!!s.aim && F.focus.at < 6)); F.on.soft = deep; u.uLive.value = this.tier === "high" ? .25 : 0; if (deep) { u.uLive.value = 0; const m = cam.layers.mask; cam.layers.set(LAYER.depth); r.setRenderTarget(F.pre); r.setClearColor(0x8080ff, 1); r.render(scene, cam); cam.layers.mask = m; F.early(cam); u.uLive.value = 1; const e = cam.projectionMatrix.elements; u.uLens.value.set(e[0], e[5], e[10], e[14]); }
     if (this.tier === "high" && s.glass.length) this.behind(cam, s.glass);
     r.setClearColor(INK, 1); r.setRenderTarget(F.hdr); r.render(scene, cam); u.uLive.value = 0;
-    const f = F.focus, k = s.aim ? 1 : 0; f.k += (k - f.k) * Math.min(1, s.dt * 2.6); if (s.aim) { const d = Math.max(.6, s.aim.distanceTo(cam.position)); f.at += (d - f.at) * (f.k < .08 ? 1 : Math.min(1, s.dt * 5));/* a new shot starts out sharp */ } F.finish(cam);
+    const f = F.focus, k = s.aim ? 1 : 0, cut = s.cuts !== this.cuts; this.cuts = s.cuts; f.k += (k - f.k) * Math.min(1, s.dt * 2.6); if (s.aim) { const d = Math.max(.6, s.aim.distanceTo(cam.position)); f.at += (d - f.at) * (cut || f.k < .08 ? 1 : Math.min(1, s.dt * 5));/* a new shot starts out sharp */ } F.finish(cam);
     u.uPrevVP.value.copy(this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); scene.matrixWorldAutoUpdate = true; this.meter.end(); this.pace(s.dt);
   }
 

@@ -75,10 +75,12 @@ def door_in(s, x, kind="door-cottage", w=1.0, h=2.1, z=.03, exit=None, stand=1.0
     if exit: s.exit(exit, (x, stand), (x, look, .1))
 
 
-def leaf(s, name, x, kind, w, h, z=0, open_=0, hinge=-1, thick=.05):
-    """A door that can swing. hinge = -1 left, 1 right, seen from the front. open_ = degrees it stands open in the bake."""
-    with s.mover(name, x + hinge * w / 2, 0, z, open_ * -hinge, w=w):
+def leaf(s, name, x, kind, w, h, z=0, open_=0, hinge=-1, thick=.05, on=None):
+    """A door that can swing. hinge = -1 left, 1 right, seen from the front. open_ = degrees it stands open in the bake. `on(x)` hangs
+    bolts and locks on it, x being its middle. The game swings a shut one by 78 to 85 degrees, so it gets light for that as well."""
+    with s.mover(name, x + hinge * w / 2, 0, z, open_ * -hinge, w=w, **({} if open_ else {"open": 80})):
         X = -hinge * w / 2; made = fronts.MODELS.get(kind)
+        if on: on(X)
         if made:
             with s.at(X, 0, .02), s.mirror(hinge > 0): made(s, w, h, kind, leaf=True)
             with s.at(X, 0, -.02, 180), s.mirror(hinge < 0): made(s, w, h, kind, leaf=True, back=True)

@@ -42,19 +42,19 @@ with on_wall(s, W, D, "back"):
     s.lamp(x, y + h * .55, .12, COLD, 105, kind="area", area=(w * .85, h * .85), aim=(-.12, -.55, 1), group="window"); s.lamp(-.9, 2.3, 2.6, COLD, 22, kind="area", area=(3, 1.5), aim=(0, -1, .6), group="window")
     # the door, bolted from the inside
     s.face([(2.1, 0, -.3), (3.1, 0, -.3), (3.1, 2.15, -.3), (2.1, 2.15, -.3)], "black")
-    leaf(s, "door", 2.6, "door-cottage", 1.0, 2.15, -.05, hinge=1)
+    def bolts(x):
+        for yy in (1.74, .72): s.beam((x - .48, yy, .08), (x - .1, yy, .08), .035, .035, "steel"); s.box(x - .4, yy - .035, .065, .05, .07, .03, "iron"); s.box(x - .2, yy - .035, .065, .05, .07, .03, "iron")
+        s.box(x - .36, 1.02, .07, .17, .2, .05, "iron"); s.lathe(x - .36, 1.1, .1, [(.018, 0), (.018, .012), (0, .012)], 8, "brass"); s.beam((x - .36, 1.08, .12), (x - .36, .93, .125), .012, .012, "brass"); s.beam((x - .39, .93, .125), (x - .33, .93, .125), .02, .012, "brass")
+    leaf(s, "door", 2.6, "door-cottage", 1.0, 2.15, -.05, hinge=1, on=bolts)
     for k in (-1, 1): s.box(2.6 + k * .57, 0, .03, .14, 2.18, .1, "timber", skip="bu")
     s.box(2.6, 2.15, .04, 1.38, .17, .13, "timber", skip="b")
-    with s.props():
-        for yy in (1.74, .72): s.beam((2.12, yy, .03), (2.5, yy, .03), .035, .035, "steel"); s.box(2.2, yy - .035, .015, .05, .07, .03, "iron"); s.box(2.4, yy - .035, .015, .05, .07, .03, "iron")
-        s.box(2.24, 1.02, .02, .17, .2, .05, "iron"); s.lathe(2.24, 1.1, .05, [(.018, 0), (.018, .012), (0, .012)], 8, "brass"); s.beam((2.24, 1.08, .07), (2.24, .93, .075), .012, .012, "brass"); s.beam((2.21, .93, .075), (2.27, .93, .075), .02, .012, "brass")
     frame(s, "frame-hill", -.55, 1.72, .62)
     for a in (-3.5, 1.86): s.box(a, .98, .03, .14, H - .98, .07, "timber", skip="bu")
 s.exit("to-bar", (2.45, -1.95), (2.6, 1.3, -3.2), door="door"); s.spot("lock", (2.15, -1.95), (2.24, 1.1, -3.12))
 
 bed(s, -2.35, -1.95, 1.4, 2.1)
 with s.mover("hat", -1.65, 1.2, -3.0, 0): hat(s, 0, 0, 0, rz=-28, rx=14)
-with s.mover("chair", -.95, 0, -2.35, 14):
+with s.mover("chair", -.95, 0, -2.35, 14, pose=[1.2, .85, .1, -1.25, 1.75, 0]):            # it flies when they think back
     chair(s, 0, 0, 0, arms=True, block=False, cushion="tan")
 s.round(-.95, -2.35, .3, .9)
 h = table(s, .95, -2.62, 1.45, .72, drawer=True, block=True)
