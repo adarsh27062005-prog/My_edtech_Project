@@ -276,6 +276,7 @@ def bake(part: Part, sheet: Sheet, w, h, pad=3):
         return np.clip(col, 0, 1)
     if "swatch" in paint:
         view, x0, y0, x1, y1 = paint["swatch"]; plain = swatch(sheet.rgb, (x0, y0, x1, y1), gu / (S - 1) * w, gv / (R - 1) * h)
+        if "strands" in paint: return strands(plain, w, h, pad, **paint["strands"])
         if "melt" not in paint: return plain
     k = paint.get("sharp", 3.0)
     total = np.zeros(Q.shape[:2] + (1,)); col = np.zeros(Q.shape)
@@ -313,7 +314,10 @@ def bake(part: Part, sheet: Sheet, w, h, pad=3):
         col += c * facing[..., None]; total += facing[..., None]
     col = col / np.maximum(total, 1e-9)
     if "under" in paint:
-        view, x0, y0, x1, y1 = paint["under"]; c = swatch(sheet.rgb, (x0, y0, x1, y1), gu / (S - 1) * w, gv / (R - 1) * h); t = (smooth(.35, .75, -M[..., 1]) * (1 - smooth(.3, .6, -M[..., 2])))[..., None]; col = col * (1 - t) + c * .86 * t
+        view, x0, y0, x1, y1 = paint["under"]; c = swatch(sheet.rgb, (x0, y0, x1, y1), gu / (S - 1) * w, gv / (R - 1) * h); t = smooth(.35, .75, -M[..., 1]) * (1 - smooth(.3, .6, -M[..., 2]))
+        if "below" in paint:          # only from the jaw down: hair that bulges over the temples and the tip of the nose look down too
+            back, front, soft = paint["below"]; a = np.abs(np.interp(gu, np.arange(S), paint["turn"]) - 180); row = front + (back - front) * smooth(25., 80., a); t = t * smooth(row - soft, row + soft, sheet.foot - Q[..., 1])
+        col = col * (1 - t[..., None]) + c * .86 * t[..., None]
     if "melt" in paint: t = smooth(*paint["melt"], sheet.foot - Q[..., 1])[..., None]; col = plain * (1 - t) + col * t
     if "calm" in paint:                          # painted folds the live light would only double: keep the tone, fade the blotches
         k, r = paint["calm"]; wide = np.stack([ndi.gaussian_filter(col[..., c], r, mode=("nearest", "wrap") if part.wrap else "nearest") for c in range(3)], -1); col = wide + (col - wide) * (1 - k)
@@ -326,6 +330,21 @@ def swatch(rgb, box, u, v):
     w, h = x1 - x0 - 1, y1 - y0 - 1
     fu = np.abs(np.mod(u, 2 * w) - w); fv = np.abs(np.mod(v, 2 * h) - h)
     return bilinear(rgb, x0 + fu, y0 + fv)
+
+
+def strands(plain, w, h, pad, long=.42, wide=7., lift=1.25, seed=7):
+    """Short combed hair instead of a flat dark patch: tapering locks laid over each other from the bottom up, each with a few finer hairs, a little light on the upper ones. long: a lock against the height of the patch; wide: in texels."""
+    from PIL import ImageDraw
+    rng = np.random.default_rng(seed); K = 4; H, W = plain.shape[0] * K, plain.shape[1] * K; base = np.median(plain.reshape(-1, 3), 0) * lift; im = Image.new("RGB", (W, H), tuple(int(c * 255 * .62) for c in base)); d = ImageDraw.Draw(im); t = np.linspace(0, 1, 9)
+    def lock(x, y, L, wd, lean, bend, c):
+        cx = x + L * (lean * t + bend * t * t); cy = y + L * t; r = wd / 2 * np.sin(np.pi * (.16 + .84 * t)) ** .7 * (1 - .55 * t); d.polygon([*zip(cx - r, cy), *zip((cx + r)[::-1], cy[::-1])], fill=tuple(int(255 * np.clip(q, 0, 1)) for q in c))
+    rows = 13
+    for i in range(rows, -3, -1):
+        y0 = H * i / rows; n = int(W / (wide * K * .62))
+        for x in (np.arange(n) + rng.uniform(-.6, .6, n)) * W / n:
+            L = H * long * rng.uniform(.6, 1.15); y = y0 + rng.uniform(-.06, .06) * H; wd = wide * K * rng.uniform(.6, 1.35); lean = -(x / W - .5) * .5 + rng.normal(0, .10); bend = rng.normal(0, .12); up = np.exp(-(((y + L * .4) / H - .45) / .30) ** 2); tone = rng.uniform(.72, 1.18) + .22 * up; c = base * tone; lock(x, y, L, wd, lean, bend, c)
+            for _ in range(3): q = rng.uniform(-.32, .32); lock(x + q * wd, y + L * rng.uniform(.02, .25), L * rng.uniform(.45, .8), wd * rng.uniform(.10, .22), lean, bend, c * rng.choice([.72, 1.25 + .5 * up, 1.12 + .3 * up]))
+    return np.asarray(im.resize((W // K, H // K), Image.LANCZOS)).astype(np.float32) / 255
 
 
 def part_v(part, vv):

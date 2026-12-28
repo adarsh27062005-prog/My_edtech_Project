@@ -196,7 +196,8 @@ rng = np.random.default_rng(3); SKIN_PATCH = ("side", 733, 436, 756, 458); f0.ha
 face_w = [(46, 38), (70, 38.5), (80, 38), (92, 37.5), (101, 36.5), (110, 34), (116, 31.2), (121, 28), (126, 23.5), (130.5, 18.8), (135, 13.8), (139, 8.8), (142, 4.4), (143.6, .6)]
 hair_w = [(46, 42), (66, 43.5), (78, 44.5), (90, 45), (100, 43.5), (108, 41), (116, 35.5), (121, 30), (126, 23.5), (143.6, 14)]
 head = f0.head(eyes=88, eye_dx=20.5, nose=106, mouth=121, chin=143.6, top=46, jaw=112, mid=757, hat=True, face=face_w, hair=hair_w, front=[(46, 716), (60, 713.5), (72, 711.5), (80, 711), (86, 710.6), (91, 710)], back=[(46, 794), (70, 797), (84, 798), (96, 801), (106, 799), (113, 795), (118, 788), (126, 776)],
-               nose_w=(3, 7.6), tousle=.25, skin=SKIN_PATCH, jawline=[(690, 145), (712, 146), (727, 144.5), (735, 140), (743, 136), (752, 131), (764, 127), (776, 122), (790, 118), (812, 114), (840, 114)], over=["scarf", "cap", "brim", "fringe"], cloth=[(30, 74, (250, 62, 280, 74))])
+               nose_w=(3, 7.6), tousle=.25, skin=SKIN_PATCH, jawline=[(690, 145), (712, 146), (727, 144.5), (735, 140), (743, 136), (752, 131), (764, 127), (776, 122), (790, 118), (812, 114), (840, 114)], over=["scarf", "cap", "brim"], cloth=[(30, 74, (250, 62, 280, 74))])
+head.paint["keep"] = {"side": f0.box(757, 80, 780, 118)}          # the band of the cap runs close over the ear: the whole ear is wanted all the same
 f0.ear(84, 112, 769.5, 44, 5.4, 1); ear = f0.parts[-1]; earR = f0.pairs[-1]
 
 capst = [(76, .36, 13, 46, 47), (72, .34, 13, 49.5, 50.5), (65.5, .33, 13, 50.5, 51.5), (62, .27, 11, 55.5, 57.5), (57, .21, 9, 58.5, 60), (48.5, .16, 8, 56, 57), (39, .10, 6, 49.5, 51), (30, .05, 4.5, 37.5, 39), (24, .02, 3.5, 23, 24), (21, 0, 3, 9, 9), (20.4, 0, 3, .1, .1)]
@@ -215,19 +216,11 @@ for tt, dy in ((0, 0), (.45, -.6), (.9, -.2), (1.0, 1.3), (.95, 3.0), (.45, 2.6)
     bp.append(np.stack([lerp(xin, xo, tt), H(lerp(yin, yo, tt) - 1.6 * np.sin(np.pi * min(tt, 1)) * np.cos(phi) + dy), lerp(zin, zo, tt)], -1))
 brim = strip("brim", np.array(bp)); brim.bones = [("head", np.ones((7, 1)))]; brim.paint = {"views": ("front", "side"), "erode": 2, "sharp": 1}; brim.flip = True; brim.texel = 1.2
 
-fr = []
-fx = np.linspace(-40, 40, 23)
-zz = 13 + 46.5 * np.sqrt(np.clip(1 - (fx / 49) ** 2, 0, 1))
-jag = 5.5 * np.abs(((np.arange(23) * .5) % 1) - .5) * 2 + rng.uniform(-1, 1.6, 23)
-for k_, ys in enumerate((57, 65, 71)):
-    drop = 0 if k_ < 2 else jag + 5 * smooth(18, 38, np.abs(fx))
-    fr.append(np.stack([fx * (1 + .03 * k_), H(ys + drop + 4 * smooth(20, 40, np.abs(fx))), zz + [1.5, 4.5, 3.2][k_]], -1))
-fringe = strip("fringe", np.array(fr)); fringe.bones = [("head", np.ones((3, 1)))]; fringe.paint = {"swatch": ("front", 250, 62, 280, 74)}; fringe.flip = True
-
 # The hair at the back comes out from under the cap and goes right down into the scarf.
-tn = np.radians(np.linspace(-76, 76, 21))
-nape = strip("nape", np.array([np.stack([w * np.sin(tn), np.full(21, H(y)), 13 - (13 - zb) * np.cos(tn)], -1) for y, w, zb in ((69, 44.5, -32.5), (79, 45.4, -35.4), (88, 45.8, -37.4), (96, 47.5, -41), (106, 46.5, -40.5), (115, 43.5, -38), (123, 39.5, -34), (131, 35.5, -29), (138, 32, -25))]))
-nape.bones = [("head", np.array([1, 1, 1, 1, 1, 1, .9, .7, .6])[:, None]), ("neck", np.array([0, 0, 0, 0, 0, 0, .1, .3, .4])[:, None])]; nape.paint = {"swatch": ("back", 1241, 92, 1301, 114)}; nape.texel = 1.4
+# Behind the ear the hairline runs back and down, as on the sheet: a = how far round it reaches.
+tn = lambda a: np.radians(np.linspace(-a, a, 21))
+nape = strip("nape", np.array([np.stack([w * np.sin(tn(a)), np.full(21, H(y)), 13 - (13 - zb) * np.cos(tn(a))], -1) for y, w, zb, a in ((69, 44.5, -32.5, 76), (79, 45.4, -35.4, 76), (88, 45.8, -37.4, 76), (96, 47.5, -41, 75), (106, 46.5, -40.5, 72), (112, 44.6, -39, 66), (117, 42.6, -37, 59), (123, 39.5, -34, 52), (131, 35.5, -29, 46), (138, 32, -25, 42))]))
+nape.bones = [("head", np.array([1, 1, 1, 1, 1, 1, .95, .9, .7, .6])[:, None]), ("neck", np.array([0, 0, 0, 0, 0, 0, .05, .1, .3, .4])[:, None])]; nape.paint = {"swatch": ("back", 1241, 92, 1301, 114), "strands": {}}; nape.texel = 1.7
 
 neckp = tube("neck", [dict(y=H(y), z=F(z), w=w, d=d) for y, z, w, d in ((116, 764, 21, 24), (130, 765, 21, 23), (146, 768, 22, 23), (164, 772, 25, 25))], 12)
 neckp.bones = [("head", np.array([.7, .4, 0, 0])[:, None]), ("neck", np.array([.3, .6, 1, .6])[:, None]), ("chest", np.array([0, 0, 0, .4])[:, None])]; neckp.paint = {"swatch": SKIN_PATCH}
@@ -247,9 +240,9 @@ end.paint = {"views": ("front",), "erode": 2}
 rig.add("scarf1", "chest", (36, H(172), 56)).add("scarf2", "scarf1", (36, H(203), 65)).add("scarf3", "scarf2", (36, H(234), 71.5))
 
 rename = lambda b: b[:-1] + "R" if b.endswith("L") else b
-own = [coat, belt, sleeve, *hand, leg, shaft, shoe, head, ear, hat, button, brim, fringe, nape, neckp, scarf, end]
+own = [coat, belt, sleeve, *hand, leg, shaft, shoe, head, ear, hat, button, brim, nape, neckp, scarf, end]
 pairs = [flipped(p, p.name + "R", rename) for p in [sleeve, *hand, leg, shaft, shoe]] + [earR]
 
 if __name__ == "__main__":
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent.parent / "public/game/3d/people/detective.glb"
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else None          # without a name the figure goes to the game, together with its material map and its large picture
     f0.parts, f0.pairs = own, pairs; f0.build(out=out)

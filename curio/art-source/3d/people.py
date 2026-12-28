@@ -258,7 +258,7 @@ class Figure:
             bx = sup(s_, 2 / 2.2) * wb; bz = zc + (zb - zc) * np.clip(-c_, 0, 1) ** (2 / 2.2); m = smooth(-.18, .22, c_); x = lerp(bx, fx, m); z = np.where(c_ >= 0, z, bz); hy = (1 - m) * tousle; j = rng.uniform(-1, 1, N + 1); j[-1] = j[0]; r = 1 + hy * j * .055; hp.append(np.stack([x * r, np.full(N + 1, H(y)) + hy * np.roll(j, 1) * 1.6, zc + (z - zc) * r], -1))
         p = Part("head", np.array(hp), True); p.bones = [("head", np.ones((len(rows), 1)))]; p.texel = texel; p.paint = {"erode": 2, "over": list(over), "cloth": list(cloth), "zones": zones or [(eyes - 20 * k, 66, 84), (eyes - 8 * k, 60, 78), (eyes + 6 * k, 44, 64)], "turn": turn, "chin": (mouth + 5 * k, 4)}
         if views: p.paint["views"] = views
-        if skin: p.paint["under"] = skin
+        if skin: p.paint["under"] = skin; p.paint["below"] = (jaw - 1 * k, chin - 8 * k, 3 * k)
         if self.face_mask is not None: fm = ndi.binary_dilation(self.face_mask, iterations=1); ok = np.ones_like(fm); ok[int(mouth + 6 * k):] = fm[int(mouth + 6 * k):]; p.paint.setdefault("only", {})["front"] = ok
         if jawline: ys, xs = np.mgrid[0:self.sh.h, 0:self.sh.w]; p.paint.setdefault("only", {})["side"] = ys < np.interp(xs, [q[0] for q in jawline], [q[1] for q in jawline]) - 2.5     # what is below the jaw is neck
         self.parts.append(p); self.face = dict(part=p, eyes=eyes, dx=eye_dx, mouth=mouth, ew=eye[0] * k, eh=eye[1] * k, mw=mouth_w * k)

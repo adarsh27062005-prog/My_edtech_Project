@@ -39,12 +39,37 @@ walls are the ones the game already had.
 Soft focus is on only while the camera is handed a shot. The lens stays sharp on the point the shot looks at, or on
 `Shot.sharp` when the subject stands somewhere else (Griffin running past in the store).
 
-Tiers: `high` gets all of it. `mid` (touch screens) keeps HDR, bloom, live shadows and simple reflections. `low`
-(3 GB of memory or less) draws straight to the screen (`DIRECT`) with the painted sky.
+Tiers: `high` gets all of it. `mid` keeps HDR, bloom, live shadows and simple reflections; it is for touch screens and for
+old Intel graphics, where it looks better in full sharpness than `high` does in a blur. `low` (3 GB of memory or less) draws
+straight to the screen (`DIRECT`) with the painted sky. A computer that spends 20 seconds in the lower half of the steps below
+gets `mid` on its next visit, and one that finds `mid` far too easy gets `high` (`weigh()`, kept as `curio-picture-lighter`).
 
-`beat.ts` keeps the time between pictures even: on a 144 Hz screen it draws every second refresh. When pictures come
-late for a while, `pace()` first lowers the size of the inner picture, then drops the dearest effects one by one. The
-interface always stays sharp.
+## Keeping pace
+
+`beat.ts` keeps the time between pictures even: on a 144 Hz screen it draws every second refresh. Nothing is given up while
+pictures come in time. When they come late, `pace()` asks who is to blame:
+
+- **The graphics card.** The inner picture gets smaller, then the dearest effects go one by one (`LEVELS`). The interface stays
+  sharp. Full sharpness is tried again after 4 seconds, later each time it fails, and every new place starts with a fresh chance.
+- **The processor** (`strain`). Sharpness would not help, so it stays. 1: people more than 8 m away move in every second picture,
+  puddles are mirrored in every second one. 2: the same from 6 m, every fourth. 3: no depth picture, so no shade in corners and no
+  light in the air. The third step halves the work.
+
+What makes the whole thing cheap enough, without a visible difference (each was compared picture by picture with the version before):
+
+- Things that never move are joined by material, and drawn once more in a single plain stroke for depth and shadows.
+- `Frame` in `person.ts` writes the bones of a body straight into the picture the card reads. No three.js bones, no matrices
+  worked out twice. All that is different about a person travels in one parcel of numbers (`uOwn` in `skin.ts`).
+- People who stand still for the moment, are out of sight or far away aren't worked out. A lamp's shadow picture leaves out
+  whoever is not in its light, and a puddle's mirror whoever cannot be seen in it.
+- The ground looks up only those of its three layers that show at a point, and ripples only where there is water.
+- `Walls` in `shadow.ts` finds what stands between a lamp and a person in a grid instead of asking every wall.
+
+## The next place comes early
+
+A place is 3.4 MB on a phone and 5 MB on a computer. `Stage.ahead(name)` fetches the next one while the student still plays, at low
+priority and packed; it is only unpacked in the dark between two places. The first two chapters call it, the fair is one single place. When a place
+still takes longer than a second, a quiet sign says "On the way" (`onWait`, `.waiting-mark`).
 
 ## People
 
@@ -55,6 +80,10 @@ interface always stays sharp.
   far side never shows. Below half strength they leave the depth picture and stop throwing a shadow.
 - **Griffin** is glass on high: the frame paints the room without him first (half size, only the part he covers, `behind()`),
   then bends that picture through him. On mid and low he keeps the pale outline.
+- **Eyelids.** The painter only painted open eyes. `lids.py` finds each eye, fills it with the skin round about and notes when the edge
+  of the lid comes past every spot on its way down. All 23 faces share one small picture (`people/lids.webp`, places in `lids.ts`).
+  Eyes that lie too close to a brow or behind glasses are measured by hand in `BY_EYE`. Run it again after rebuilding somebody.
+- **Breath** in the cold leaves from the painted lips (`Person.mouthAt`).
 - `crown.py` closes the hole that a sculpted head leaves at the very top. `sculpt.py` runs it on every new person.
 
 ## Edges that stay calm
@@ -148,6 +177,9 @@ points wide, and half that size in `tex/s/` for phones. Size in metres, depth, r
 
 A shader may read 16 pictures at most, so all tiles of a place share two layered pictures (`Tiles`), all small
 pictures one (`Pics`), and the light pictures one. That also lets a street be drawn in a dozen strokes.
+
+Fire in a hearth has a kind of its own (`hearth` in `fx.ts`): a tall flame behind the logs and two small ones before them, `ember@n` on
+coals and charred wood, and a glow round it. Candles, stoves and the burning house use the older `fire`.
 
 ## Building and baking
 
