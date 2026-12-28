@@ -24,6 +24,7 @@ import { logLine } from "@/components/chapter/logStore";
 import { TIPS } from "@/heist/world/staging";
 import { useWalk } from "@/heist/world/state";
 import HeistScreen from "./HeistScreen";
+import Still from "@/components/chapter/Still";
 
 /** Paintings whose unpainted paper shows at the rim: drawn a little larger, so the frame crops it. */
 const PAPER_EDGE = new Set(["heist-vault", "heist-getaway"]);
@@ -61,7 +62,7 @@ function AlarmMeter() {
 function TopBar() {
   const room = JOB.rooms[useHeist((s) => s.room)];
   return (
-    <header className="absolute inset-x-0 top-0 z-10 flex items-start justify-between bg-gradient-to-b from-[rgba(6,14,24,0.8)] to-transparent px-[2cqw] pt-[1.4cqh] pb-[3cqh]">
+    <header className="bleed-top z-10 flex items-start justify-between bg-gradient-to-b from-[rgba(6,14,24,0.8)] to-transparent px-[2cqw] pt-[1.4cqh] pb-[3cqh]">
       <div className="flex items-baseline gap-[1.2cqw]">
         <h1 className="font-rozha text-[1.9em] leading-none text-[var(--chalk)] drop-shadow">{room.name}</h1>
         <span className="text-[max(0.85em,10.5px)] text-[var(--chalk-dim)]">NCERT {room.teaches}</span>
@@ -168,7 +169,7 @@ function Dialogue({ beat, onDone }: { beat: SayBeat; onDone: () => void }) {
       role="button"
       tabIndex={-1}
       onClick={advance}
-      className="absolute inset-0 z-[5] flex cursor-pointer items-end justify-center pb-[3cqh] text-left outline-none"
+      className="bleed z-[5] flex cursor-pointer items-end justify-center pb-[3cqh] text-left outline-none"
       aria-label="Continue"
     >
       <div className="flex w-[78cqw] items-start gap-[1.8cqw] rounded-[0.8cqw] border border-[var(--chalk-dim)]/25 bg-[var(--bp-deep)]/92 px-[2cqw] py-[1.6cqw] shadow-[0_1cqw_3cqw_rgba(0,0,0,0.6)]">
@@ -259,7 +260,7 @@ function SweepFlash() {
   }, [tick, seen]);
   if (!shown) return null;
   return (
-    <div className="pointer-events-none absolute inset-0 z-20">
+    <div className="bleed pointer-events-none z-20">
       <div key={shown} className="sweep-flash absolute inset-0" />
       <p className="font-rozha absolute inset-x-0 top-[44%] text-center text-[2em] text-[#ffd2cc] drop-shadow-[0_0.3cqw_0.6cqw_#000]">
         Torchlight! The guards sweep past. Freeze… then carry on.
@@ -268,18 +269,32 @@ function SweepFlash() {
   );
 }
 
+/** The 3D house, or the painted one where there is no 3D, behind everything but the last screen. */
+function World() {
+  const { screen, room, beat } = useHeist();
+  const r = JOB.rooms[room];
+  const b = r.beats[beat];
+  const open = useWalk((s) => s.open);
+  const simple = useWalk((s) => s.simple);
+  const talk = b?.kind === "say";
+  return (
+    <HeistScreen
+      fallback={screen === "title" ? <Still of="heist" /> : <Backdrop place={r.place} dim={talk || b?.kind === "intel" ? 0.35 : 0.65} />}
+      dim={screen === "room" && open && !simple && !talk ? 0.5 : 0}
+    />
+  );
+}
+
 function Room() {
   const { room, beat, next } = useHeist();
   const r = JOB.rooms[room];
   const b = r.beats[beat];
   const open = useWalk((s) => s.open);
-  const simple = useWalk((s) => s.simple);
   useEffect(() => setAmbience(OUTDOOR.has(r.place) ? "rain" : "hum"), [r.place]);
   // A layout effect, so the room's heading lands in the log before its first line does.
   useLayoutEffect(() => logLine("heist", { kind: "place", text: r.name }), [r.name]);
   return (
     <>
-      <HeistScreen fallback={<Backdrop place={r.place} dim={b.kind === "say" || b.kind === "intel" ? 0.35 : 0.65} />} dim={open && !simple && b.kind !== "say" ? 0.5 : 0} />
       <TopBar />
       {open && <BeatView key={`${room}-${beat}`} beat={b} onDone={next} />}
       <SweepFlash />
@@ -376,7 +391,8 @@ function RouteMap() {
   const rooms = JOB.rooms;
   const here = rooms[room];
   return (
-    <div data-menu className="blueprint absolute inset-0 flex flex-col px-[4cqw] pt-[5cqh] pb-[4cqh]">
+    <div data-menu className="absolute inset-0 isolate flex flex-col px-[4cqw] pt-[5cqh] pb-[4cqh]">
+      <div aria-hidden className="blueprint bleed -z-10" />
       <p className="text-[var(--chalk-dim)]">Bhandari House, Malabar Hill. Route for tonight</p>
       <h2 className="font-rozha mt-[0.4cqw] text-[2.6em] leading-tight">Next: {here.name}</h2>
       <p className="max-w-[60cqw] text-[1.15em] text-[var(--chalk-dim)]">{here.blurb}</p>
@@ -422,6 +438,7 @@ function RouteMap() {
 function Title() {
   const { begin, restart, cleared, beat, room } = useHeist();
   const started = cleared > 0 || beat > 0 || room > 0;
+  const loaded = useWalk((s) => (s.simple ? 1 : s.loaded));
   return (
     <ChapterTitle
       title={JOB.title}
@@ -430,7 +447,8 @@ function Title() {
       source={`Based on ${JOB.source}, “${JOB.chapter}”`}
       noun="job"
       started={started}
-      background={<Backdrop place="heist-hideout" dim={0.15} />}
+      ready={loaded >= 1}
+      loading={`Loading the hideout… ${Math.round(loaded * 100)}%`}
       onBegin={(fresh) => {
         unlockAudio();
         setAmbience("rain");
@@ -450,7 +468,8 @@ function Debrief() {
     markFinished("heist");
   }, []);
   return (
-    <div data-menu className="blueprint absolute inset-0 flex gap-[4cqw] px-[4cqw] py-[5cqh]">
+    <div data-menu className="absolute inset-0 isolate flex gap-[4cqw] px-[4cqw] py-[5cqh]">
+      <div aria-hidden className="blueprint bleed -z-10" />
       <div className="flex w-[34cqw] shrink-0 flex-col">
         <p className="text-[var(--chalk-dim)]">The job is done. Your crew name:</p>
         <h1 className="font-rozha mt-[0.4cqw] text-[3.4em] leading-none text-[var(--brass)]">{r.title}</h1>
@@ -544,6 +563,7 @@ export default function Heist() {
   return (
     <>
       <div className="stage heist">
+        {screen !== "debrief" && <World />}
         {screen === "title" ? <Title /> : screen === "map" ? <RouteMap /> : screen === "debrief" ? <Debrief /> : <Room />}
         {notebook && screen !== "title" && <Notebook onClose={() => setNotebook(false)} />}
         {log && screen !== "title" && <StoryLog chapter="heist" onClose={() => useHeist.getState().setLog(false)} />}

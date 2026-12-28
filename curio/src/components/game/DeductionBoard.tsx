@@ -117,7 +117,8 @@ export default function DeductionBoard() {
   const allSolved = solved.length === board.claims.length;
 
   return (
-    <div ref={rootRef} data-menu className="cork fade absolute inset-0 z-40 flex flex-col overflow-hidden" role="dialog" aria-label="Deduction board">
+    <div ref={rootRef} data-menu className="fade absolute inset-0 isolate z-40 flex flex-col" role="dialog" aria-label="Deduction board">
+      <div aria-hidden className="cork bleed -z-10" />
       {/* The question, and Wren's running commentary. */}
       <header className="relative flex items-start gap-[2cqw] px-[3cqw] pt-[2.2cqh]">
         <div className="paper relative max-w-[40cqw] rotate-[-1.2deg] rounded-[2px] px-[1.6cqw] py-[1cqw] shadow-[0_0.6cqw_1.4cqw_rgba(0,0,0,0.45)]">
@@ -204,7 +205,8 @@ export default function DeductionBoard() {
       </section>
 
       {/* The tray of evidence. */}
-      <footer className="relative bg-[linear-gradient(to_top,rgba(20,12,6,0.75),rgba(20,12,6,0))] px-[3cqw] pb-[2cqh] pt-[2cqh]">
+      <footer className="relative px-[3cqw] pb-[2cqh] pt-[2cqh]">
+        <div aria-hidden className="absolute inset-y-0 left-[calc(-1*var(--bx))] right-[calc(-1*var(--bx))] -z-10 bg-[linear-gradient(to_top,rgba(20,12,6,0.75),rgba(20,12,6,0))]" />
         {allSolved ? (
           <div className="flex items-center justify-center gap-[1.4cqw]">
             <Button

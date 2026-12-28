@@ -1,5 +1,7 @@
 # The 3D upgrade: plan and running notes
 
+**Since 28 December 2026 the picture is made in a new way** (real light values, surfaces with relief, live shadows, new skies, weather and plants): see `curio/docs/upgrade-look.md`. Where this page says "inked gouache", that was the first look of the 3D places.
+
 Started 22 December 2026. Reason: a friend of the project said the side-to-side walking feels old, and players expect to walk *into* the picture as in big-budget games. Users also find the chapters slightly boring.
 
 ## What the play-through measured
@@ -41,7 +43,7 @@ The Unreal Engine skills on this computer drive a live Unreal editor, which can'
 ### Art pipeline (`curio/art-source/3d/`)
 - People: a painted turnaround sheet, then `sculpt.py` plus one short file of measurements per person, then a rigged `.glb`.
 - Places: a Python description using `kit.py` and `builds.py`, baked by Blender without a window, then `pack.py`.
-  `blender --background --factory-startup --python places/village.py -- fast` for a draft (10 s), without `-- fast` for the real one (42 s), then `python pack.py village`.
+  `blender --background --factory-startup --python places/village.py -- fast` for a draft, without `-- fast` for the real one (two to four minutes), then `python pack.py village`.
 - `/lab?place=village&who=detective` shows any place with any person (development only).
 
 ### English, "The Footprints Case"

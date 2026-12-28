@@ -5,7 +5,7 @@ import type { Exit, Line, Location } from "../case/types";
 import { pickLead } from "../state/lead";
 import { ACTS, CASE, check, currentObjective, isLocked, spotHasNews, stagecraft, useGame, type GameState } from "../state/store";
 import { goLabel, isSpecial, lookLabel } from "./labels";
-import { Director } from "@/world/director";
+import { Director, type View } from "@/world/director";
 import { ease, POSES, type Person, type Pose } from "@/world/person";
 import { fetchPlace, PRINT, type Near, type Stage, type Thing } from "@/world/stage";
 import type { V2, V3 } from "@/world/place";
@@ -27,11 +27,11 @@ const STOOP: Pose = { crouch: .8, right: { at: [.02, -.1, .42], elbow: [.8, -1, 
 const v = (a: V3) => new THREE.Vector3(...a);
 
 /** Slow views of a place for the title screen and for lines that just tell the story. */
-const VIEWS: Record<string, { from: V3; at: V3; fov?: number }[]> = {
+const VIEWS: Record<string, View[]> = {
   village: [
-    { from: [7.5, 2.1, 9.5], at: [-1.5, 3.0, -5], fov: 46 },
-    { from: [-9, 1.7, 7.5], at: [2.5, 3.2, -4], fov: 46 },
-    { from: [12.5, 2.4, 3], at: [17.5, 5.6, -30], fov: 42 },
+    { from: [7.05, 2.1, 9.5], at: [-1.9, 3.0, -5], fov: 46, drift: .035 },
+    { from: [-9, 1.7, 7.5], at: [-.2, 3.2, -5.9], fov: 48, drift: .1 },
+    { from: [14.2, 2.3, 3], at: [15.2, 5.4, -30], fov: 44, drift: .06 },
   ],
 };
 
@@ -93,7 +93,7 @@ export class Footprints extends Director {
         from: title ? "start" : this.from, player: flash ? "griffin" : "detective", mate: wren ? "wren" : null, quiet: title, walkIn: !title,
         fill: async () => {
           this.stage.hidden = title; this.mood(id, flash);
-          if (title) { this.view = 0; this.titleView(true); return; }
+          if (title) return this.tour(VIEWS.village);
           const st = useGame.getState(), spots = this.stage.place!.file.info.people;
           await Promise.all(this.loc.npcs.filter((n) => check(n.showWhen, st)).map(async (n) => {
             const a = spots[n.id]; if (!a) { console.error(`${id}: no place for ${n.id}`); return; } const q = await this.stage.add(n.id, BODY[n.id] ?? n.id, a.at[0], a.at[1], (a.ry * Math.PI) / 180, { solid: true }); q.pose = POSES[a.pose ?? "stand"] ?? POSES.stand;
@@ -166,7 +166,7 @@ export class Footprints extends Director {
   protected frame(dt: number) {
     super.frame(dt); const s = this.stage, p = s.player, st = useGame.getState(); if (!s.place) return;
     this.focusing += ((this.keen ? 1 : 0) - this.focusing) * Math.min(1, dt * 7); s.mood.u.uExposure.value = (1 - this.focusing * .5) * this.night; this.moveCast();
-    if (this.title) { if (s.time > this.viewEnd) { this.view++; this.titleView(); } return; } if (!p) return;
+    if (this.title || !p) return;
     if (this.wrenThing && this.mate) { const m = this.mate; m.headAt(this.wrenThing.look); this.wrenThing.look.y += .12; this.wrenThing.stand = [p.pos.x, p.pos.z]; }
     this.act(dt, st); s.glints.mesh.visible = !s.eye.busy || this.haunting;
     // Stand still for a moment, and the way to the next lead lights up.
@@ -226,9 +226,6 @@ export class Footprints extends Director {
   private heads = new Map<Person, THREE.Vector3>();
   private headOf(q: Person | null): THREE.Vector3 | null { if (!q) return null; let h = this.heads.get(q); if (!h) this.heads.set(q, (h = new THREE.Vector3())); return q.headAt(h); }
 
-  // ------------------------------------------------------------ the title screen
-  private viewEnd = 0;
-  private titleView(cut = false) { const V = VIEWS.village, w = V[this.view % V.length]; this.viewEnd = this.stage.time + 13; const go = () => this.stage.eye.show({ from: v(w.from), at: v(w.at), fov: w.fov ?? 46, drift: .13, cut: true, time: .01 }); if (cut) go(); else { this.stage.fadeTo(1); this.after(.5, () => { if (this.title) { go(); this.stage.fadeTo(0); } }); } }
 
   // ------------------------------------------------------------ following the muddy prints
   private startTrail() {

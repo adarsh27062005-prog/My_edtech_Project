@@ -120,7 +120,7 @@ export function SwitchOn({ beat, onPull, onDone }: { beat: SwitchBeat; onPull: (
   };
   if (down)
     return (
-      <div data-menu className="absolute inset-0 z-[5]">
+      <div data-menu className="bleed z-[5]">
         <button type="button" data-primary aria-label="Continue" onClick={onDone} className="absolute inset-0 cursor-pointer outline-none" />
         <div className="throw-off pointer-events-none absolute inset-x-0 bottom-[7cqh] flex justify-center">
           <Knife down />
@@ -128,7 +128,7 @@ export function SwitchOn({ beat, onPull, onDone }: { beat: SwitchBeat; onPull: (
       </div>
     );
   return (
-    <div data-menu className="absolute inset-0 z-[5] flex flex-col items-center justify-end gap-[1.4cqw] pb-[7cqh]">
+    <div data-menu className="bleed z-[5] flex flex-col items-center justify-end gap-[1.4cqw] pb-[7cqh]">
       <p className="mela-panel rise max-w-[56cqw] rounded-[0.8cqw] px-[2cqw] py-[1cqw] text-center text-[1.25em] leading-snug">{beat.prompt}</p>
       <button type="button" data-primary onClick={pull} className="mela-focus group flex flex-col items-center rounded-[1cqw]">
         <Knife />
@@ -204,7 +204,8 @@ export function Showdown({ beat, onDone }: { beat: ShowdownBeat; onDone: () => v
   };
   const won = n + (reply?.right ? 1 : 0);
   return (
-    <div data-menu className="absolute inset-0 z-[5] bg-[linear-gradient(90deg,rgba(20,13,32,0.15)_0%,rgba(20,13,32,0.88)_38%)]">
+    <div data-menu className="absolute inset-0 isolate z-[5]">
+      <div aria-hidden className="bleed -z-10 bg-[linear-gradient(90deg,rgba(20,13,32,0.15)_0%,rgba(20,13,32,0.88)_38%)]" />
       {/* With every answer he shrinks a little further into his waistcoat. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img

@@ -5,11 +5,13 @@ import type { Floor } from "./floor";
 import type { Person } from "./person";
 import { damp, ease, wrap } from "./person";
 import { fetchPlace, PRINT, Stage } from "./stage";
-import type { V2 } from "./place";
+import type { V2, V3 } from "./place";
 
 // What a chapter's own director is built on: going from place to place, a companion who keeps up,
 // doors that open, the camera work of a conversation, timed scenes, and the glowing way to the next lead.
 
+/** One view of a place on an opening screen. */
+export type View = { from: V3; at: V3; fov?: number; /** Sideways, metres a second. */ drift?: number; sec?: number; /** What else changes with this view. */ then?: () => void };
 type Move = { t: number; over: number; f: (k: number) => void; done?: () => void };
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -46,7 +48,18 @@ export class Director {
   protected frame(dt: number) {
     const now = this.stage.time; if (this.timers.length) { const due = this.timers.filter((q) => q.t <= now); if (due.length) { this.timers = this.timers.filter((q) => q.t > now); due.forEach((q) => q.f()); } }
     if (this.moves.length) { const all = this.moves; this.moves = []; for (const m of all) { m.t += dt; const k = Math.min(1, m.t / m.over); m.f(k); if (k < 1) this.moves.push(m); else m.done?.(); } }
+    if (this.views.length && now > this.viewEnd) { this.viewAt++; this.look(); }
     this.follow(dt);
+  }
+
+  // ------------------------------------------------------------ opening screens
+  protected views: View[] = []; private viewAt = 0; private viewEnd = 0;
+  /** Show the place from one spot after another, slowly, with a breath of dark in between. */
+  protected tour(views: View[]) { this.views = views; this.viewAt = 0; this.look(true); }
+  private look(first = false) {
+    const w = this.views[this.viewAt % this.views.length], sec = w.sec ?? 13, turn = this.turn; this.viewEnd = this.stage.time + sec;
+    const go = () => { w.then?.(); this.stage.eye.show({ from: v3(...w.from), at: v3(...w.at), fov: w.fov ?? 46, drift: w.drift ?? .13, reach: 3, cut: true, time: .01 }); };
+    if (first) return go(); this.stage.fadeTo(1); this.after(.5, () => { if (turn === this.turn && this.views.length) { go(); this.stage.fadeTo(0); } });
   }
 
   // ------------------------------------------------------------ places
@@ -57,7 +70,7 @@ export class Director {
    * Returns false when something else was opened in the meantime.
    */
   async enter(name: string, o: { from: string; player: string; mate?: string | null; again?: boolean; walkIn?: boolean; fill?: () => Promise<void> | void; quiet?: boolean }): Promise<boolean> {
-    const my = ++this.turn, s = this.stage; this.entering = true; s.input.enabled = false; s.stop(); s.onNear?.(null); this.clearLead(); s.fadeTo(1); const file = fetchPlace(name);
+    const my = ++this.turn, s = this.stage; this.entering = true; this.views = []; s.input.enabled = false; s.stop(); s.onNear?.(null); this.clearLead(); s.fadeTo(1); const file = fetchPlace(name);
     try {
       await Promise.all([this.dark(), file]); if (my !== this.turn || this.gone) return false;
       this.clearTime(); this.matePlace = null; s.eye.show(null); for (const [id, p] of [...s.people]) if (p !== this.mate || !o.mate || p.name !== o.mate) { s.remove(id); if (p === this.mate) this.mate = null; }
@@ -67,7 +80,7 @@ export class Director {
       const starts = s.place!.file.info.starts, a = starts[o.from] ?? starts.start ?? Object.values(starts)[0] ?? [0, 0, 0], yaw = (a[2] * Math.PI) / 180, p = s.player!; p.place(a[0], a[1], yaw); p.look = null; p.talking = 0; s.eye.behind(yaw); s.eye.pitch = s.place!.file.info.camera?.pitch ?? .15; s.eye.snap();
       if (o.mate) { const b = s.place!.floor.nearest(a[0] - Math.sin(yaw) * .5 + Math.cos(yaw) * .85, a[1] - Math.cos(yaw) * .5 - Math.sin(yaw) * .85); if (!this.mate) this.mate = await s.add("mate", o.mate, b[0], b[1], yaw); if (my !== this.turn || this.gone) return false; this.mate.bound = true; this.mate.radius = 0; this.mate.place(b[0], b[1], yaw); this.mateSide = 1; }
       await o.fill?.(); if (my !== this.turn || this.gone) return false;
-      this.entering = false; s.tick(1 / 60); s.fadeTo(0);
+      this.entering = false; s.tick(1 / 60); s.fadeTo(0); this.after(.6, () => s.onReady?.());
       if (o.walkIn !== false && !o.quiet) { const to = s.place!.floor.nearest(a[0] + Math.sin(yaw) * .9, a[1] + Math.cos(yaw) * .9); s.go(to); }
       return true;
     } finally { if (my === this.turn) this.entering = false; }

@@ -157,7 +157,7 @@ leg = limb("trouser", ls, 16)
 yl = np.array(legrows, float)[:, None]
 hipw = (1 - smooth(405, 470, yl)) * .5; knee = smooth(575, 632, yl)
 leg.bones = [("hips", hipw), ("thighL", np.clip(1 - hipw - knee, 0, 1)), ("shinL", knee)]
-leg.paint = {"erode": 3, "sharp": 2}
+leg.paint = {"erode": 3, "sharp": 2, "calm": (.9, 9)}
 br = [682, 684, 696, 712, 728, 744, 760, 772, 784, 796]
 bs = []
 for y in br:
@@ -194,9 +194,9 @@ shoe.paint = {"views": ("front", "side", "back"), "erode": 2, "sharp": 1.6, "gai
 # ---------------------------------------------------------------- head
 rng = np.random.default_rng(3); SKIN_PATCH = ("side", 733, 436, 756, 458); f0.hand_skin = SKIN_PATCH
 face_w = [(46, 38), (70, 38.5), (80, 38), (92, 37.5), (101, 36.5), (110, 34), (116, 31.2), (121, 28), (126, 23.5), (130.5, 18.8), (135, 13.8), (139, 8.8), (142, 4.4), (143.6, .6)]
-hair_w = [(46, 45), (66, 47), (78, 48.5), (90, 47.5), (100, 44.5), (108, 41), (116, 35.5), (121, 30), (126, 23.5), (143.6, 14)]
-head = f0.head(eyes=88, eye_dx=20.5, nose=106, mouth=121, chin=143.6, top=46, jaw=112, mid=757, hat=True, face=face_w, hair=hair_w, front=[(46, 716), (60, 713.5), (72, 711.5), (80, 711)], back=[(46, 803), (70, 807), (84, 808), (96, 809), (106, 805), (113, 799), (118, 790), (126, 776)],
-               nose_w=(3, 7.6), tousle=.9, skin=SKIN_PATCH, jawline=[(690, 145), (712, 146), (727, 144.5), (735, 140), (743, 136), (752, 131), (764, 127), (776, 122), (790, 118), (812, 114), (840, 114)], over=["scarf", "cap", "brim", "fringe"], cloth=[(30, 74, (250, 62, 280, 74))])
+hair_w = [(46, 42), (66, 43.5), (78, 44.5), (90, 45), (100, 43.5), (108, 41), (116, 35.5), (121, 30), (126, 23.5), (143.6, 14)]
+head = f0.head(eyes=88, eye_dx=20.5, nose=106, mouth=121, chin=143.6, top=46, jaw=112, mid=757, hat=True, face=face_w, hair=hair_w, front=[(46, 716), (60, 713.5), (72, 711.5), (80, 711), (86, 710.6), (91, 710)], back=[(46, 794), (70, 797), (84, 798), (96, 801), (106, 799), (113, 795), (118, 788), (126, 776)],
+               nose_w=(3, 7.6), tousle=.25, skin=SKIN_PATCH, jawline=[(690, 145), (712, 146), (727, 144.5), (735, 140), (743, 136), (752, 131), (764, 127), (776, 122), (790, 118), (812, 114), (840, 114)], over=["scarf", "cap", "brim", "fringe"], cloth=[(30, 74, (250, 62, 280, 74))])
 f0.ear(84, 112, 769.5, 44, 5.4, 1); ear = f0.parts[-1]; earR = f0.pairs[-1]
 
 capst = [(76, .36, 13, 46, 47), (72, .34, 13, 49.5, 50.5), (65.5, .33, 13, 50.5, 51.5), (62, .27, 11, 55.5, 57.5), (57, .21, 9, 58.5, 60), (48.5, .16, 8, 56, 57), (39, .10, 6, 49.5, 51), (30, .05, 4.5, 37.5, 39), (24, .02, 3.5, 23, 24), (21, 0, 3, 9, 9), (20.4, 0, 3, .1, .1)]
@@ -224,10 +224,10 @@ for k_, ys in enumerate((57, 65, 71)):
     fr.append(np.stack([fx * (1 + .03 * k_), H(ys + drop + 4 * smooth(20, 40, np.abs(fx))), zz + [1.5, 4.5, 3.2][k_]], -1))
 fringe = strip("fringe", np.array(fr)); fringe.bones = [("head", np.ones((3, 1)))]; fringe.paint = {"swatch": ("front", 250, 62, 280, 74)}; fringe.flip = True
 
-# The hair at the back goes right down into the scarf.
+# The hair at the back comes out from under the cap and goes right down into the scarf.
 tn = np.radians(np.linspace(-76, 76, 21))
-nape = strip("nape", np.array([np.stack([w * np.sin(tn), np.full(21, H(y)), 13 - (13 - zb) * np.cos(tn)], -1) for y, w, zb in ((88, 45.5, -37), (96, 47.5, -41), (106, 46.5, -40.5), (115, 43.5, -38), (123, 39.5, -34), (131, 35.5, -29), (138, 32, -25))]))
-nape.bones = [("head", np.array([1, 1, 1, 1, .9, .7, .6])[:, None]), ("neck", np.array([0, 0, 0, 0, .1, .3, .4])[:, None])]; nape.paint = {"swatch": ("back", 1241, 92, 1301, 114)}; nape.texel = 1.4
+nape = strip("nape", np.array([np.stack([w * np.sin(tn), np.full(21, H(y)), 13 - (13 - zb) * np.cos(tn)], -1) for y, w, zb in ((69, 44.5, -32.5), (79, 45.4, -35.4), (88, 45.8, -37.4), (96, 47.5, -41), (106, 46.5, -40.5), (115, 43.5, -38), (123, 39.5, -34), (131, 35.5, -29), (138, 32, -25))]))
+nape.bones = [("head", np.array([1, 1, 1, 1, 1, 1, .9, .7, .6])[:, None]), ("neck", np.array([0, 0, 0, 0, 0, 0, .1, .3, .4])[:, None])]; nape.paint = {"swatch": ("back", 1241, 92, 1301, 114)}; nape.texel = 1.4
 
 neckp = tube("neck", [dict(y=H(y), z=F(z), w=w, d=d) for y, z, w, d in ((116, 764, 21, 24), (130, 765, 21, 23), (146, 768, 22, 23), (164, 772, 25, 25))], 12)
 neckp.bones = [("head", np.array([.7, .4, 0, 0])[:, None]), ("neck", np.array([.3, .6, 1, .6])[:, None]), ("chest", np.array([0, 0, 0, .4])[:, None])]; neckp.paint = {"swatch": SKIN_PATCH}

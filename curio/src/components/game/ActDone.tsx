@@ -30,7 +30,7 @@ export default function ActDone() {
   }, [finale]);
 
   return (
-    <div data-menu className="fade absolute inset-0 z-50 overflow-y-auto bg-[rgba(10,9,14,0.9)]">
+    <div data-menu className="fade bleed z-50 overflow-y-auto bg-[rgba(10,9,14,0.9)]">
       <div className="mx-auto flex min-h-full max-w-[78cqw] gap-[4cqw] py-[5cqh]">
         <div className="w-[30cqw] shrink-0 pt-[2cqh]">
           <p className="font-fell text-[1.6cqw] italic text-lamp">{CASE.act}</p>

@@ -186,7 +186,7 @@ export default function BookShell({ flow, cover, openAt, next, heads, look = "",
   const shown = [L, R].filter((k) => k > 0 && k <= lastNumbered);
 
   return (
-    <div className="absolute inset-0 z-40" onClick={shut}>
+    <div className="bleed z-40" onClick={shut}>
       <div ref={overlay} className="fade absolute inset-0 backdrop-blur-[3px] bg-[radial-gradient(ellipse_at_50%_45%,rgba(20,14,10,0.72),rgba(6,5,8,0.92))]" />
       <div
         ref={dialog}

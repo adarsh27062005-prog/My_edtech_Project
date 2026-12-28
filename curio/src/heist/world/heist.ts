@@ -4,9 +4,9 @@ import { speakingNow } from "@/game/audio/voice";
 import { JOB, useHeist } from "../store";
 import { SETS, TIPS, type Station } from "./staging";
 import { useWalk } from "./state";
-import { Director } from "@/world/director";
+import { Director, type View } from "@/world/director";
 import { ease, POSES, type Person } from "@/world/person";
-import type { Near, Stage, Thing } from "@/world/stage";
+import { fetchPlace, type Near, type Stage, type Thing } from "@/world/stage";
 import type { V2, V3 } from "@/world/place";
 
 // The Two-Line Job on the 3D stage: the player walks to each lock, Nani and Bunty keep up,
@@ -22,6 +22,14 @@ const RED = new THREE.Color(1.5, .16, .08), AMBER = new THREE.Color(1.4, .72, .1
 /** Where Door C's beams meet, from the job file's own pair: x + y = 5 and 2x - y = 1. */
 const CUT: V2 = [2, 3];
 
+/** The hideout on the roof, for the opening screen. */
+const VIEWS: View[] = [
+  { from: [3.4, 1.7, 3.2], at: [-2.9, 1.5, -1.7], drift: .1 },
+  { from: [.9, 1.6, .9], at: [-3.6, 1.3, -1.6], fov: 44, drift: -.05 },
+  { from: [-1.6, 2.5, -3.9], at: [-5.4, -4.2, -14], fov: 50, drift: .08 },
+  { from: [-.4, 1.5, .5], at: [.1, 1.7, -3], fov: 44, drift: .05 },
+];
+
 export class HeistWorld extends Director {
   onFail: ((e: unknown) => void) | null = null;
   private room = -1; private beat = -1; private station = ""; private target: Station | null = null;
@@ -30,41 +38,54 @@ export class HeistWorld extends Director {
   private guard: Person | null = null; private round = 0; private exposure = 0; private caughtTimes = 0; private catching = false; private sneaking = false;
   private beams: Record<string, THREE.Mesh[]> = {}; private graph: THREE.Group | null = null; private cutting = false; private point: V2 = [0, 0];
   private idle = 0; private led = false; private siren = 0; private nearThing: Thing | null = null; private lastNear = ""; private speaker: Person | null = null; private riding = false;
+  /** The opening screen is up: nobody walks. */ private title = false; /** The place has been played in: open it afresh for the next room. */ private used = false;
 
   constructor(stage: Stage) {
     super(stage);
     stage.onNear = (n) => this.near(n); stage.onStep = (e) => { const p = stage.player; if (e.who === p || (p && Math.hypot(e.x - p.pos.x, e.z - p.pos.z) < 5 && Math.random() < .5)) this.footfall(e.who.speed); };
     stage.onHover = (t, x, y) => { const { w, h } = stage.size, W = useWalk.getState(); if (!t || W.open || W.tip) { if (W.hover) useWalk.setState({ hover: null }); return; } useWalk.setState({ hover: { label: t.label, kind: t.kind, x: (x / w) * 100, y: (y / h) * 100, use: () => undefined } }); };
     stage.input.onUse = () => this.use(true);
-    this.subs.push(useHeist.subscribe((s, p) => { if (s.sweepTick !== p.sweepTick) this.sweep(); if (s.screen === "room" && s.room === this.room && s.beat !== p.beat) this.moved(p.beat, s.beat); else if (s.screen === "room" && s.room !== this.room) void this.show(); }));
+    this.subs.push(useHeist.subscribe((s, p) => { if (s.sweepTick !== p.sweepTick) this.sweep(); if (s.screen !== p.screen) { if (s.screen === "room") void this.show(); else if (p.screen !== "map") this.leave(); return; } if (s.screen !== "room") return; if (s.room !== this.room) void this.show(); else if (s.beat !== p.beat) this.moved(p.beat, s.beat); }));
     this.subs.push(useWalk.subscribe((s, p) => { if (s.line !== p.line && s.line) this.line(s.line); if (s.open !== p.open || s.tip !== p.tip || s.controls !== p.controls) this.lock(); if (!s.tip && p.tip) this.rest(); }));
     const land = stage.onHop; stage.onHop = (w, what, hard) => { land?.(w, what, hard); if (what === "down") this.noise = .7; };
-    window.addEventListener("keydown", this.onKey); useWalk.setState({ open: false, simple: false, task: null, near: null, hover: null, line: null, tip: null, seen: null, toast: null }); void this.show();
+    window.addEventListener("keydown", this.onKey); useWalk.setState({ open: false, simple: false, task: null, near: null, hover: null, line: null, tip: null, seen: null, toast: null, controls: false }); if (useHeist.getState().screen === "room") void this.show(); else void this.opening();
   }
   dispose() { this.subs.forEach((f) => f()); window.removeEventListener("keydown", this.onKey); this.dropGraph(); useWalk.setState({ near: null, hover: null, seen: null, tip: null, toast: null }); super.dispose(); }
   protected get surface() { return this.stage.underfoot === "wet" ? "wet" as const : this.room === 4 ? "wood" as const : "stone" as const; }
   /** Past the guard they go bent low and slowly; running or jumping makes a noise. */
   private creep(on: boolean) { this.sneaking = this.stage.quiet = on; this.noise = 0; const p = this.stage.player; if (p) p.pose = on ? POSES.sneak : POSES.stand; }
   private noise = 0;
-  private get busy() { const w = useWalk.getState(); return w.open || !!w.tip || w.controls || this.entering || this.catching; }
+  private get busy() { const w = useWalk.getState(); return w.open || !!w.tip || w.controls || this.entering || this.catching || this.title; }
   private lock() { this.stage.input.enabled = !this.busy; if (this.busy) { this.stage.stop(); this.near(null); } }
   private get info() { return this.stage.place!.file.info; }
   private get here() { return this.info as unknown as Here; }
 
+  // ------------------------------------------------------------ the opening screen
+  /** The rooftop where it all begins, with the crew round the plan, seen from one corner after another. */
+  private async opening() {
+    const set = (loaded: number) => useWalk.setState({ loaded }); this.title = true; this.room = -1; set(.04);
+    try {
+      await fetchPlace("rooftop"); if (this.gone || !this.title) return; set(.45);
+      const ok = await this.enter("rooftop", { from: "start", player: "brain", walkIn: false, fill: async () => { this.stage.hidden = true; await Promise.all(["nani", "bunty"].map(async (n) => { const a = this.info.people[n]; if (a) (await this.stage.add(n, n, a.at[0], a.at[1], (a.ry * Math.PI) / 180)).pose = POSES[a.pose ?? "stand"] ?? POSES.stand; })); this.tour(VIEWS); } }); if (ok && !this.gone) set(1);
+    } catch (e) { if (!this.gone) this.onFail?.(e); }
+  }
+  /** Off to the plan of the house, before a room. */
+  private leave() { this.turn++; this.views = []; this.title = false; this.room = -1; this.stage.stop(); this.stage.input.enabled = false; this.clearTime(); this.stage.blackout(); useWalk.setState({ open: false, task: null, near: null, hover: null, line: null, tip: null, seen: null, toast: null }); }
+
   // ------------------------------------------------------------ the rooms
   private async show() {
-    const st = useHeist.getState(), r = JOB.rooms[st.room], S = SETS[r.id]; this.room = st.room; this.beat = st.beat; this.station = ""; this.target = null; this.riding = false; this.creep(false); this.cutting = false; this.guard = null; this.party = []; this.speaker = null; this.veiled = true; this.stage.hidden = false; this.dropGraph();
-    useWalk.setState({ open: false, task: null, near: null }); let from = "start"; for (const [b, s] of S.from ?? []) if (st.beat >= b) from = s;
+    const st = useHeist.getState(), r = JOB.rooms[st.room], S = SETS[r.id], again = this.used; this.title = false; this.used = true; this.round = this.exposure = this.caughtTimes = this.siren = this.idle = 0; this.catching = this.led = false; this.beams = {}; this.stage.mood.u.uTorchAt.value.w = 0; this.room = st.room; this.beat = st.beat; this.station = ""; this.target = null; this.riding = false; this.creep(false); this.cutting = false; this.guard = null; this.party = []; this.speaker = null; this.veiled = true; this.dropGraph();
+    useWalk.setState({ open: false, task: null, near: null, hover: null, line: null, tip: null, seen: null, toast: null }); let from = "start"; for (const [b, s] of S.from ?? []) if (st.beat >= b) from = s;
     try {
       const ok = await this.enter(S.place, {
-        from, player: "brain", walkIn: from === "start", fill: async () => {
-          const P = this.info.people, inside = from === "inside", spot = (n: string) => (inside && P[`${n}-in`]) || P[n];
+        from, player: "brain", again, walkIn: from === "start", fill: async () => {
+          this.stage.hidden = false; const P = this.info.people, inside = from === "inside", spot = (n: string) => (inside && P[`${n}-in`]) || P[n];
           await Promise.all(["nani", "bunty"].map(async (n) => { const a = spot(n); if (!a) return; const at: V2 = inside && !P[`${n}-in`] ? this.stage.place!.floor.nearest(this.stage.player!.pos.x + (n === "nani" ? .95 : -.95), this.stage.player!.pos.z + .5) : a.at, q = await this.stage.add(n, n, at[0], at[1], (a.ry * Math.PI) / 180); q.pose = POSES[a.pose ?? "stand"] ?? POSES.stand; q.radius = 0; q.soft = n === "nani" ? .3 : .24; this.party.push({ p: q, way: [], face: null, goal: null, quick: false }); }));
           if (r.id === "gate") { const g = P.guard; this.guard = await this.stage.add("guard", "guard", g.at[0], g.at[1], (g.ry * Math.PI) / 180, { solid: true }); this.round = 2; this.guard.place(this.here.patrol![1][0], this.here.patrol![1][1], Math.PI / 2); }
           if (r.id === "hall") this.hall(st.beat); for (let b = 0; b < st.beat; b++) this.effect(b, true); if (r.id === "box") { this.door("vault", 105, .01); this.door("cage", -100, .01); this.unbar("vault", "cage"); } this.refresh();
         },
       });
-      if (!ok || this.gone) return; this.stage.mood.u.uExposure.value = [1.1, 1, 1.05, 1.3, 1.5, 1.25, 1.25, 1.3][this.room];
+      if (!ok || this.gone) return; this.stage.mood.u.uExposure.value = 1;
       // Coming back to the middle of a room: stand where that puzzle is.
       if (!S.at[st.beat] && st.beat) { const last = Object.keys(S.at).map(Number).filter((b) => b < st.beat).pop(), w = last === undefined ? null : this.where(S.at[last].spot); if (w) { const p = this.stage.player!, yaw = Math.atan2(w.look.x - w.stand[0], w.look.z - w.stand[1]); this.station = S.at[last!].spot; p.place(w.stand[0], w.stand[1], yaw); this.stage.eye.behind(yaw); this.gather(w.stand, w.look); } }
       this.go(st.beat, true);
@@ -213,7 +234,7 @@ export class HeistWorld extends Director {
   // ------------------------------------------------------------ who the camera looks at
   private line(l: { who: string; i: number; of: number }) {
     if (this.riding) return; if (this.room === 4 && this.beat === 2 && l.i >= 2 && this.veiled) return this.unveil(false); if (this.room === 5 && this.beat === 10 && l.i === 2) { this.door("cage", -100, 1.1); this.unbar("cage"); sfx.lever(); } const p = this.stage.player, q = this.stage.people.get(l.who) ?? null; this.speaker = q; if (!p) return;
-    if (this.room === 0 && this.beat === 0) { const text = JOB.rooms[0].beats[0].kind === "say" ? JOB.rooms[0].beats[0].lines[l.i].text : ""; if (l.i === 0) return void this.stage.eye.show({ from: v([5.6, 2.9, 4.4]), at: v([-2.2, 1.9, -5]), fov: 50, time: 1.4, drift: .06 }); if (/Ambassador/.test(text)) return this.passing(); if (/plan|house|mansion|board/i.test(text) && !/deed/i.test(text)) { const w = this.where("board"); if (w && l.i > 2) return void this.stage.eye.show({ from: v([.9, 1.75, -.2]), at: w.look, fov: 44, time: 1.1, drift: .02 }); } }
+    if (this.room === 0 && this.beat === 0) { const text = JOB.rooms[0].beats[0].kind === "say" ? JOB.rooms[0].beats[0].lines[l.i].text : ""; if (l.i === 0) return void this.stage.eye.show({ from: v([2.2, 3, 4.7]), at: v([-2.2, 1.6, -5]), fov: 50, time: 1.4, drift: .06 }); if (/Ambassador/.test(text)) return this.passing(); if (/plan|house|mansion|board/i.test(text) && !/deed/i.test(text)) { const w = this.where("board"); if (w && l.i > 2) return void this.stage.eye.show({ from: v([.9, 1.75, -.2]), at: w.look, fov: 44, time: 1.1, drift: .02 }); } }
     if (!q && this.room === 5 && this.beat === 8) return void this.stage.eye.show({ from: v([-2.6, 1.9, .6]), at: v([.2, 1.2, -3.6]), fov: 50, time: .8, drift: .03 });
     if (!q) { const w = this.station === "side-door" ? null : this.where(this.station === "floor" ? "door-c" : this.station); if (w) this.thingShot(w.look); else this.stage.eye.show(null); return; }
     q.turnTo(p.pos.x, p.pos.z); if (Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < 3.4) p.turnTo(q.pos.x, q.pos.z); this.faceShot(q, p.pos, { listener: p, close: l.i % 3 === 2 }); if (l.i % 2 === 0) q.play(l.i % 4 ? "show" : "talk");
@@ -222,7 +243,7 @@ export class HeistWorld extends Director {
   private passing() { const car = this.stage.place?.movers.car, w = this.where("railing"); if (!car || !w) return; const x = car.position.x; this.stage.eye.show({ from: v([-.4, 2.3, -4.25]), at: v([-1.5, -15, -10.5]), fov: 50, time: .9 }); this.over(6, (k) => { car.position.x = -9 + 17 * k; }); this.after(6.2, () => { car.position.x = x; }); }
 
   protected frame(dt: number) {
-    super.frame(dt); const s = this.stage, p = s.player; if (!s.place || !p || this.entering) return; this.walkParty(); if (this.room === 1) this.patrol(dt); else s.mood.u.uTorchAt.value.w = 0;
+    super.frame(dt); const s = this.stage, p = s.player; if (!s.place || !p || this.entering || this.title) return; this.walkParty(); if (this.room === 1) this.patrol(dt); else s.mood.u.uTorchAt.value.w = 0;
     const st = useHeist.getState(), L = s.levels; this.siren = Math.max(0, this.siren - dt / 3.2); if (s.place.file.info.groups.alarm) { const base = st.alarm >= 2 ? (st.alarm / 5) * .8 : 0, beat = .5 + .5 * Math.sin(s.time * (4 + st.alarm)); L.alarm = Math.max(base * (.35 + .65 * beat), this.siren * (.5 + beat)); }
     if (this.cutting && !this.busy) { const at = this.gridAt(), was = useWalk.getState().near; if (!at) { if (was) useWalk.setState({ near: null }); } else { const q = s.project(new THREE.Vector3(p.pos.x, p.pos.y + 1.95, p.pos.z)), x = THREE.MathUtils.clamp(q.x * 100, 12, 88), y = THREE.MathUtils.clamp(q.y * 100, 20, 85), label = `Cut at (${at[0]}, ${at[1]})`; this.point = at; if (!was || was.label !== label || Math.abs(was.x - x) > .4 || Math.abs(was.y - y) > .4) useWalk.setState({ near: { label, kind: "use", x, y, use: () => this.cut() } }); } }
     const talk = speakingNow(), W = useWalk.getState(); for (const q of [...this.party.map((o) => o.p)]) { const on = q === this.speaker && W.open && !!W.line; q.talking += ((on ? Math.max(talk ? 1 : 0, 0) : 0) - q.talking) * Math.min(1, dt * 12); q.look = Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z) < 3.6 && !this.riding ? p.headAt(this.heads[0]) : null; }

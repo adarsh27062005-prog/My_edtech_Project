@@ -26,16 +26,16 @@ export default function SimpleView() {
     if (loc) setAmbience(loc.ambience);
   }, [loc]);
 
-  const bg = loc?.bg ?? "village";
+  const bg = loc ? `/game/bg/${loc.bg}.webp` : "/game/stills/footprints.webp";
   const spot = "lamp-focus group absolute rounded-[0.4cqw]";
   const tag = "pointer-events-none absolute whitespace-nowrap rounded-[0.3cqw] bg-[rgba(14,12,18,0.86)] px-[0.7cqw] py-[0.3cqw] text-[max(1cqw,10.5px)] text-[#f1ebdf] ring-1 ring-white/15 group-hover:ring-lamp group-focus-visible:ring-lamp";
   // A name near the edge of the picture lines up with the edge, so none of it is cut off.
   const side = (x: number) => (x < W * 0.14 ? "left-[0.6cqw]" : x > W * 0.86 ? "right-[0.6cqw]" : "left-1/2 -translate-x-1/2");
 
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[#0d0c11]">
+    <div data-painted className="absolute inset-0 overflow-hidden bg-[#0d0c11]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img key={bg} src={`/game/bg/${bg}.webp`} alt="" className={`fade absolute inset-0 h-full w-full object-cover ${loc?.flashback ? "sepia" : ""}`} />
+      <img key={bg} src={bg} alt="" className={`fade absolute inset-0 h-full w-full object-cover ${loc?.flashback ? "sepia" : ""}`} />
       {loc && !locked && (
         <>
           {loc.hotspots

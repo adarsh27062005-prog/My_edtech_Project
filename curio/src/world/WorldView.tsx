@@ -33,13 +33,15 @@ type Built = Director & { onFail: ((e: unknown) => void) | null };
 /**
  * The 3D world of a chapter: makes the stage, hands it to the chapter's director, and covers what can go
  * wrong (no WebGL, a file that didn't arrive). `fallback` is the painted view that needs neither.
+ * `still` shows from the first moment and melts into the world once that has come out of the dark.
  */
-export function WorldView({ create, paused = false, fallback }: { create: (stage: Stage) => Built; paused?: boolean; fallback: React.ReactNode }) {
+export function WorldView({ create, paused = false, fallback, still }: { create: (stage: Stage) => Built; paused?: boolean; fallback: React.ReactNode; still?: React.ReactNode }) {
   const [simple, setSimpleNow] = useState<boolean | null>(null);
   const [failed, setFailed] = useState(false);
   const [round, setRound] = useState(0);
   const [stick, setStick] = useState<Stick>(null);
   const [walking, setWalking] = useState(false);
+  const [shown, setShown] = useState(false);
   const keyboard = useHasKeyboard();
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
@@ -61,6 +63,7 @@ export function WorldView({ create, paused = false, fallback }: { create: (stage
       try {
         const s = new Stage(el);
         stage.current = s;
+        s.onReady = () => setShown(true);
         s.input.onStick = setStick;
         s.input.onEnabled = setWalking;
         setWalking(s.input.enabled);
@@ -81,6 +84,7 @@ export function WorldView({ create, paused = false, fallback }: { create: (stage
       stage.current = null;
       setStick(null);
       setWalking(false);
+      setShown(false);
     };
   }, [simple, round]);
 
@@ -94,13 +98,17 @@ export function WorldView({ create, paused = false, fallback }: { create: (stage
     setRound((n) => n + 1);
   }, []);
 
-  if (simple === null) return null;
   if (simple) return fallback;
   return (
     <>
-      <div ref={host} className="absolute inset-0 overflow-hidden bg-[#0b0d14]" key={round} />
+      {simple === false && <div ref={host} className="bleed overflow-hidden bg-[#0b0d14]" key={round} />}
+      {still && (
+        <div aria-hidden className={`pointer-events-none absolute inset-0 transition-opacity duration-[1300ms] ${shown ? "opacity-0" : ""}`}>
+          {still}
+        </div>
+      )}
       {stick && (
-        <div aria-hidden className="pointer-events-none absolute z-10" style={{ left: stick.x, top: stick.y }}>
+        <div aria-hidden className="pointer-events-none absolute z-10" style={{ left: `calc(${stick.x}px - var(--bx))`, top: `calc(${stick.y}px - var(--by))` }}>
           <span className="absolute h-[21cqh] w-[21cqh] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/35 bg-white/[0.06]" />
           <span
             className="absolute h-[8.5cqh] w-[8.5cqh] rounded-full border border-white/50 bg-white/25"
@@ -115,13 +123,13 @@ export function WorldView({ create, paused = false, fallback }: { create: (stage
             e.preventDefault();
             stage.current?.input.jump();
           }}
-          className="absolute bottom-[7cqh] right-[3cqw] z-10 flex h-[max(15cqh,52px)] w-[max(15cqh,52px)] touch-none select-none items-center justify-center rounded-full border border-white/45 bg-[rgba(12,12,20,0.42)] text-[max(1.2cqw,11.5px)] font-semibold text-white/90 active:bg-white/25"
+          className="absolute bottom-[calc(7cqh-var(--by))] right-[calc(3cqw-var(--bx))] z-10 flex h-[max(15cqh,52px)] w-[max(15cqh,52px)] touch-none select-none items-center justify-center rounded-full border border-white/45 bg-[rgba(12,12,20,0.42)] text-[max(1.2cqw,11.5px)] font-semibold text-white/90 active:bg-white/25"
         >
           Jump
         </button>
       )}
       {failed && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-[rgba(8,7,11,0.86)] text-center text-[#efe7da]">
+        <div className="bleed z-50 flex items-center justify-center bg-[rgba(8,7,11,0.86)] text-center text-[#efe7da]">
           <div className="max-w-[46cqw]">
             <h2 className="font-fell text-[2.6cqw] leading-tight text-lamp-soft">This place didn&apos;t load</h2>
             <p className="mt-[1cqw] text-[max(1.25cqw,10.5px)] leading-relaxed text-[#cfc6b6]">Check your internet connection, then try again. Your progress is saved.</p>

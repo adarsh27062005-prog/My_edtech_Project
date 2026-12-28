@@ -61,8 +61,9 @@ export default function Confrontation() {
   };
 
   return (
-    <div data-menu className="fade absolute inset-0 z-40 flex bg-[linear-gradient(90deg,rgba(10,9,14,0.5)_0%,rgba(10,9,14,0.92)_42%)]" role="dialog" aria-label={conf.title}>
-      <Portrait who={conf.npc} toward="right" zoom={1.12} className={`absolute bottom-0 left-[3cqw] h-[94cqh] w-[34cqw] ${shake ? "shake" : ""}`} />
+    <div data-menu className="fade absolute inset-0 isolate z-40 flex" role="dialog" aria-label={conf.title}>
+      <div aria-hidden className="bleed -z-10 bg-[linear-gradient(90deg,rgba(10,9,14,0.5)_0%,rgba(10,9,14,0.92)_42%)]" />
+      <Portrait who={conf.npc} toward="right" zoom={1.12} className={`absolute bottom-[calc(-1*var(--by))] left-[3cqw] h-[94cqh] w-[34cqw] ${shake ? "shake" : ""}`} />
 
       <div className="ml-[38cqw] mr-[4cqw] flex flex-1 flex-col justify-center gap-[2cqw]">
         <div className="flex items-center gap-[0.6cqw]" aria-label={`Statement ${step + 1} of ${conf.statements.length}`}>

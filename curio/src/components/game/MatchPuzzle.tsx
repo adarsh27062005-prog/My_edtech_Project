@@ -56,7 +56,7 @@ export default function MatchPuzzle() {
   const itemText = (id: string) => m.items.find((i) => i.id === id)!.text;
 
   return (
-    <div data-menu className="fade absolute inset-0 z-40 flex items-center justify-center bg-[rgba(14,11,10,0.86)]" role="dialog" aria-label="Match the stolen disguise">
+    <div data-menu className="fade bleed z-40 flex items-center justify-center bg-[rgba(14,11,10,0.86)]" role="dialog" aria-label="Match the stolen disguise">
       <div className="flex w-[84cqw] gap-[3cqw]">
         <div className="flex w-[30cqw] shrink-0 flex-col gap-[1.2cqw]">
           <div className="flex items-end gap-[1cqw]">

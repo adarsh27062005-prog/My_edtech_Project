@@ -3,7 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { PIPE } from "./glsl";
 import type { Mood } from "./paint";
 import { depthMaterial, LAYER } from "./shadow";
-import { Keys, shadowMaterial, skinLight, skinMaterial, type Lit } from "./skin";
+import { Keys, shadowMaterial, skinLight, frontOf, skinMaterial, type Lit } from "./skin";
 import { dutyAt, leg, strideAt, type Leg } from "./gait";
 import type { V2, V3 } from "./place";
 
@@ -123,8 +123,19 @@ export class Person {
   /** Whether they stop light and stand in the depth picture: not while they are thinned out or unseen. */ private solid = { value: 1 };
   /** Draw only what can be seen from here: nothing off screen, a simpler body far away, no shadow beyond that. */
   seen = true;
+  /** Seconds into a breath, how much out of breath they are, and which puff of it comes next. */ readonly lungs = { t: Math.random() * 3, hard: 0, n: 0 };
   private moved = true;
-  detail(seen: boolean, d: number) { this.seen = seen; this.moved = true; const [skin, shade] = this.meshes; if (!skin || !this.rest) return; skin.visible = seen; shade.visible = PIPE.cast ? seen || d < 9 : seen && d < 28; this.solid.value = this.light.uGhost.value > .45 ? 0 : this.fade * this.veil; const g = d > 13 ? this.rest.far : this.rest.geometry; if (skin.geometry !== g) for (const m of this.meshes) m.geometry = g; }
+  detail(seen: boolean, d: number) {
+    this.seen = seen; this.moved = true; const [skin, shade, front] = this.meshes; if (!skin || !this.rest) return; const out = this.fade * this.veil, ghost = this.light.uGhost.value, g = d > 13 ? this.rest.far : this.rest.geometry;
+    // See-through: painted after everything else, their nearest surface only (`front` finds it).
+    this.light.uFade.value = out; this.thin = out < .995 || (!PIPE.live && ghost > .01); (skin.material as THREE.Material).transparent = this.thin; skin.renderOrder = this.thin ? 13 : 4; skin.visible = seen; front.visible = seen && (this.thin || this.fresh > 0); if (seen && this.fresh > 0) this.fresh--;
+    shade.visible = PIPE.cast ? seen || d < 9 : seen && d < 28; this.solid.value = Math.min(1, this.fade * 2);
+    if (PIPE.cast) { if (ghost > .45) shade.layers.disable(LAYER.caster); else shade.layers.enable(LAYER.caster); /* glass throws no shadow */ if (out < .5) shade.layers.disable(LAYER.depth); else shade.layers.enable(LAYER.depth); }
+    if (skin.geometry !== g) for (const m of this.meshes) m.geometry = g;
+  }
+  /** See-through just now; and for how many frames `front` is still drawn anyway, so that the card has its program ready. */ private thin = false; private fresh = 2;
+  /** Left out of the picture for a moment (they are glass, and this is what stands behind them). */
+  bare(gone: boolean) { const [skin, , front] = this.meshes; if (skin) { skin.visible = !gone && this.seen; front.visible = skin.visible && this.thin; } }
   constructor(name: string, scale = 1) { this.name = name; this.scale = scale; this.root.visible = false; this.manner = { stride: 1, arms: 1, bounce: 1, stoop: 0, sway: 1, ...MANNERS[name] }; }
 
   async load(mood: Mood, tint?: THREE.ColorRepresentation): Promise<this> {
@@ -135,8 +146,8 @@ export class Person {
     // A frame draws everybody several times over (shadows, depth, reflections): their bones are worked out for the first of them only.
     const work = skeleton.update.bind(skeleton); skeleton.update = () => { if (this.moved) { this.moved = false; work(); } };
     if (tint) this.light.uTintBody.value.set(tint);
-    const mats = [skinMaterial(r.map, r.made, mood, this.light), PIPE.cast ? depthMaterial({ skin: true, fade: this.solid }) : shadowMaterial(mood, this.light, this.toLight, this.shade, this.drop)];
-    mats.forEach((m, i) => { const k = new THREE.SkinnedMesh(r.geometry, m); k.bind(skeleton, new THREE.Matrix4()); k.frustumCulled = false; k.renderOrder = i ? 1 : 4; if (i && PIPE.cast) { k.layers.set(LAYER.depth); k.layers.enable(LAYER.caster); } this.root.add(k); this.meshes.push(k); });
+    const skin = skinMaterial(r.map, r.made, mood, this.light), mats = [skin, PIPE.cast ? depthMaterial({ skin: true, fade: this.solid }) : shadowMaterial(mood, this.light, this.toLight, this.shade, this.drop), frontOf(skin)];
+    mats.forEach((m, i) => { const k = new THREE.SkinnedMesh(r.geometry, m); k.bind(skeleton, new THREE.Matrix4()); k.frustumCulled = false; k.renderOrder = [4, 1, 12][i]; if (i === 1 && PIPE.cast) { k.layers.set(LAYER.depth); k.layers.enable(LAYER.caster); } this.root.add(k); this.meshes.push(k); });
     this.root.scale.setScalar(s); this.height = (r.extras.height as number | undefined) ?? 1.74; this.spread = (r.extras.arm as number | undefined) ?? 0; this.belly = Math.max(0, ((r.extras.front as number | undefined) ?? .115) - .115);
     // Rest directions, so every limb can be aimed by where it should point.
     const dir = (a: string, b: string) => r.at[this.id[b]].clone().sub(r.at[this.id[a]]);

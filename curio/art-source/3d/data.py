@@ -30,7 +30,7 @@ class Matrix:
     def Rotation(t, n=4, axis="Y"):
         c, q = np.cos(t), np.sin(t); u = np.array({"X": (1, 0, 0), "Y": (0, 1, 0), "Z": (0, 0, 1)}[axis] if isinstance(axis, str) else list(axis), float); K = np.array([[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]]); m = Matrix(); m.a[:3, :3] = np.eye(3) + q * K + (1 - c) * K @ K; return m
     def __matmul__(m, o): return Matrix(m.a @ o.a) if isinstance(o, Matrix) else Vector((m.a @ np.append(np.array(list(o)), 1))[:3])
-    copy = lambda m: Matrix(m.a); inverted = lambda m: Matrix(np.linalg.inv(m.a)); translation = property(lambda m: Vector(m.a[:3, 3])); __getitem__ = lambda m, i: m.a[i]
+    determinant = lambda m: float(np.linalg.det(m.a)); copy = lambda m: Matrix(m.a); inverted = lambda m: Matrix(np.linalg.inv(m.a)); translation = property(lambda m: Vector(m.a[:3, 3])); __getitem__ = lambda m, i: m.a[i]
     to_translation = lambda m: Vector(m.a[:3, 3])
     def to_euler(m, order="XYZ"):
         r = m.a[:3, :3]; y = np.arcsin(np.clip(-r[2, 0], -1, 1)); return Vector((np.arctan2(r[2, 1], r[2, 2]), y if abs(np.cos(y)) > 1e-6 else y, np.arctan2(r[1, 0], r[0, 0])))

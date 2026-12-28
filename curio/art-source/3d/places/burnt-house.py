@@ -112,7 +112,7 @@ with s.at(-17.4, 0, -4.2, 90): street_row(s, 17.5, 8.2, floors=3, doors=(1, 5), 
 with s.at(-17.4, 0, -21.5, 90): mist_row(s, -8.6, 8.6, 0, 8.2, lit=.35, mat="brick")
 with s.at(-9.1, 0, -20.4, -90): mist_row(s, -8, 8, 0, 7.8, lit=.4, mat="brick")
 with s.at(-13, 0, -33): mist_row(s, -8, 8, 0, 8.6, lit=.3, mat="stock")
-with s.at(-17.4, 0, 9.6, 90): mist_row(s, -4.6, 4.6, 0, 8.2, lit=.3, mat="brick")
+with s.at(-17.45, 0, 9.6, 90): mist_row(s, -4.6, 5.3, 0, 8.2, lit=.3, mat="brick")
 # the neighbour on the other side of the alley
 N0, N1 = 5.7, 14.7
 with s.at((N0 + N1) / 2, 0, F): street_row(s, N1 - N0, 8.8, floors=3, doors=(3,), lights=(1, 6), chims=2)
@@ -123,8 +123,8 @@ mist_row(s, 15.0, 40, F - .2, 9.4, lit=.4, mat="stock")
 with s.at(4.65, 0, -17): mist_row(s, -4, 4, 0, 8.4, lit=.5, mat="stock", chimneys=False)
 # across the road
 with s.at(2.2, 0, 9.0, 180): street_row(s, 19, 8.6, "stock", floors=3, doors=(2, 6), lights=(3, 8, 12, 17), chims=3)
-with s.at(26, 0, 9.2, 180): mist_row(s, -14, 14, 0, 9, lit=.35, mat="brick")
-with s.at(-11.8, 0, 9.4, 180): mist_row(s, -4.3, 4.3, 0, 8.2, lit=.3, mat="brick")
+with s.at(26, 0, 9.2, 180): mist_row(s, -14, 14.6, 0, 9, lit=.35, mat="brick")
+with s.at(-11.8, 0, 9.4, 180): mist_row(s, -4.8, 4.3, 0, 8.2, lit=.3, mat="brick")
 
 lamp_post(s, -8.35, -1.45, 3.7, snow=False, power=210, color=GAS, glow=3.4); lamp_post(s, 9.0, FAR + .45, 3.6, snow=False, power=150, color=GAS, glow=3.1); lamp_post(s, 12.6, KERB - .4, 3.6, snow=False, power=150, color=GAS, glow=3.1); lamp_post(s, -15.6, -9.4, 3.6, snow=False, power=130, color=GAS, glow=3.0); lamp_post(s, -9.7, -15.5, 3.6, snow=False, power=130, color=GAS, glow=3.0)
 bollard(s, 3.98, -3.1); bollard(s, 5.35, -3.1); s.barrel(5.3, -5.6, .29, .84, snow=False); s.crate(5.25, -6.7, .6, .5, .6, ry=8, snow=False)

@@ -23,9 +23,9 @@ with s.at(SX, 0, SZ):
     s.block(0, 0, 2.9, .8, h=1.4)
     for x, z, h in ((-1.62, -1.35, 2.75), (1.62, -1.35, 2.7), (-1.62, .72, 2.35), (1.62, .72, 2.3)): s.tube((x, 0, z), (x, h, z), .05, .042, 8, "bamboo"); s.round(x, z, .1, 2.5)
     for a, b in (((-1.75, 2.36, .72), (1.75, 2.3, .72)), ((-1.75, 2.74, -1.35), (1.75, 2.68, -1.35)), ((-1.62, 2.7, -1.4), (-1.62, 2.34, .8)), ((1.62, 2.66, -1.4), (1.62, 2.28, .8))): s.tube(a, b, .034, seg=7, mat="bamboo")
-    s.grid(lambda u, v: (-2.0 + 4.0 * u, 2.86 - .5 * (1 - v) - .14 * math.sin(u * math.pi * 3) ** 2 * (.4 + .6 * math.sin(v * math.pi)) - .1 * abs(u - .5) + .02 * math.sin(v * 19 + u * 11), 1.15 - 2.75 * v), 28, 16, "tarp")
-    s.grid(lambda u, v: (2.0 - 4.0 * u, 2.835 - .5 * (1 - v) - .14 * math.sin((1 - u) * math.pi * 3) ** 2 * (.4 + .6 * math.sin(v * math.pi)) - .1 * abs(u - .5) + .02 * math.sin(v * 19 + (1 - u) * 11), 1.15 - 2.75 * v), 20, 10, "tarp")
-    s.grid(lambda u, v: (-2.0 + 4.0 * u, 2.34 - .26 * (1 - v) - .1 * abs(u - .5) - .14 * math.sin(u * math.pi * 3) ** 2 * .4 - .05 * abs(math.sin(u * 14)) * (1 - v), 1.16 + .02 * math.sin(u * 31)), 40, 3, "tarp")
+    s.grid(lambda u, v: (-2.0 + 4.0 * u, 2.86 - .5 * (1 - v) - .14 * math.sin(u * math.pi * 3) ** 2 * (.4 + .6 * math.sin(v * math.pi)) - .1 * abs(u - .5) + .02 * math.sin(v * 19 + u * 11), 1.15 - 2.75 * v), 28, 16, "tarp~wind", col=lambda u, v: .6 * math.sin(u * math.pi * 3) ** 2 * math.sin(math.pi * v))
+    s.grid(lambda u, v: (2.0 - 4.0 * u, 2.835 - .5 * (1 - v) - .14 * math.sin((1 - u) * math.pi * 3) ** 2 * (.4 + .6 * math.sin(v * math.pi)) - .1 * abs(u - .5) + .02 * math.sin(v * 19 + (1 - u) * 11), 1.15 - 2.75 * v), 20, 10, "tarp~wind", col=lambda u, v: .6 * math.sin((1 - u) * math.pi * 3) ** 2 * math.sin(math.pi * v))
+    s.grid(lambda u, v: (-2.0 + 4.0 * u, 2.34 - .26 * (1 - v) - .1 * abs(u - .5) - .14 * math.sin(u * math.pi * 3) ** 2 * .4 - .05 * abs(math.sin(u * 14)) * (1 - v), 1.16 + .02 * math.sin(u * 31)), 40, 3, "tarp~wind", col=lambda u, v: .8 * (1 - v))
     s.quad((-1.58, .75, -1.3), (1.58, .75, -1.3), (1.58, 2.4, -1.3), (-1.58, 2.4, -1.3), "bamboo"); s.quad((1.58, .4, -1.36), (-1.58, .4, -1.36), (-1.58, 2.5, -1.36), (1.58, 2.5, -1.36), "bamboo"); s.block(0, -1.38, 3.3, .2, h=2.4)
     s.quad((-1.56, .5, .6), (-1.56, .5, -1.3), (-1.56, 1.75, -1.3), (-1.56, 1.75, .6), "bamboo"); s.quad((-1.6, .5, -1.3), (-1.6, .5, .6), (-1.6, 1.75, .6), (-1.6, 1.75, -1.3), "bamboo"); s.block(-1.62, -.35, .15, 2.1, h=2)
     P = wire(s, (-1.7, 2.3, .86), (1.7, 2.24, .86), .16)
@@ -33,7 +33,7 @@ with s.at(SX, 0, SZ):
     bulb(s, .15, 2.05, .1, "bulbs", 34, .7, .45); s.lamp(.5, 1.75, .3, BULB, 16, .2, group="bulbs")
     # what stands on it
     with s.props(): s.box(-.35, .89, .02, .46, .13, .34, "pewter"); s.lathe(-.35, 1.02, .02, [(.1, 0), (.12, .015), (.1, .03)], 12, "iron"); s.box(-.12, .94, .2, .03, .03, .03, "black")
-    s.fx("fire", -.35, 1.0, .06, size=.17, group="stove"); s.lamp(-.35, 1.08, .3, FIRE, 7, .06, group="stove", glow=.55); kettle(s, -.35, 1.045, .02, 1.25, "pewter", 25); s.fx("steam", -.05, 1.36, .02, size=.3)
+    s.fx("fire", -.35, 1.0, .06, size=.17, group="stove"); s.lamp(-.35, 1.08, .3, FIRE, 7, .06, group="stove", glow=.55); kettle(s, -.35, 1.045, .02, 1.25, "pewter", 25); s.fx("steam", -.067, 1.265, -.112, size=.3)
     glasses(s, .12, .89, .2, 5); glasses(s, .16, .89, .05, 4, .2)
     with s.props():
         for i in range(7): s.lathe(-1.02, .89 + i * .016, .1, [(.06, 0), (.095, .014), (.09, .016), (0, .006)], 14, "enamel")
@@ -63,12 +63,19 @@ for x, z in ((5.6, -3.3), (4.1, -3.55)):
     with s.props():
         for a in (-1, 1):
             for b in (-1, 1): s.beam((x + a * .4, 0, z + b * .4), (x + a * .4, .55, z + b * .4), .09, .09, "concrete")
-    s.lathe(x, .55, z, [(.58, 0), (.62, .06), (.6, .3), (.63, .36), (.6, .7), (.63, .76), (.6, 1.1), (.45, 1.3), (.2, 1.36), (.2, 1.44), (0, 1.44)], 18, "navy"); s.round(x, z, .66, 2)
+    # riveted iron: five plates round, one and a half high, a lid like a flat cone, hoops, a ladder
+    with s.at(x, 0, z, 200 if x > 5 else 172):
+        s.box(0, .5, 0, 1.24, .08, 1.24, "concrete"); s.lathe(0, .58, 0, [(.597, 0), (.597, 1.16)], 24, "steelplate"); s.lathe(0, 1.74, 0, [(.597, 0), (.65, .0), (.655, .03), (.3, .13), (.17, .15), (.17, .2), (.185, .2), (.185, .235), (0, .245)], 24, "pewter")
+        with s.props():
+            for y in (.6, 1.33): s.lathe(0, y, 0, [(.597, 0), (.618, .004), (.618, .036), (.597, .04)], 24, "pewter")
+            for k in (-1, 1): s.beam((k * .15, .06, .75), (k * .15, 1.86, .66), .03, .02, "iron")
+            for i in range(6): s.tube((-.15, .3 + i * .28, .738 - i * .014), (.15, .3 + i * .28, .738 - i * .014), .011, seg=6, mat="iron", caps="")
+    s.round(x, z, .68, 2)
 pipe(s, [(5.6, .6, -2.6), (5.6, .12, -2.6), (6.9, .12, -2.6), (6.9, .12, 1.2)], .035, "iron")
 wire(s, (-6.9, 2.05, 4.6), (-6.4, 2.1, -.6), .22, .01); s.tube((-6.9, 0, 4.6), (-6.9, 2.1, 4.6), .035, seg=7, mat="bamboo"); s.tube((-6.4, 0, -.6), (-6.4, 2.15, -.6), .035, seg=7, mat="bamboo")
 for i, (z, w, h, m) in enumerate(((3.6, .8, 1.1, "linen"), (2.55, .7, .8, "orange"), (1.6, .75, 1.0, "linen"), (.6, .6, .75, "teal"))):
     x = -6.9 + (4.6 - z) / 5.2 * .5
-    for k in (1, -1): s.grid(lambda u, v, x=x, z=z, w=w, h=h, k=k: (x + k * .012 + .05 * math.sin((u if k > 0 else 1 - u) * 8 + v * 3), 1.86 - h * (1 - v), z + (w / 2 - w * u) * k), 8, 6, m)
+    for k in (1, -1): s.grid(lambda u, v, x=x, z=z, w=w, h=h, k=k: (x + k * .012 + .05 * math.sin((u if k > 0 else 1 - u) * 8 + v * 3), 1.86 - h * (1 - v), z + (w / 2 - w * u) * k), 8, 6, m + "~wind", col=lambda u, v: 1 - v)
 with s.props():                                                   # an aerial
     s.tube((5.6, 2.4, 3.4), (5.6, 4.6, 3.4), .02, seg=6, mat="silver")
     for i in range(5): s.beam((5.2 + .02 * i, 4.0 + i * .13, 3.4 - .5 + i * .06), (5.2 + .02 * i, 4.0 + i * .13, 3.4 + .5 - i * .06), .014, .014, "silver")

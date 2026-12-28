@@ -51,9 +51,9 @@ function Choice({ id }: { id: string }) {
   const asker = c.who === "narration" ? null : c.who;
 
   return (
-    <div data-menu="list" className="fade absolute inset-0 z-40 flex items-end" role="dialog" aria-label={c.prompt}>
-      {rewind && <div className="rewind pointer-events-none absolute inset-0" aria-hidden />}
-      <div className="ink-fade-tall flex w-full items-end gap-[2cqw] px-[6cqw] pb-[4cqh] pt-[16cqh]">
+    <div data-menu="list" className="fade absolute inset-x-0 bottom-[calc(-1*var(--by))] top-0 z-40 flex items-end" role="dialog" aria-label={c.prompt}>
+      {rewind && <div className="rewind bleed pointer-events-none" aria-hidden />}
+      <div className="ink-fade-tall relative flex w-full items-end gap-[2cqw] px-[6cqw] pb-[4cqh] pt-[16cqh]">
         {asker && <Portrait who={asker} toward="right" className="rise h-[30cqh] w-[16cqw] shrink-0" />}
         <div className="flex max-w-[64cqw] flex-1 flex-col gap-[1.2cqw]">
           <p className="font-fell text-[max(1.2cqw,10.5px)] italic text-[#e4c48e]">Working out what happened</p>

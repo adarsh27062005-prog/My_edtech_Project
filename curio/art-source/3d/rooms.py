@@ -1,5 +1,6 @@
 """Rooms and what stands in them. Walls face inwards only. Everything is drawn in the current frame of the set."""
 from builds import *
+import fronts
 
 COLD = (.40, .56, 1.0)
 r2 = lambda *a: [round(x, 3) for x in a]
@@ -49,8 +50,8 @@ def shell(s, w, d, h, wall="lime", floor="floor", ceil="plaster", holes=None, da
 
 def glazing(s, x, y, w, h, kind="win-tall-dark", reveal=.26, power=30, group=None, color=COLD, sill="timber", frame=True, pitch=-.45):
     """A window set deep in its hole, with cold light falling in."""
-    s.picture(f"pic:{kind}", x, y, -reveal + .02, w, h)
-    s.box(x, y - .06, -reveal / 2 + .05, w + .14, .06, reveal + .12, sill)
+    s.picture(f"pic:{kind}", x, y, -reveal + .02, w, h); s.quad((x - w / 2 - .3, y - .3, -reveal - .012), (x + w / 2 + .3, y - .3, -reveal - .012), (x + w / 2 + .3, y + h + .3, -reveal - .012), (x - w / 2 - .3, y + h + .3, -reveal - .012), "timber")
+    s.box(x, y - .05, -reveal / 2 + .05, w + .14, .064, reveal + .12, sill)          # a little above the wall's own edge, or the two fight for the same spot
     if frame:
         for k in (-1, 1): s.box(x + k * (w / 2 + .05), y - .02, .015, .1, h + .1, .05, "timber", skip="b")
         s.box(x, y + h, .02, w + .3, .12, .07, "timber", skip="b")
@@ -68,7 +69,11 @@ def door_in(s, x, kind="door-cottage", w=1.0, h=2.1, z=.03, exit=None, stand=1.0
 def leaf(s, name, x, kind, w, h, z=0, open_=0, hinge=-1, thick=.05):
     """A door that can swing. hinge = -1 left, 1 right, seen from the front. open_ = degrees it stands open in the bake."""
     with s.mover(name, x + hinge * w / 2, 0, z, open_ * -hinge, w=w):
-        X = -hinge * w / 2
+        X = -hinge * w / 2; made = fronts.MODELS.get(kind)
+        if made:
+            with s.at(X, 0, .02), s.mirror(hinge > 0): made(s, w, h, kind, leaf=True)
+            with s.at(X, 0, -.02, 180), s.mirror(hinge < 0): made(s, w, h, kind, leaf=True, back=True)
+            return
         s.picture(f"pic:{kind}", X, 0, thick / 2, w, h, flip=hinge > 0); s.picture(f"pic:{kind}", X, 0, -thick / 2, w, h, ry=0) if False else s.face([(X + w / 2, 0, -thick / 2), (X - w / 2, 0, -thick / 2), (X - w / 2, h, -thick / 2), (X + w / 2, h, -thick / 2)], f"pic:{kind}", uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
         s.box(X, 0, 0, w, h, thick * .96, "timber", skip="fb")
 

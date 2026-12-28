@@ -17,6 +17,7 @@ export type SkyLook = {
   /** Light on them: from the moon or sun, from the sky above, from the ground; how far one sees (km). */ key: V3; top: V3; under: V3; far: number;
   /** Thin ice clouds high up; stars; the Milky Way; wind (km a second). */ ice: number; stars: number; milk?: number; wind: [number, number]; storm?: boolean;
   /** The far land: its picture, its horizon and upper edge (0..1 of the painting), how often it goes round, which part of it lies under the moon or sun, how much haze lies on it, how light it is. */ land: { pic: string; line: number; top: number; round: number; at: number; haze: number; light: number };
+  /** Open country under the horizon, for places seen from high up: its colour, and how far one sees (m). */ plain?: { tone: V3; far: number };
   /** Open water under the horizon: metres below the eye, height of the waves, its own colour, how much foam. */ sea?: { down: number; high: number; deep: V3; foam: number; far: number };
 };
 
@@ -25,7 +26,7 @@ export const SKIES: Record<string, SkyLook> = {
   "sky-london": { low: [.40, .33, .27], mid: [.21, .21, .21], high: [.09, .11, .14], rise: [6, 2], up: 9, wide: 1.2, disc: [5, 3, 1.4], halo: [1.1, .62, .30], band: [.50, .26, .10], cover: 1.22, patchy: 0.7, base: .75, deep: 0.5, mass: 10, fray: 0.5, key: [1.25, .72, .38], top: [.22, .24, .28], under: [.085, .085, .092], far: 13, ice: 0, stars: 0, wind: [.006, -.002], land: { pic: "land-london", line: .875, top: .68, round: 4, at: .33, haze: .55, light: 1 } },
   "sky-bombay": { low: [.03, .055, .125], mid: [.010, .030, .10], high: [.002, .009, .045], rise: [5, 1.8], up: 15, wide: 1.5, disc: [1.0, 1.1, 1.25], halo: [.16, .23, .38], band: [.02, .03, .045], moon: true, cover: 1.0, patchy: 0.85, base: 0.75, deep: 1.3, mass: 11, fray: 0.55, key: [.28, .38, .60], top: [.007, .015, .042], under: [.030, .023, .023], far: 20, ice: 0, stars: 0.25, wind: [.012, .005], storm: true, land: { pic: "land-bombay", line: .742, top: .68, round: 4, at: .60, haze: .22, light: 1 }, sea: { down: 17, high: 1, deep: [.004, .018, .036], foam: .5, far: 900 } },
   "sky-dawn": { low: [.74, .27, .075], mid: [.52, .195, .16], high: [.115, .13, .33], rise: [4.2, 2.4], up: 6.5, wide: 1.3, disc: [16, 9, 3.4], halo: [1.0, .46, .15], band: [.50, .20, .03], cover: .44, patchy: .9, base: 2.0, deep: .45, mass: 9, fray: 0.6, key: [1.5, .62, .24], top: [.17, .14, .27], under: [.27, .115, .11], far: 34, ice: 0.6, stars: 0, wind: [.007, .004], land: { pic: "land-dawn", line: .895, top: .74, round: 4, at: .60, haze: .30, light: 1.05 }, sea: { down: 5, high: .55, deep: [.05, .075, .085], foam: .15, far: 700 } },
-  "sky-mela": { low: [.045, .042, .17], mid: [.012, .020, .105], high: [.003, .006, .045], rise: [6, 1.6], up: 31, wide: 1.4, disc: [1.2, 1.2, 1.15], halo: [.20, .24, .42], band: [.0, .0, .0], moon: true, cover: .30, patchy: .9, base: 1.8, deep: .5, mass: 9, fray: 0.6, key: [.26, .32, .54], top: [.012, .018, .062], under: [.045, .030, .040], far: 26, ice: 0.32, stars: 1.1, milk: 1, wind: [.005, .003], land: { pic: "land-mela", line: .93, top: .70, round: 4, at: .4, haze: .25, light: 1 } },
+  "sky-mela": { low: [.050, .046, .080], mid: [.015, .023, .060], high: [.004, .008, .026], rise: [6, 1.6], up: 31, wide: 1.4, disc: [1.2, 1.2, 1.15], halo: [.22, .25, .36], band: [.050, .028, .014], moon: true, cover: .36, patchy: .9, base: 1.8, deep: .5, mass: 9, fray: 0.6, key: [.32, .37, .50], top: [.015, .021, .044], under: [.055, .036, .030], far: 26, ice: 0.32, stars: .8, milk: 1, wind: [.005, .003], land: { pic: "land-mela", line: .93, top: .70, round: 4, at: .4, haze: .25, light: 1 }, plain: { tone: [.058, .070, .040], far: 420 } },
 };
 
 const VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }`, CAM = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -91,7 +92,7 @@ vec4 over(vec3 d){
 }
 float stars(vec3 d, float n, float size){ vec3 q = d * n, i = floor(q), r = h3(i); if (r.x > .16) return 0.; vec3 s = normalize(i + .25 + .5 * h3(i + 9.1)); float a = length(d - s) / size, b = pow(r.y, 11.) * 2.2 + pow(r.y, 2.) * .07; return b * exp(-a * a) * (.78 + .22 * sin(uTime * (1.5 + r.z * 4.) + r.z * 60.)); }
 vec3 night(vec3 d){
-  float px = uStars.z, k = smoothstep(.01, .30, d.y); vec3 c = vec3(0); float a = stars(d, 46., px * .85) * 3.2, b = stars(d.zxy, 90., px * .72) * 1.2; c += a * mix(vec3(1., .82, .62), vec3(.72, .85, 1.25), hash(floor(d.xz * 46.))) + b * vec3(.85, .92, 1.1);
+  float px = uStars.z, k = smoothstep(.01, .30, d.y); vec3 c = vec3(0); float a = stars(d, 46., px * .66) * 3.2, b = stars(d.zxy, 90., px * .6) * 1.2; c += a * mix(vec3(1., .82, .62), vec3(.72, .85, 1.25), hash(floor(d.xz * 46.))) + b * vec3(.85, .92, 1.1);
   // The Milky Way: a band of light with dark lanes of dust in it.
   if (uStars.y > 0.) { vec3 ax = normalize(vec3(.62, .38, -.68)); float m = dot(d, ax), g = exp(-m * m * 20.); if (g > .01) { float n = textureLod(tStuff, d * .55, 0.).a * .55 + textureLod(tStuff, d * 1.9, 0.).a * .30 + textureLod(tStuff, d * 5.3, 0.).b * .28, dust = smoothstep(.46, .66, textureLod(tStuff, d * .8 + .4, 0.).a * .7 + textureLod(tStuff, d * 3.1, 0.).a * .32) * exp(-m * m * 120.);
     c += uStars.y * g * smoothstep(.34, .95, n + g * .22) * (1. - .8 * dust) * vec3(.052, .050, .085) + stars(d.yzx, 170., px * .62) * g * uStars.y * 1.2; } }
@@ -116,15 +117,36 @@ vec3 sea(vec3 d){
   return c;
 }
 #endif
+#ifdef PLAIN
+uniform vec4 uPlain;
+/** Fields down there, each with a tone of its own, hedges between them, and far off the lamps of a village. */
+vec3 plain(vec3 d, vec3 haze){
+  float t = max(cameraPosition.y, .5) / max(-d.y, 1e-4), wide = t * uStars.z, deep = wide / max(-d.y, .01), near = 1. - smoothstep(1.5, 14., deep); vec2 dir = normalize(d.xz), p = cameraPosition.xz + d.xz * t;
+  vec2 q = vec2(p.x * .94 - p.y * .34, p.x * .34 + p.y * .94); q += (vec2(noise(q * .012), noise(q * .012 + 7.)) - .5) * 46.; vec2 s = vec2(78., 44.); q.x += hash(vec2(floor(q.y / s.y), 4.7)) * 60.; vec2 i = floor(q / s), f = (q / s - i) * s; float h = hash(i), k = hash(i + 3.1), edge = min(min(f.x, s.x - f.x), min(f.y, s.y - f.y));
+  vec3 c = uPlain.rgb * (.62 + .70 * h) * mix(vec3(.88, 1.04, 1.02), vec3(1.22, 1., .74), k); c *= mix(1., .72 + .56 * (noise(p * .9) * .6 + noise(p * .23) * .4), near); if (h > .55) c *= mix(1., .86 + .28 * smoothstep(.2, .8, abs(fract(f.y * .45) - .5) * 2.), 1. - smoothstep(.3, 1.6, deep));
+  c *= 1. - .62 * (1. - smoothstep(1.2 + noise(q * .31) * 2.6, 3.4 + deep * .4 + noise(q * .31) * 2.6, edge)) / (1. + deep * .12); c = mix(c, haze, 1. - exp(-t / uPlain.a));
+  vec2 g = floor(p / 37.), e = (g + .2 + .6 * vec2(hash(g + 1.7), hash(g + 5.3))) * 37. - p; float a = dot(e, dir) / max(deep, .1), b = dot(e, vec2(-dir.y, dir.x)) / max(wide, .1); if (t > 100. && hash(g + 9.) > .84) c += vec3(1., .56, .20) * (.7 + .3 * sin(uTime * (1.3 + h) + h * 40.)) * exp(-(a * a + b * b) * .30) * exp(-t / 700.) * 1.8;
+  return c;
+}
+#endif
 void main(){
   vec3 d = normalize(vD), flat_ = normalize(vec3(d.x, .012, d.z)), haze = mix(uFog, clear_(flat_), .5), c; float y = d.y;
   if (y > -.004) { c = whole(d); c = mix(haze, c, smoothstep(-.004, .075, y) * .75 + .25); } else c = haze;
+  #ifdef PLAIN
+  if (y < 0.) c = plain(d, haze);
+  #endif
   #ifdef SEA
   if (y < 0.) { float t = (uSea.x + cameraPosition.y) / max(-y, 1e-4); c = mix(sea(d), haze, 1. - exp(-t / uSeaFar)); }
   #endif
   // The far land, painted, in its haze.
   float up = asin(clamp(y, -1., 1.)), v = (up - uLand.x) / (uLand.y - uLand.x);
-  if (v < 1.) { float a = atan(d.x, -d.z), x = (a - uLand.z) * uLand.w + uLand2.x, u = 1. - abs(mod(x, 2.) - 1.); vec4 g = textureGrad(tLand, vec2(u, clamp(v, .004, .996)), vec2(uStars.z * uLand.w, 0.), vec2(0., uStars.z / (uLand.y - uLand.x))); vec3 q = g.rgb * uLand2.z, lamp = max(q - .16, 0.) * step(1.25, q.r / max(q.b, .02)); q = mix(q, haze, uLand2.y) + lamp * uLand2.w; q = mix(q, haze, smoothstep(.12, -.06, v)); c = mix(c, q, g.a); }
+  if (v < 1.) { float a = atan(d.x, -d.z), x = (a - uLand.z) * uLand.w + uLand2.x, u = 1. - abs(mod(x, 2.) - 1.); vec4 g = textureGrad(tLand, vec2(u, clamp(v, .004, .996)), vec2(uStars.z * uLand.w, 0.), vec2(0., uStars.z / (uLand.y - uLand.x))); vec3 q = g.rgb * uLand2.z, lamp = max(q - .16, 0.) * step(1.25, q.r / max(q.b, .02)); q = mix(q, haze, uLand2.y) + lamp * uLand2.w; 
+    #ifdef PLAIN
+    g.a *= smoothstep(.0, .22, v); // its foot melts into the fields
+    #else
+    q = mix(q, haze, smoothstep(.12, -.06, v));
+    #endif
+    c = mix(c, q, g.a); }
   gl_FragColor = vec4(finish(c, 0., 0.), 1.);
 }`;
 
@@ -150,8 +172,8 @@ export class Sky {
     this.paint = new THREE.ShaderMaterial({ name: "clouds", vertexShader: VERT, fragmentShader: CLOUDS, uniforms: this.c, defines: { STEPS: rich ? 72 : 44 }, depthTest: false, depthWrite: false, blending: THREE.NoBlending }); const q = new THREE.Mesh(QUAD, this.paint); q.frustumCulled = false; this.scene.add(q);
     const l = L.land, round = (2 * Math.PI) / l.round, tall = .5625 * round, land = texture(`tex/${l.pic}`, false), sea = L.sea;
     this.u = { ...mood.pics, ...clear, tOld: { value: null }, tNew: { value: null }, tLand: { value: land }, tStuff: this.c.tStuff, uMelt: { value: new THREE.Vector4() }, uDrift: { value: new THREE.Vector4(L.wind[0], L.wind[1], 0, L.base + L.deep * .35) }, uDisc: { value: vec(L.disc) }, uDisc3: { value: new THREE.Vector4((L.wide * Math.PI) / 180, L.moon ? 1 : 0, L.moon ? .055 : .02, 0) }, uFlash: { value: new THREE.Vector4(0, .3, -1, 0) }, uStars: { value: new THREE.Vector3(L.stars, L.milk ?? 0, .0012) },
-      uLand: { value: new THREE.Vector4(-(1 - l.line) * tall, (l.line - l.top) * tall, a, 1 / round) }, uLand2: { value: new THREE.Vector4(l.at, l.haze, l.light, .8) }, ...(sea ? { uSea: { value: new THREE.Vector4(sea.down, sea.high, sea.foam, 0) }, uDeep: { value: vec(sea.deep) }, uSeaFar: { value: sea.far } } : {}) };
-    const m = new THREE.ShaderMaterial({ name: "sky", side: THREE.BackSide, depthWrite: false, defines: { ...pipe(), ...(sea ? { SEA: "" } : {}) }, uniformsGroups: [mood.parcel.group], uniforms: this.u as Record<string, THREE.IUniform>, fragmentShader: DOME,
+      uLand: { value: new THREE.Vector4(-(1 - l.line) * tall, (l.line - l.top) * tall, a, 1 / round) }, uLand2: { value: new THREE.Vector4(l.at, l.haze, l.light, .8) }, ...(sea ? { uSea: { value: new THREE.Vector4(sea.down, sea.high, sea.foam, 0) }, uDeep: { value: vec(sea.deep) }, uSeaFar: { value: sea.far } } : {}), ...(L.plain ? { uPlain: { value: new THREE.Vector4(...L.plain.tone, L.plain.far) } } : {}) };
+    const m = new THREE.ShaderMaterial({ name: "sky", side: THREE.BackSide, depthWrite: false, defines: { ...pipe(), ...(sea ? { SEA: "" } : {}), ...(L.plain ? { PLAIN: "" } : {}) }, uniformsGroups: [mood.parcel.group], uniforms: this.u as Record<string, THREE.IUniform>, fragmentShader: DOME,
       vertexShader: /* glsl */ `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }` });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(50, 48, 24), m); this.dome.frustumCulled = false; this.dome.renderOrder = 5;
   }

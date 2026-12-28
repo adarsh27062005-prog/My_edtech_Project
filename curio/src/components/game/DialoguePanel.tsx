@@ -95,7 +95,7 @@ function LineView() {
       role="button"
       tabIndex={-1}
       onClick={next}
-      className="ink-fade absolute inset-x-0 bottom-0 z-30 flex h-[31cqh] cursor-pointer items-end text-left outline-none"
+      className="ink-fade absolute inset-x-0 bottom-[calc(-1*var(--by))] z-30 flex h-[31cqh] cursor-pointer items-end text-left outline-none"
       aria-live="polite"
     >
       {portrait && <Portrait who={line.who} toward="right" className="rise absolute bottom-0 left-[2.5cqw] h-[29cqh] w-[17cqw]" key={line.who} />}
@@ -154,7 +154,7 @@ function TopicMenu() {
   });
 
   return (
-    <div data-menu="list" className="ink-fade-tall absolute inset-x-0 bottom-0 z-30 flex h-[46cqh] items-end">
+    <div data-menu="list" className="ink-fade-tall absolute inset-x-0 bottom-[calc(-1*var(--by))] z-30 flex h-[46cqh] items-end">
       {portrait && <Portrait who={npc} toward="right" className="absolute bottom-0 left-[2.5cqw] h-[29cqh] w-[17cqw]" />}
       <div className={`mb-[3cqh] mr-[4cqw] flex-1 ${portrait ? "ml-[21cqw]" : "ml-[14cqw]"}`}>
         <div className="font-fell mb-[0.6cqw] text-[1.7cqw]" style={{ color: c.tint }}>

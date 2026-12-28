@@ -24,6 +24,7 @@ import { DrawBench, MatchBench, ProbeBench, WireBench } from "./benches2";
 import Fair from "./Fair";
 import { Clock, ProofCard, Showdown, SwitchOn } from "./Night";
 import Lesson from "./Lesson";
+import Still from "@/components/chapter/Still";
 import MelaScreen from "./MelaScreen";
 import Notebook, { useNotes } from "./Notebook";
 import { Btn } from "./ui";
@@ -134,7 +135,7 @@ function Dialogue({ beat, onDone }: { beat: SayBeat; onDone: () => void }) {
     return () => window.removeEventListener("keydown", key);
   }, []);
   return (
-    <div role="button" tabIndex={-1} onClick={advance} aria-label="Continue" className="absolute inset-0 z-[5] flex cursor-pointer items-end justify-center pb-[3cqh] text-left outline-none">
+    <div role="button" tabIndex={-1} onClick={advance} aria-label="Continue" className="bleed z-[5] flex cursor-pointer items-end justify-center pb-[3cqh] text-left outline-none">
       {simple && <Cast lines={beat.lines} i={i} />}
       <div className="mela-panel relative flex w-[78cqw] items-start gap-[1.8cqw] rounded-[0.9cqw] px-[2cqw] py-[1.6cqw]">
         <div className="min-h-[7cqw] flex-1">
@@ -191,6 +192,7 @@ function BeatView({ beat, onPull, onDone }: { beat: Beat; onPull: () => void; on
 function PaintedFair() {
   const { screen, stall, beat, lit, taunt } = useWorkshop();
   const pulled = useWalk((s) => s.pulled);
+  if (screen === "title") return <Still of="mela" />;
   if (screen === "map") return <Fair lit={lit} names out={JOB.stalls[stall].id === "mainbox"} />;
   if (screen === "bench") return <Fair lit={lit} dim={0.6} />;
   if (screen === "end") return <Fair lit={lit} dim={0.15} ended />;
@@ -232,7 +234,7 @@ function StallScreen() {
   useEffect(() => stopVoice, [stall, beat]);
   return (
     <>
-      <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between bg-gradient-to-b from-[rgba(20,13,32,0.85)] to-transparent px-[2.4cqw] pb-[3cqh] pt-[1.4cqh]">
+      <header className="bleed-top z-10 flex items-center justify-between bg-gradient-to-b from-[rgba(20,13,32,0.85)] to-transparent px-[2.4cqw] pb-[3cqh] pt-[1.4cqh]">
         <div className="flex items-baseline gap-[1.2cqw]">
           <h1 className="font-rozha text-[1.9em] leading-none">{s.name}</h1>
           <span className="text-[max(0.85em,10.5px)] text-[var(--cream-dim)]">NCERT {s.teaches}</span>
@@ -264,7 +266,7 @@ function FairMap() {
   const out = s.id === "mainbox";
   if (!simple)
     return (
-      <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between bg-gradient-to-b from-[rgba(20,13,32,0.85)] to-transparent px-[2.4cqw] pb-[3cqh] pt-[1.4cqh]">
+      <header className="bleed-top z-10 flex items-center justify-between bg-gradient-to-b from-[rgba(20,13,32,0.85)] to-transparent px-[2.4cqw] pb-[3cqh] pt-[1.4cqh]">
         <h1 className="font-rozha text-[1.9em] leading-none">The winter mela</h1>
         <div className="flex items-center gap-[1.6cqw]">
           <Clock />
@@ -308,7 +310,7 @@ function Tinker() {
   const tinker = useWorkshop((s) => s.tinker);
   return (
     <>
-      <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-[2.4cqw] pt-[1.4cqh]">
+      <header className="bleed-top z-10 flex items-center justify-between px-[2.4cqw] pt-[1.4cqh]">
         <h1 className="font-rozha text-[1.9em] leading-none">Bua&rsquo;s own bench</h1>
         <div className="flex items-center gap-[1.6cqw]">
           <AudioSwitches />
@@ -341,7 +343,7 @@ function End() {
   }, []);
   return (
     <div data-menu className="absolute inset-0">
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[var(--night)]/90 via-[var(--night)]/65 to-[var(--night)]/10" />
+      <div aria-hidden className="bleed bg-gradient-to-r from-[var(--night)]/90 via-[var(--night)]/65 to-[var(--night)]/10" />
       <div className="absolute inset-0 flex items-center justify-center gap-[3cqw] px-[4cqw]">
         <div className="w-[35cqw]">
           <p className="text-[1.05em] text-[#dccdbb]">
@@ -407,6 +409,7 @@ function End() {
 function Title() {
   const { begin, restart, lit, beat } = useWorkshop();
   const started = lit > 0 || beat > 0;
+  const loaded = useWalk((s) => (s.simple ? 1 : s.loaded));
   return (
     <ChapterTitle
       title={JOB.title}
@@ -415,7 +418,8 @@ function Title() {
       source={`Based on ${JOB.source}, “${JOB.chapter}”`}
       noun="repairs"
       started={started}
-      background={<Fair lit={lit} />}
+      ready={loaded >= 1}
+      loading={`Loading the fair… ${Math.round(loaded * 100)}%`}
       onBegin={(fresh) => {
         unlockAudio();
         setAmbience("wind");
@@ -455,7 +459,7 @@ export default function Workshop() {
   return (
     <>
       <div className="stage mela">
-        {screen !== "title" && <World />}
+        <World />
         {screen === "title" ? <Title /> : screen === "map" ? <FairMap /> : screen === "end" ? <End /> : screen === "bench" ? <Tinker /> : <StallScreen />}
         {notebook && screen !== "title" && <Notebook onClose={() => useWorkshop.getState().setNotebook(false)} />}
         {log && screen !== "title" && <StoryLog chapter="mela" onClose={() => useWorkshop.getState().setLog(false)} />}

@@ -73,7 +73,7 @@ with s.props():
     for y, z, cloths in ((5.2, -6.6, ((-9.1, .7, "linen"), (-8.3, .55, "cream"), (-7.7, .45, "navy"))), (6.1, -9.2, ((-9.0, .5, "maroon"), (-8.4, .8, "linen")))):
         s.tube((L1, y, z), (-8.25, y - .22, z), .011, seg=4, mat="rope", caps=""); s.tube((-8.25, y - .22, z), (R0, y, z), .011, seg=4, mat="rope", caps="")
         for x, w, m in cloths:
-            f = lambda u, v, x=x, w=w, y=y, z=z: (x - w / 2 + w * u, y - .2 - .8 * (1 - v), z + .03 * math.sin(u * 7 + v * 2)); s.grid(f, 5, 3, m); s.grid(lambda u, v, f=f: f(1 - u, v), 5, 3, m)
+            f = lambda u, v, x=x, w=w, y=y, z=z: (x - w / 2 + w * u, y - .2 - .8 * (1 - v), z + .03 * math.sin(u * 7 + v * 2)); s.grid(f, 5, 3, m + "~wind", col=lambda u, v: 1 - v); s.grid(lambda u, v, f=f: f(1 - u, v), 5, 3, m + "~wind", col=lambda u, v: 1 - v)
 
 # ------------------------------------------------ the corner of Drury Lane: a theatre shop with masks in the window
 T0, T1, TF = -26.8, -19.6, -3.5
@@ -158,7 +158,7 @@ railings(s, (-28.6, SOUTH), (34, SOUTH), h=1.35, gap=.2, y=P)
 for kind, x, z, h in (("tree-plane", -20, 11.4, 10), ("tree-bare", -12.5, 10.2, 9), ("tree-plane", -3.6, 12.2, 11), ("tree-bare", 5.2, 10.4, 9.5), ("tree-plane", 14.5, 11.8, 10.5), ("tree-bare", 23, 10.6, 9), ("tree-plane", 30, 12.5, 10), ("tree-bare", -26, 13, 9), ("tree-bare", 1.2, 15.5, 9), ("tree-bare", 18.6, 16, 9)): tree(s, kind, x, z, h, block=False)
 s.sow("grass", 1500, -28.6, SOUTH + .3, 34, 21, lambda x, z: .9 if z < SOUTH + 3 else .5, (.4, 1.0), y=.2); s.sow("weed", 90, -28.6, SOUTH + .3, 34, 13, lambda x, z: .5, (.5, 1.0), y=.2)
 s.sow("litter", 900, -28.6, FAR + .1, 34, 17, lambda x, z: .9 if z > SOUTH - 1.1 else .35, (.55, 1.05), y=.4); s.sow("litter", 160, -26, -4, 32, FAR, lambda x, z: .5, (.5, .95), y=.4)
-with s.at(-6, 0, 27, 180): mist_row(s, -15, 15, 0, 10.2, lit=.4)
+with s.at(-6, 0, 27, 180): mist_row(s, -16.4, 16.4, 0, 10.2, lit=.4)
 with s.at(24, 0, 27, 180): mist_row(s, -14, 14, 0, 9.4, lit=.35, mat="brick")
 with s.at(-34, 0, 27, 180): mist_row(s, -12, 12, 0, 9.4, lit=.35, mat="brick")
 

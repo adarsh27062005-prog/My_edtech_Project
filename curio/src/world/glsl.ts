@@ -15,7 +15,7 @@ export const SLOTS = 2;
 type Kind = "float" | "vec2" | "vec3" | "vec4" | "mat4";
 const TABLE: [name: string, kind: Kind, many?: number][] = [
   ["uFog", "vec3"], ["uTime", "float"], ["uTorchAt", "vec4"], ["uTorchDir", "vec3"], ["uDark", "float"], ["uTorchColor", "vec3"], ["uExposure", "float"], ["uFogAt", "vec2"], ["uTorchCone", "vec2"],
-  ["uLift", "vec3"], ["uSepia", "float"], ["uGamma", "vec3"], ["uWet", "float"], ["uGain", "vec3"], ["uRain", "float"], ["uLook", "vec4"], ["uGrime", "vec3"], ["uLive", "float"], ["uRes", "vec2"], ["uRich", "vec2"],
+  ["uLift", "vec3"], ["uSepia", "float"], ["uGamma", "vec3"], ["uWet", "float"], ["uGain", "vec3"], ["uRain", "float"], ["uLook", "vec4"], ["uGrime", "vec3"], ["uLive", "float"], ["uFill", "vec3"], ["uDay", "float"], ["uRes", "vec2"], ["uRich", "vec2"],
   ["uView", "vec4"], ["uLens", "vec4"], ["uEnvAt", "vec4"], ["uEnvLo", "vec3"], ["uEnvLum", "float"], ["uEnvHi", "vec3"], ["uWind", "float"], ["uGlow", "vec3", 9], ["uPoolAt", "mat4"], ["uPrevVP", "mat4"],
   ["uShadeM", "mat4", SLOTS], ["uShadeAt", "vec4", SLOTS], ["uShadeK", "vec4", SLOTS], ["uShadeP", "vec4", SLOTS], ["uShadeFix", "float", SLOTS], ["uShadeMask", "vec3", SLOTS * 3],
 ];
@@ -44,7 +44,7 @@ vec3 film(vec3 c){
   c = mix(c, vec3(1.02, .8, .55) * dot(c, vec3(.35, .5, .15)) * 1.05, uSepia);
   c = aces(c * 1.6667);
   c = pow(max(c + uLift * (1. - c), 0.), uGamma);
-  c = max(mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, uLook.y), 0.);
+  float Y = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(Y), c, uLook.y * (.76 + .24 * smoothstep(0., .08, Y))), 0.);   // colours grow quieter in the dark, as they do for the eye
   c = encode(c); c = mix(c, c * c * (3. - 2. * c), uLook.z);
   return c * (1. - uDark);
 }`;
@@ -91,6 +91,20 @@ vec3 finish(vec3 c, float dist, float y){
   return c;
 }`;
 
+/** So many lamps make halos in the air. */
+export const HALOS = 10;
+/** For things that float: the light that reaches a speck at p, from all sides and from the lamps nearby. */
+export const NEARBY = /* glsl */ `
+uniform vec4 uLampP[${10}], uLampD[${10}]; uniform vec3 uLampC[${10}], uHere, uMoonD, uMoonC; uniform int uLamps;
+vec3 lamplight(vec3 p){ vec3 s = vec3(0); for (int i = 0; i < ${10}; i++) { if (i >= uLamps) break; vec3 d = p - uLampP[i].xyz; float r2 = dot(d, d); vec4 A = uLampD[i]; s += uLampC[i] * (A.w <= -1. ? 1. : smoothstep(A.w, mix(A.w, 1., .45), dot(d, A.xyz) * inversesqrt(r2 + 1e-4))) / (r2 + max(.12, uLampP[i].w * uLampP[i].w)); } return s; }`;
+
+/** Cloth in the wind. k: how far a corner is from where the cloth is held (0: held fast). The normal bends along with it, the same for both sides of the cloth. */
+export const FLUTTER = /* glsl */ `
+void flutter(inout vec3 p, inout vec3 n, float k, float t){
+  vec3 o = (abs(n.y) > .55 ? n.y : n.x * .613 + n.z * .77) < 0. ? -n : n; float side = dot(o, n), g = .6 + .4 * sin(t * .37 + p.x * .21 + p.z * .17), m = k * .085 * g, a = t * 2.3 + dot(p, vec3(1.7, -1.1, 1.7)), b = t * 4.2 + dot(p, vec3(4.3, 2.6, -3.1));
+  vec3 d = (vec3(1.7, -1.1, 1.7) * cos(a) * .75 + vec3(4.3, 2.6, -3.1) * cos(b) * .28) * m; p += (o * (sin(a) * .75 + sin(b) * .28) + vec3(.30, .06, .10)) * m; n = normalize(o - d + o * dot(d, o)) * side; }
+`;
+
 /** Things that are added to the picture: light of flames and sparks (ray), and marks of the game itself, which keep their colour on the screen whatever the exposure (mark). */
 export const ADDED = /* glsl */ `
 #ifdef DIRECT
@@ -113,14 +127,15 @@ float open(){
 }
 /** What a smooth surface at p sees in direction r, looked up in the last picture. a: how sure. */
 vec4 onScreen(vec3 p, vec3 r, float rough){
-  if (uLive < .5 || uRich.x < .5) return vec4(0); vec3 o = (viewMatrix * vec4(p, 1.)).xyz, d = mat3(viewMatrix) * r; float j = ign(gl_FragCoord.xy + fract(uTime * 7.) * 51.), t = .02, st = .07, was = 0.;
-  for (int i = 0; i < 22; i++) {
-    float q = t + st * j; vec3 s = o + d * q; if (s.z > -.12) break; vec2 uv = s.xy * uLens.xy / -s.z * .5 + .5; if (max(abs(uv.x - .5), abs(uv.y - .5)) > .5) break;
+  if (uLive < .5 || uRich.x < .5) return vec4(0); vec3 o = (viewMatrix * vec4(p, 1.)).xyz, d = mat3(viewMatrix) * r; float t = .03, st = .05, was = 0.;
+  // Even steps, the same for every pixel: a random start hides the steps, but leaves a glitter of dots on a polished floor.
+  for (int i = 0; i < 32; i++) {
+    vec3 s = o + d * t; if (s.z > -.12) break; vec2 uv = s.xy * uLens.xy / -s.z * .5 + .5; if (max(abs(uv.x - .5), abs(uv.y - .5)) > .5) break;
     float dz = -s.z - uLens.w / (textureLod(uDepth, uv, 0.).r * 2. - 1. + uLens.z);
-    if (dz > 0. && dz < st * 1.6 + .08) {
-      float lo = was, hi = q; for (int k = 0; k < 4; k++) { float m = (lo + hi) * .5; s = o + d * m; uv = s.xy * uLens.xy / -s.z * .5 + .5; if (-s.z > uLens.w / (textureLod(uDepth, uv, 0.).r * 2. - 1. + uLens.z)) hi = m; else lo = m; }
-      vec4 w = uPrevVP * vec4(p + r * hi, 1.); vec2 at = w.xy / w.w * .5 + .5, e = abs(at - .5) * 2.; float sure = (1. - smoothstep(.72, .98, max(e.x, e.y))) * (1. - smoothstep(6., 12., hi)) * smoothstep(-.1, .25, -d.z + .15); return vec4(min(textureLod(uLast, at, rough * 9. * min(1., .25 + hi * .3)).rgb, 12.), sure); }
-    was = q; t += st; st *= 1.2; }
+    if (dz > 0. && dz < st * 1.6 + .10) {
+      float lo = was, hi = t, off = dz; for (int k = 0; k < 5; k++) { float m = (lo + hi) * .5; s = o + d * m; uv = s.xy * uLens.xy / -s.z * .5 + .5; float e = -s.z - uLens.w / (textureLod(uDepth, uv, 0.).r * 2. - 1. + uLens.z); if (e > 0.) { hi = m; off = e; } else lo = m; }
+      vec4 w = uPrevVP * vec4(p + r * hi, 1.); vec2 at = w.xy / w.w * .5 + .5, e = abs(at - .5) * 2.; float sure = (1. - smoothstep(.72, .98, max(e.x, e.y))) * (1. - smoothstep(6., 12., hi)) * smoothstep(-.1, .25, -d.z + .15) * (1. - smoothstep(.10, .45, off)); return vec4(min(textureLod(uLast, at, rough * 9. * min(1., .25 + hi * .3)).rgb, 12.), sure); }
+    was = t; t += st; st *= 1.135; }
   return vec4(0);
 }
 #endif
@@ -138,8 +153,21 @@ float shade(int i, vec3 p, vec3 n){
   // First a coarse look: is anybody in the way at all, and how far off? The further, the softer.
   vec2 c = textureLod(uShade, at, 4.).rg * .5 + textureLod(uShade, at, 2.5).rg * .5; if (c.g < .002) return 1.;
   float block = c.r / c.g, here = uShadeAt[i].w > .5 ? distance(uShadeAt[i].xyz, p) : q.z * K.w, wide = clamp((here - block) * K.y, 1., 26.);
-  float a = ign(gl_FragCoord.xy) * 6.2832, s = 0.; for (int k = 0; k < 9; k++) { float r = sqrt((float(k) + .5) / 9.), t = float(k) * 2.39996 + a; s += textureGrad(uShadeD, vec3(at + vec2(cos(t), sin(t)) * r * wide * px, q.z - K.z), vec2(0), vec2(0)); }
-  vec2 e = abs(q.xy - .5) * 2.; return mix(1., s / 9., K.x * (1. - smoothstep(.8, .98, max(e.x, e.y))));
+  // The picture shows this very surface too. Follow its slope, or a wide soft edge would take a cheek for something that stands in front of it.
+  vec3 ref = vec3(0., 0., q.z - K.z); float room = 0.;
+  #ifdef OWN
+  { vec3 m = normalize(n), t1 = normalize(cross(m, abs(m.y) < .8 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))) * .03, t2 = cross(m, t1); vec4 q1 = uShadeM[i] * vec4(p + n * .018 + t1, 1.), q2 = uShadeM[i] * vec4(p + n * .018 + t2, 1.); vec3 d1 = q1.xyz / q1.w - q.xyz, d2 = q2.xyz / q2.w - q.xyz;
+    float det = d1.x * d2.y - d1.y * d2.x; if (abs(det) > 1e-10) { ref.xy = vec2(d1.z * d2.y - d2.z * d1.y, d2.z * d1.x - d1.z * d2.x) / det; ref.x *= float(${SLOTS}); } room = K.z * 14.; }
+  #endif
+  #define LOOK(R, T) { vec2 o = vec2(cos(T), sin(T)) * (R) * wide * px; got += textureGrad(uShadeD, vec3(at + o, ref.z + clamp(dot(ref.xy, o), -room, room)), vec2(0), vec2(0)); }
+  // Many looks in one fixed pattern. A pattern that turns from pixel to pixel needs fewer, but leaves a grain of dots on a face.
+  #ifdef LIVE
+  const int MANY = 32;
+  #else
+  const int MANY = 14;
+  #endif
+  int many = wide < 1.6 ? 8 : MANY; float got = 0.; for (int k = 0; k < many; k++) LOOK(sqrt((float(k) + .5) / float(many)), float(k) * 2.39996)
+  vec2 e = abs(q.xy - .5) * 2.; return mix(1., got / float(many), K.x * (1. - smoothstep(.8, .98, max(e.x, e.y))));
 }
 #endif`;
 
@@ -154,6 +182,8 @@ vec3 around(vec3 p, vec3 r, float rough){
 }
 /** How much of the surroundings a surface throws back, head on (x, times its own colour) and at a slant (y). */
 vec2 mirrored(float rough, float nv){ vec4 r = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y; return vec2(-1.04, 1.04) * a + r.zw; }
+/** A slope that turns within a single pixel, as on a thin rounded edge, holds many small highlights. Together they look like one wide, faint one; without this they sparkle as you move. */
+float calm(float rough, vec3 n){ vec3 a = dFdx(n), b = dFdy(n); float r2 = rough * rough; return sqrt(sqrt(min(r2 * r2 + min((dot(a, a) + dot(b, b)) * .32, .20), 1.))); }
 /** Highlight of a light from direction l (GGX). */
 float glint(vec3 n, vec3 v, vec3 l, float rough){
   vec3 h = normalize(v + l); float a = max(rough * rough, .004), a2 = a * a, nh = max(dot(n, h), 0.), nv = max(dot(n, v), .02), nl = max(dot(n, l), 0.), d = nh * nh * (a2 - 1.) + 1.;

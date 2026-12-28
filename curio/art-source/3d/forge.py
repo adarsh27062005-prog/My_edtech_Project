@@ -175,7 +175,7 @@ def ashlar(r):
 
 
 BRICKS = {
-    "brick": (16, [1] * 6, .5, [(152, 78, 56), (166, 92, 66), (138, 66, 48), (124, 64, 52), (78, 54, 50)], [4, 3, 4, 3, .8], (174, 162, 142)),
+    "brick": (16, [1] * 6, .5, [(140, 82, 63), (154, 96, 74), (127, 71, 56), (115, 68, 57), (76, 56, 52)], [4, 3, 4, 3, .8], (168, 158, 140)),
     "stock": (16, [2, 1] * 4, [0, .125], [(164, 140, 94), (148, 124, 84), (128, 110, 82), (100, 88, 72), (66, 60, 55)], [4, 4, 3, 2, 1.4], (142, 134, 118)),
     "sootbrick": (12, [1] * 5, .5, [(58, 46, 44), (50, 41, 40), (66, 52, 48), (42, 36, 36)], [3, 3, 2, 2], (38, 34, 33)),
 }
@@ -263,6 +263,52 @@ def bamboo(r):
 
 
 # ------------------------------------------------------------------ plaster
+@tile("culm")
+def culm(r):
+    """A bamboo pole as it grew: long fibres, a knot at every joint with its dark ring, straw yellow with green and sunburnt stretches."""
+    at = np.array([.05, .37, .71]); d = np.stack([(V - p + .5) % 1 - .5 for p in at]); k = np.abs(d).argmin(0); d = np.take_along_axis(d, k[None], 0)[0]; k = sum((V > p).astype(int) for p in at) % 3; T = r.u((3, 3)); fib, g, f = r.noise(110, 500, .3, 1, 1 / 24), r.noise(1, 9, 1.1, 1, .35), r.noise(80, 480, .4)
+    ring, groove, swell = ridge(d, .007), ridge(d + .012, .004), ridge(d, .035); c = mix(flat((206, 172, 104)), flat((150, 146, 82)), step(-.4, 2.4, g + (T[k, 0] - .5) * 1.5) * .75); c = mix(c, tone(flat((142, 96, 48)), f * .1), step(1.0, 2.4, r.noise(3, 40, 1.0, 1, .25)) * .55)
+    return tone(c, fib * .06 + f * .03 - groove * .55 - ring * .10 + swell * .08), .35 + swell * .18 + ring * .32 - groove * .22 + fib * .03
+
+
+@tile("qanat")
+def qanat(r):
+    """The cloth wall of a fair, 2.1 m square: arches, vases and borders cut from coloured cotton and sewn on."""
+    X, Y, i = ((U * 3) % 1 - .5) * .7, (1 - V) * 2.1, (U * 3).astype(int) % 3; wob = r.noise(3, 14, 1.2) * .0022; X, Y = X + wob, Y + r.noise(3, 14, 1.2) * .0022; ax = np.abs(X)
+    red, gold, blue, green, milk, wine = rgb(168, 34, 38), rgb(226, 142, 34), rgb(38, 74, 142), rgb(36, 104, 66), rgb(232, 220, 190), rgb(104, 22, 44)
+    c = np.stack([gold, red, blue])[i].astype(np.float32); inner = np.stack([red, milk, gold])[i]; mark = np.stack([milk, red, milk])[i]; h = np.zeros((N, N), np.float32)
+    def sew(d, col, up=.10):
+        """d: metres to the edge of a piece of cloth, below 0 inside it."""
+        nonlocal c, h
+        m = step(.0018, -.0018, d); st = step(.0012, .0004, np.abs(d + .007)) * (((X + Y) * 85 % 1) < .55); c = mix(c, tone(np.broadcast_to(col, c.shape), -ridge(d, .004) * .25), m); c = mix(c, c * .62, st * .8); h = np.maximum(h, 0) + m * up - ridge(d, .003) * .06
+    top = 1.20 + .26 * (1 - np.clip(ax / .262, 0, 1) ** 1.7) + .026 * np.abs(np.cos(np.pi * X / .0875)); arch = np.maximum(np.maximum(ax - .262, Y - top), .40 - Y)
+    sew(arch, milk); sew(arch + .024, inner); disc = lambda x, y, R: np.hypot(X - x, Y - y) - R
+    def flower(x, y, R, n, col, eye):
+        a, q = np.arctan2(Y - y, X - x), np.hypot(X - x, Y - y); sew(q - R * (.72 + .28 * np.abs(np.cos(a * n / 2))), col, .06); sew(q - R * .28, eye, .05)
+    def leaf(x, y, L, W, a, col): p, q = (X - x) * np.cos(a) + (Y - y) * np.sin(a), -(X - x) * np.sin(a) + (Y - y) * np.cos(a); sew(np.abs(q) - W * np.sqrt(np.clip(1 - (p / L) ** 2, 0, 1)) + step(.98, 1.05, np.abs(p) / L) * .02, col, .06)
+    sew(np.maximum(ax - .0065, np.maximum(.60 - Y, Y - 1.16)), mark, .05)
+    for y, L in ((.72, .085), (.86, .078), (.99, .062)):
+        for sg in (-1, 1): leaf(sg * .062, y + .035, L, .021, sg * .75 if sg > 0 else np.pi - .75, mark)
+    flower(0, 1.19, .088, 8, mark, np.stack([gold, gold, red])[i])
+    for sg in (-1, 1): flower(sg * .15, 1.03, .042, 6, mark, np.stack([gold, gold, red])[i])
+    pot = .062 * (1 - ((Y - .52) / .085) ** 2 * .55) + .018 * step(.585, .61, Y); sew(np.maximum(ax - pot, np.maximum(.445 - Y, Y - .625)), mark, .07)
+    for sg in (-1, 1): flower(sg * .245, 1.555, .046, 6, milk, np.stack([red, gold, gold])[i])
+    sew(np.maximum(.318 - ax, np.maximum(.33 - Y, Y - 1.66)), green); e = np.abs(((Y - .02) % .11) - .055); sew(np.maximum(np.abs(ax - .35) * 1.3 + e - .026, np.maximum(.36 - Y, Y - 1.63)), milk, .05)          # strips between the panels, with diamonds
+    sew(np.maximum(.10 - Y, Y - .33), wine); e = np.abs(((X + .35) % .14) - .07); sew(np.maximum(np.abs(Y - .215) * .85 + e - .052, np.maximum(.12 - Y, Y - .31)), gold, .05); sew(np.maximum(np.abs(Y - .215) * .85 + e - .022, .14 - Y), wine, .03)
+    for y0, y1, col in ((0, .10, blue), (.095, .112, milk), (.322, .340, milk), (1.655, 1.675, milk), (1.675, 1.86, milk)): sew(np.maximum(y0 - Y, Y - y1), col, .04)
+    e = np.abs(((X + .35) % .0875) - .04375); sew(np.maximum(1.675 - Y, (Y - 1.675) - .165 * (1 - e / .04375)), red, .05); sew(1.86 - Y, wine); sew(np.maximum(1.855 - Y, Y - 1.878), gold, .04)
+    q = np.hypot(((X + .35) % .175) - .0875, Y - 1.985); a = np.arctan2(Y - 1.985, ((X + .35) % .175) - .0875); sew(q - .058 * (.74 + .26 * np.abs(np.cos(a * 4))), gold, .06); sew(q - .018, milk, .04)
+    t, w = weave(420), r.noise(2, 13, 1.3, 1, .10); sun, dust = r.noise(1, 6, 1.4), step(.42, .0, Y + r.noise(6, 60, 1.0) * .05); c = mix(c, c.mean(-1, keepdims=True) * rgb(1.04, 1, .92), np.clip(.10 + sun * .05, 0, .3)); c = tone(c, (t - .6) * .14 + w * .025 + r.noise(150, 512, .1) * .02); c = mix(c, rgb(142, 112, 78), dust * .38)
+    return c, .30 + np.tanh(w * .8) * .16 + np.clip(h, -.1, .4) * .55 + t * .06
+
+
+@tile("stripe")
+def stripe(r):
+    """Awning cloth in broad stripes, sewn from strips."""
+    x = U * 6; j = x.astype(int) % 2; e = np.minimum(x % 1, 1 - x % 1) / 6; w, k = wrinkles(r), weave(360); c = np.where((j == 0)[..., None], rgb(176, 40, 36), rgb(230, 214, 178)).astype(np.float32); c = tone(c, (k - .6) * .13 + r.noise(2, 14, 1.2) * .035 - ridge(e, .0022) * .30 + r.noise(200, 512, .1) * .02); c = mix(c, rgb(150, 124, 92), step(1.0, 2.4, r.noise(2, 30, 1.1)) * .35)
+    return c, .3 + w * .55 + k * .06 - ridge(e, .0028) * .10
+
+
 def render(r, base, lump, grain, trowel, crack, stain, dark, wide=.9):
     g, f, s = r.noise(2, 9, 1.3), r.noise(12, 90, .9), r.noise(140, 500, .15); a = r.noise(2, 5, 1.2); arc = r.noise(26, 120, .6, 1, .22); arc = look(arc, U + a * .03, V + r.noise(2, 5, 1.2) * .03); cr = cracks(r, crack, .5, wide, .32) if crack else np.zeros((N, N), np.float32)
     h = .6 + g * lump + f * lump * .5 + s * grain + arc * trowel - cr * .4; st = step(.5, 2.2, r.noise(2, 26, 1.15)); c = tone(flat(base), g * .025 + f * .022 + arc * .012 + s * grain * .7 - cr * .42); return mix(c, rgb(*dark), st * stain), h
@@ -313,9 +359,26 @@ def prints(r, n, size=.055, deep=.16):
 def mud(r): c, h = earth(r, (112, 90, 68), (80, 62, 46), .13, 260); p = prints(r, 7, .034, .2); h = h + p; return tone(c, np.clip(p, -1, 0) * .8), h
 
 
+@tile("turf")
+def turf(r):
+    """Short grass that people walk over: blades every way, dry ones among them, earth in the gaps."""
+    c, h = earth(r, (104, 82, 58), (74, 58, 42), .08, 120); c, h = c.copy(), h * .30
+    for n, long, wide, col, lift in ((2600, .040, .0030, ((58, 78, 36), (70, 90, 42), (48, 66, 32), (96, 92, 52)), .16), (2600, .034, .0026, ((86, 112, 50), (102, 126, 58), (74, 98, 46), (138, 128, 74)), .34), (1300, .028, .0022, ((124, 146, 70), (140, 156, 84), (168, 154, 96)), .50)):
+        s, sh, m = strokes(r, n, long, wide, 0, 3.14, col); m = m * step(-.9, .5, r.noise(3, 26, 1.0) + .35); c = mix(tone(c, -np.clip(soft(m, 3) - m, 0, 1) * .55), s, m); h = np.maximum(h, m * (lift + sh * .22))
+    return tone(c, r.noise(2, 12, 1.2) * .06), h + .1
+
+
+@tile("lane")
+def lane(r):
+    """Earth that a thousand feet have packed: pale dust, faint cart tracks, straw trodden flat, a petal and a bit of coloured paper here and there."""
+    c, h = earth(r, (168, 137, 99), (138, 108, 75), .035, 420, ((168, 150, 124), (142, 124, 102), (186, 170, 146))); p = prints(r, 9, .052, .05); h = h * .8 + p; c = tone(c, np.clip(p, -1, 0) * 1.1); c = tone(c, step(.6, 2.2, r.noise(4, 40, 1.1, 1, .35)) * .10)
+    s, sh, m = strokes(r, 150, .024, .0017, 0, 3.14, ((212, 184, 126), (192, 160, 100), (166, 136, 92))); c = mix(c, s, m * .8); h = h + m * .05
+    pts = r.u((46, 2)); num, d, a = cells(r, pts, 1, r.noise(20, 90, 1) * .0010, r.noise(20, 90, 1) * .0010, 2); q = np.sqrt((a ** 2).sum(-1)) / (.0035 + r.u(46) * .0035)[num]; st = step(1.1, .9, q); c = mix(c, r.pick(((206, 98, 36), (222, 160, 44), (188, 48, 72), (208, 196, 168), (164, 44, 40), (90, 116, 74)), 46)[num], st * .85); return c, h + st * .04
+
+
 @tile("fairground")
 def fairground(r):
-    c, h = earth(r, (166, 126, 88), (128, 94, 64), .07, 900); p = prints(r, 11, .062, .13); h = h + p; c = tone(c, np.clip(p, -1, 0) * .9); s, sh, m = strokes(r, 340, .036, .0024, 0, 3.14, ((206, 172, 104), (188, 150, 84), (222, 194, 132), (150, 118, 70))); sh2 = soft(m, 3); c = mix(tone(c, -np.clip(sh2 - m, 0, 1) * .5), s, m * .95); return c, h + m * (.10 + sh * .10)
+    c, h = earth(r, (150, 118, 86), (112, 86, 62), .08, 700); p = prints(r, 11, .062, .13); h = h + p; c = tone(c, np.clip(p, -1, 0) * .9); s, sh, m = strokes(r, 340, .036, .0024, 0, 3.14, ((206, 172, 104), (188, 150, 84), (222, 194, 132), (150, 118, 70))); sh2 = soft(m, 3); c = mix(tone(c, -np.clip(sh2 - m, 0, 1) * .5), s, m * .95); return c, h + m * (.10 + sh * .10)
 
 
 def snowy(r, soften=1.0): g, m, f = r.noise(2, 6, 1.5), r.noise(6, 30, 1.2), r.noise(120, 512, .1); rip = r.noise(10, 40, .9, .45, 1); return .55 + g * .10 + m * .035 * soften + rip * .025 * soften + f * .010, f

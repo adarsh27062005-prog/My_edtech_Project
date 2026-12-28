@@ -63,8 +63,8 @@ CX, CH = 3.1, 1.08
 with s.at(CX, 0, -.95, -90):                                            # its front looks into the room
     panels(s, 6.7, 0, CH - .05, 8, .31, "timber", "panel"); s.quad((3.35, 0, -.31), (-3.35, 0, -.31), (-3.35, CH - .05, -.31), (3.35, CH - .05, -.31), "panel")
     s.box(0, 0, .33, 6.7, .16, .07, "timber", skip="b"); s.box(0, CH - .05, .02, 6.78, .06, .78, "floor", turn=True)
-    s.tube((-3.3, .19, .45), (3.3, .19, .45), .022, seg=8, mat="brass")
-    for i in range(6): s.beam((-3.1 + i * 1.24, .19, .45), (-3.1 + i * 1.24, .17, .34), .02, .02, "brass")
+    s.tube((-3.3, .19, .45), (3.3, .19, .45), .032, seg=10, mat="timber")
+    for i in range(6): s.beam((-3.1 + i * 1.24, .19, .45), (-3.1 + i * 1.24, .17, .34), .03, .03, "iron")
 s.block(CX, -.95, .8, 6.7, h=CH)
 for z in (-3.0, .2, 2.3): s.block(CX + .02, z, .14, .14, h=3)           # the posts on the counter: they block the camera, nobody walks there
 with s.at(4.45, 0, 2.55):                                               # and turns the corner to the wall

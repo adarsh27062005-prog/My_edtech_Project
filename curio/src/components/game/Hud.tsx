@@ -20,7 +20,7 @@ export default function Hud() {
   const book = useBook();
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-[0.8cqw] p-[1.4cqw]">
+    <div className="bleed-top pointer-events-none z-20 flex items-start justify-between gap-[0.8cqw] p-[1.4cqw]">
       {objective ? (
         <div
           className={`fade min-w-0 max-w-[40cqw] pointer-coarse:max-w-[34cqw] rounded-[0.3cqw] bg-[rgba(16,14,20,0.82)] px-[1.1cqw] py-[0.7cqw] shadow-[0_0.4cqw_1.4cqw_rgba(0,0,0,0.4)] transition-opacity ${locked ? "opacity-0" : "opacity-100"}`}

@@ -1,32 +1,41 @@
 import * as THREE from "three";
-import { ADDED, COMMON as BASE, pipe, SHARED } from "./glsl";
+import { SOFT } from "./drift";
+import { ADDED, COMMON as BASE, NEARBY, pipe, SHARED } from "./glsl";
 import type { Mood } from "./paint";
 import type { Fx, V3 } from "./place";
 
 const COMMON = `${BASE}\n${ADDED}\n`;
 const QUAD = new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]);
 
-/** Pictures that always face the eye: halos round lamps, flames, chimney smoke, dust in a beam. */
+/** Pictures that always face the eye: halos round lamps, flames, smoke, sparks. In move: c the place, s half its size, seed and k which one of the copies, ang a turn, way a direction to be drawn out along, vA how much of it there is. */
 const FACING: Record<string, { move: string; paint: string; additive: boolean; copies: number; upright?: boolean }> = {
+  // With a film step the lens spreads the light by itself; without one this is all the halo there is.
   glow: {
     additive: true, copies: 1, move: "c += normalize(cameraPosition - c) * .25; float pulse = 1. + .05 * sin(uTime * 9. + seed * 40.) * sin(uTime * 5.3 + seed * 17.); s *= pulse;",
-    paint: "float r = length(q); float a = pow(max(0., 1. - r), 2.6) * .55 + pow(max(0., 1. - r * 3.4), 2.) * .55; col = vC * a * .5; ",
+    paint: "float r = length(q); float a = pow(max(0., 1. - r), 2.6) * HALO + pow(max(0., 1. - r * 3.4), 2.) * CORE; col = vC * a * .5; ",
   },
+  // Clouds that roll and thin out as they climb. The side towards the moon is lit, and lamps light them from below.
   smoke: {
-    additive: false, copies: 9, move: "float t = fract(uTime * .085 + k / 9. + seed); c += vec3(.7 + seed * .3, 0., -.25) * t * t * 2.6 + vec3(sin(uTime * .5 + k) * .12, t * 4.2, 0.); s *= .35 + t * 1.6; vA = smoothstep(0., .12, t) * (1. - t) * .5; ang = k * 2.1 + uTime * .1;",
-    paint: "float r = length(q); float n = noise(q * 2.2 + vK * 7.) * .6 + noise(q * 5.1 - vK * 3.) * .4; float a = smoothstep(1., .25, r + (n - .5) * .7); col = mix(vec3(.30,.35,.46), uFog, .35) * (.75 + n * .5); al = a * vA;",
+    additive: false, copies: 12, move: "float t = fract(uTime * .062 + k / 12. + seed); c += vec3(.8 + seed * .3, 0., -.25) * t * t * 3.4 + vec3(sin(uTime * .37 + k * 1.7) * .16 * t, t * 4.8, cos(uTime * .31 + k * 2.3) * .16 * t); s *= .30 + t * 1.9; vA = smoothstep(0., .10, t) * (1. - t) * (1. - t) * .85; ang = k * 2.1 + uTime * .06 * (k > 5.5 ? 1. : -1.);",
+    paint: "float r = length(q); vec2 w = q * 1.05 + vK * 17.; float n1 = noise(w * 1.4 + uTime * .06), n = cloud(w + n1 * .55), n2 = cloud(w + n1 * .55 + vSun * .30), a = smoothstep(1., .25, r + (n - .5) * 1.25); float side = clamp(.5 + (n - n2) * 2.6, 0., 1.); col = vC * vec3(.46, .47, .50) * (vL * 1.05 + uMoonC * (.12 + 1.05 * side)); al = a * a * vA * soft(.5);",
   },
+  // Tongues that tear off and climb: hot and nearly white low in the middle, red where they end. A candle burns still, a big fire boils.
   fire: {
-    additive: true, copies: 3, upright: true, move: "c.y += s.y * .92; c.xz += vec2(sin(k * 2.4 + seed), cos(k * 1.7)) * s.x * .28; s *= vec2(1. - k * .16, 1. - k * .13);",
-    paint: "vec2 p = vec2(q.x, q.y * .5 + .5); float t = uTime * 1.35 + vK * 3.7; float n = noise(vec2(p.x * 2.6 + vK * 9., p.y * 2.2 - t * 1.9)) * .62 + noise(vec2(p.x * 5.7, p.y * 4.6 - t * 3.1)) * .38; float w = (1. - p.y) * (.42 + .4 * smoothstep(0., .22, p.y)); float wd = abs(p.x + (n - .5) * .75 * p.y) / max(w, .02); float a = smoothstep(1., .15, wd) * smoothstep(1., .42, p.y + (n - .5) * .5) ; a = floor(a * 5. + .5) / 5.; col = mix(vec3(1.5, .30, .04), vec3(1.7, 1.05, .34), smoothstep(.35, .95, a - p.y * .35)) * a * 2.6;",
+    additive: true, copies: 5, upright: true, move: "float big = smoothstep(.10, .5, s.y); c.y += s.y * .92; float o = k * 2.4 + seed * 9.; c.xz += vec2(sin(o), cos(o * 1.3)) * s.x * .40 * big * step(.5, k); s *= vec2(1. - k * .10 * big, 1. - k * .15 * big) * (1. + big * .10 * sin(uTime * (2.1 + k * .7) + o)); vS = big; if (big < .5 && k > 1.5) s = vec2(0.);",
+    paint: "vec2 p = vec2(q.x, q.y * .5 + .5); float t = uTime * mix(1., 1.45, vS) + vK * 7.3, n = noise(vec2(p.x * 1.9 + vK * 9., p.y * 1.5 - t * 1.25)), m = noise(vec2(p.x * 4.3 - vK * 5. + n * 1.2, p.y * 3.1 - t * 2.3)), f = noise(vec2(p.x * 9.1 + n * 2., p.y * 6.6 - t * 4.1)); float w = mix(.24, .56, vS) * pow(max(0., 1. - p.y), .8) * smoothstep(-.04, .2, p.y) + .012, x = abs(p.x + ((n - .5) * .95 + (m - .5) * .5) * p.y * mix(.22, 1., vS)) / w; float heat = (1. - x * x) * (1.15 - p.y * .8) + ((m - .5) * 1.5 + (f - .5) * .9) * (.12 + p.y) * vS, a = smoothstep(.02, .32, heat -= vS * .75 * (1. - smoothstep(.30, .74, n * .55 + m * .55)) * smoothstep(-.1, .5, p.y + .3)) * smoothstep(1., .8, p.y); vec3 h = mix(mix(vec3(1., .10, .008), vec3(1., .33, .035), smoothstep(.05, .5, heat)), mix(vec3(1., .72, .30), vec3(1., .46, .085), vS), smoothstep(.45, 1.05, heat)); col = h * a * mix(mix(1.05, .22, vS), mix(7.8, 1.25, vS), smoothstep(.1, 1.05, heat)); col = mix(col, vec3(.08, .20, .95) * a, smoothstep(.24, .02, p.y) * .85 * (1. - vS)); col *= soft(.12);",
   },
   embers: {
-    additive: true, copies: 9, move: "float t = fract(uTime * (.22 + .13 * fract(k * .37 + seed)) + k * .618 + seed); c += vec3(sin(uTime * 1.9 + k * 4.) * .10 * t + (fract(k * .71) - .5) * .5, t * 1.15, (fract(k * .43) - .5) * .2); s = vec2(.007 + .006 * fract(k * .53)); vA *= smoothstep(0., .1, t) * (1. - t);",
-    paint: "col = vec3(1.6, .62, .16) * 5. * smoothstep(1., .2, length(q));",
+    additive: true, copies: 14, move: "float r1 = fract(k * .37 + seed), r2 = fract(k * .71), r3 = fract(k * .43), t = fract(uTime * (.30 + .22 * r1) + k * .618 + seed), w1 = sin(uTime * 2.3 + k * 4.) * t; c += vec3(w1 * .16 + (r2 - .5) * .5, t * (1.0 + .9 * r1), (r3 - .5) * .2 + cos(uTime * 1.9 + k * 3.) * .06 * t); way = vec3(cos(uTime * 2.3 + k * 4.) * .7, 1.5, 0.); s = vec2(.0024 + .0022 * r2, .010 + .010 * r1); vA *= smoothstep(0., .06, t) * (1. - t) * (.6 + .4 * sin(uTime * 19. + k * 9.));",
+    paint: "col = mix(vec3(1., .26, .04), vec3(1., .62, .22), vA) * 16. * smoothstep(1., .1, length(q));",
   },
+  // Vapour: one tall veil that curls as it climbs, gathers into threads, widens and is gone. A second behind it moves at its own pace.
   steam: {
-    additive: false, copies: 5, move: "float t = fract(uTime * .22 + k / 5. + seed); c += vec3(sin(uTime * .9 + k * 2.) * .05, t * .7, 0.); s *= .4 + t; vA = smoothstep(0., .2, t) * (1. - t) * .28;",
-    paint: "float r = length(q); float n = noise(q * 2. + vK * 5. - uTime * .3); col = vec3(.8, .8, .78); al = smoothstep(1., .1, r + (n - .5) * .8) * vA;",
+    additive: false, copies: 2, upright: true, move: "vS = smoothstep(.35, 1.2, si.x); s = vec2(si.x * 1.15, si.x * 1.5) * (1. - .16 * k); c.y += s.y * .98;",
+    paint: `vec2 p = vec2(q.x, q.y * .5 + .5); float t = uTime * (.30 + .07 * vK) + vK * 23., y = clamp(p.y, 0., 1.);
+      float bend = y * y * .30 + (noise(vec2(vK * 9., y * 1.7 - t * 1.6)) - .5) * y * 1.15 + (noise(vec2(p.x * 1.6 + vK * 5., y * 4.2 - t * 2.9)) - .5) * .42 * y, w = mix(mix(.055, .17, vS), .46, pow(y, .8)), x = (p.x - bend) / w;
+      float f1 = noise(vec2(x * 1.1 + vK * 11., y * 2.6 - t * 2.3)), f2 = noise(vec2(x * 2.3 - vK * 4. + f1 * 1.4, y * 4.4 - t * 3.0)), thread = 1. - abs(f1 + (f2 - .5) * .5 - .5) * 2.6;
+      al = exp(-x * x * 1.5) * mix(.30, 1., smoothstep(.0, 1., thread)) * smoothstep(0., mix(.10, .22, vS), y) * pow(max(0., 1. - y), 1.35) * (1. - smoothstep(.8, 1., abs(p.x))) * .62 * soft(.2);
+      vec3 l = vL * 1.1 + uMoonC * .45; col = vec3(.92, .94, .97) * l * min(1., .95 / max(.001, max(l.r, max(l.g, l.b))));`,
   },
 };
 
@@ -36,50 +45,21 @@ export function facing(kind: keyof typeof FACING | string, items: { at: V3; size
   const at = new Float32Array(n * 4), si = new Float32Array(n * 4), co = new Float32Array(n * 3);
   items.forEach((it, i) => { for (let k = 0; k < K.copies; k++) { const j = i * K.copies + k; at.set([...it.at, it.seed ?? (i * .618 + .13) % 1], j * 4); si.set([...it.size, k, (it.group ?? -1) + (it.hue ? 20 : 0)], j * 4); co.set(it.hue ?? it.color ?? [1, 1, 1], j * 3); } });
   g.setAttribute("at", new THREE.InstancedBufferAttribute(at, 4)); g.setAttribute("si", new THREE.InstancedBufferAttribute(si, 4)); g.setAttribute("co", new THREE.InstancedBufferAttribute(co, 3)); g.instanceCount = n;
-  const m = new THREE.ShaderMaterial({
-    name: kind, transparent: true, depthWrite: false, blending: K.additive ? THREE.AdditiveBlending : THREE.NormalBlending, defines: pipe(), uniformsGroups: [mood.parcel.group], uniforms: { ...mood.pics },
-    vertexShader: /* glsl */ `attribute vec4 at, si; attribute vec3 co; ${SHARED} varying vec2 vQ; varying vec3 vC, vP; varying float vK, vA;
-      void main(){ vec3 c = (modelMatrix * vec4(at.xyz, 1.)).xyz; vec2 s = si.xy; float seed = at.w, k = si.z, ang = 0.; vQ = position.xy; vK = fract(seed + k * .37); vA = 1.; vC = co;
-        if (si.w > -.5) { bool own = si.w > 18.5; vec3 g = uGlow[int((own ? si.w - 20. : si.w) + .5)]; float l = max(g.r, max(g.g, g.b)); vC = own ? co * l * (.72 + .42 * sin(uTime * 3.6 - seed * 6.2832)) : g; vA = l; }
+  const d = pipe(), m = new THREE.ShaderMaterial({
+    name: kind, transparent: true, depthWrite: false, blending: K.additive ? THREE.AdditiveBlending : THREE.NormalBlending, defines: { ...d, HALO: "DIRECT" in d ? ".55" : ".34", CORE: "DIRECT" in d ? ".55" : ".85" }, uniformsGroups: [mood.parcel.group], uniforms: { ...mood.pics, ...mood.near },
+    vertexShader: /* glsl */ `attribute vec4 at, si; attribute vec3 co; ${SHARED} ${NEARBY} varying vec2 vQ, vSun; varying vec3 vC, vP, vL; varying float vK, vA, vS;
+      void main(){ vec3 c = (modelMatrix * vec4(at.xyz, 1.)).xyz, way = vec3(0.); vec2 s = si.xy; float seed = at.w, k = si.z, ang = 0.; vQ = position.xy; vK = fract(seed + k * .37); vA = 1.; vS = 0.; vC = co;
+        if (si.w > -.5) { bool own = si.w > 18.5; vec3 g = uGlow[int((own ? si.w - 20. : si.w) + .5)]; float l = max(g.r, max(g.g, g.b)); vC = own ? co * l * (1.9 + .9 * sin(uTime * 3.6 - seed * 6.2832)) : ${kind === "fire" ? "co" : "g"}; vA = l; if (own) { float far = distance(c, cameraPosition), w = min(2.4, 1. + .05 * max(0., far - 7.)); s *= w; vC *= mix(1., .8, (w - 1.) / 1.4); } } // the eye sees a far lamp with as wide a halo as a near one
         ${K.move}
-        vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = ${K.upright ? "vec3(0., 1., 0.)" : "vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1])"};
-        vec2 p = position.xy; p = vec2(p.x * cos(ang) - p.y * sin(ang), p.x * sin(ang) + p.y * cos(ang)) * s; vP = c + rt * p.x + up * p.y; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
-    fragmentShader: /* glsl */ `${COMMON} varying vec2 vQ; varying vec3 vC, vP; varying float vK, vA;
+        vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = ${K.upright ? "vec3(0., 1., 0.)" : "vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1])"}; if (dot(way, way) > 0.) { vec3 e = normalize(c - cameraPosition); rt = normalize(cross(way, e)); up = cross(rt, e); }
+        float ca = cos(ang), sa = sin(ang); vec2 p = position.xy; p = vec2(p.x * ca - p.y * sa, p.x * sa + p.y * ca) * s; vP = c + rt * p.x + up * p.y; vec2 l = vec2(dot(uMoonD, rt), dot(uMoonD, up)); vSun = vec2(l.x * ca + l.y * sa, l.y * ca - l.x * sa); vL = ${K.additive ? "vec3(0.)" : "uHere + lamplight(vP) * .8"}; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`,
+    fragmentShader: /* glsl */ `${COMMON} ${SOFT}
+      uniform vec3 uMoonC; varying vec2 vQ, vSun; varying vec3 vC, vP, vL; varying float vK, vA, vS; float cloud(vec2 p){ return noise(p * 1.9) * .5 + noise(p * 4.3 + 7.) * .3 + noise(p * 9.1 + 3.) * .2; }
       void main(){ vec2 q = vQ; vec3 col = vec3(0); float al = 1.; ${K.paint}
         float d = distance(vP, cameraPosition);
-        ${K.additive ? "float f = (1. - smoothstep(uFogAt.y * .5, uFogAt.y * 1.3, d) * .75) * (1. - smoothstep(1.2, .3, d)); gl_FragColor = vec4(ray(max(col * f, 0.) * min(vA, 1.4)), 1.);" : "gl_FragColor = vec4(finish(col, d, vP.y), al * (1. - smoothstep(.9, .3, d)));"} }`,
+        ${K.additive ? "float far = (1. - smoothstep(uFogAt.y * .5, uFogAt.y * 1.3, d) * .75) * (1. - smoothstep(1.2, .3, d)); gl_FragColor = vec4(ray(max(col * far, 0.) * min(vA, 1.4)), 1.);" : "gl_FragColor = vec4(finish(col, d, vP.y), al * (1. - smoothstep(.9, .3, d)));"} }`,
   });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = K.additive ? 6 : 5;
-  return mesh;
-}
-
-/** Snow, rain or drifting dust in a box that travels with the eye. Flakes are fixed to the world, so walking parts them. */
-export function weather(kind: "snow" | "rain" | "dust" | "embers", mood: Mood, count: number): THREE.Object3D {
-  const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(QUAD, 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-  const s = new Float32Array(count * 4); for (let i = 0; i < s.length; i++) s[i] = Math.random();
-  g.setAttribute("seed", new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = count;
-  const V = {
-    snow: ["vec3(24., 11., 24.)", "vec3(.55, -1.05, .2)", "vec3(sin(uTime * .9 + seed.w * 30.) * .35, 0., cos(uTime * .7 + seed.x * 40.) * .35)", "vec2(.012 + .02 * seed.w * seed.w)"],
-    rain: ["vec3(18., 11., 18.)", "vec3(1.1, -9.5, .5)", "vec3(0.)", "vec2(.0045, .26)"],
-    dust: ["vec3(9., 4., 9.)", "vec3(.03, -.02, .02)", "vec3(sin(uTime * .31 + seed.w * 30.) * .3, sin(uTime * .23 + seed.y * 20.) * .2, cos(uTime * .27 + seed.x * 40.) * .3)", "vec2(.0022 + .0026 * seed.w)"],
-    embers: ["vec3(12., 6., 12.)", "vec3(.25, .55, .1)", "vec3(sin(uTime * 1.3 + seed.w * 30.) * .3, 0., cos(uTime * 1.1 + seed.x * 40.) * .3)", "vec2(.007 + .006 * seed.w)"],
-  }[kind];
-  const m = new THREE.ShaderMaterial({
-    name: kind, transparent: true, depthWrite: false, blending: kind === "snow" ? THREE.NormalBlending : THREE.AdditiveBlending, defines: pipe(), uniformsGroups: [mood.parcel.group], uniforms: { ...mood.pics, uAmount: { value: 1 } },
-    vertexShader: /* glsl */ `attribute vec4 seed; ${SHARED} uniform float uAmount; varying vec2 vQ; varying float vA, vD;
-      void main(){ vec3 box = ${V[0]}; vec3 c = seed.xyz * box + ${V[1]} * uTime * (.75 + .5 * seed.w) + ${V[2]}; vec3 o = vec3(cameraPosition.x, max(cameraPosition.y, 2.), cameraPosition.z) - box * vec3(.5, .38, .5); c = o + mod(c - o, box);
-        vec3 e = abs((c - o) / box - .5) * 2.; float edge = 1. - smoothstep(.72, 1., max(e.x, e.z)); vD = distance(c, cameraPosition);
-        vec2 s = ${V[3]}; vec3 rt = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = ${kind === "rain" ? "normalize(vec3(-.115, 1., -.05))" : "vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1])"};
-        vA = edge * smoothstep(.35, 1.3, vD) * step(seed.w * .999, uAmount) * step(.02, c.y); vQ = position.xy; gl_Position = projectionMatrix * viewMatrix * vec4(c + rt * position.x * s.x + up * position.y * s.y, 1.); }`,
-    fragmentShader: /* glsl */ `${COMMON} varying vec2 vQ; varying float vA, vD;
-      void main(){ ${{
-        snow: "float a = smoothstep(1., .35, length(vQ)) * vA * .85; gl_FragColor = vec4(finish(vec3(.62, .70, .88), vD * .8, 1.), a);",
-        rain: "float a = (1. - abs(vQ.x)) * (1. - abs(vQ.y)) * vA; gl_FragColor = vec4(ray(vec3(.42, .5, .62) * a * .16), 1.);",
-        dust: "float a = smoothstep(1., .2, length(vQ)) * vA; gl_FragColor = vec4(ray(vec3(.62, .48, .28) * a * .10), 1.);",
-        embers: "float a = smoothstep(1., .2, length(vQ)) * vA; gl_FragColor = vec4(ray(vec3(1., .5, .15) * a * 5.), 1.);",
-      }[kind]} }`,
-  });
-  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 7;
   return mesh;
 }
 
@@ -147,6 +127,9 @@ export class Puffs {
     if (ground !== "wet") for (let i = 0; i < n; i++) { const a = wide ? (i / n) * 6.283 + R() * .5 : 0, s = (.35 + R() * .5) * power, vx = wide ? Math.sin(a) * s * 1.9 : fx * s * 1.6 + (R() - .5) * .5, vz = wide ? Math.cos(a) * s * 1.9 : fz * s * 1.6 + (R() - .5) * .5; this.one(x + vx * .05, y + .03, z + vz * .05, vx, .3 + R() * 1.0 * power, vz, (.06 + R() * .07) * (.7 + power * .5), .5 + R() * .5, 1, k[3] * Math.min(1, .4 + power * .5), c); }
     if (ground === "snow" || ground === "wet") { const m = Math.round((wide ? 18 : 9) * Math.min(1.5, power)); for (let i = 0; i < m; i++) { const a = R() * 6.283, s = (.4 + R()) * power * (wide ? 1.2 : .55); this.one(x, y + .02, z, Math.sin(a) * s + fx * power * .8, (.9 + R() * 1.5) * Math.min(1.3, power), Math.cos(a) * s + fz * power * .8, ground === "wet" ? .008 + R() * .008 : .009 + R() * .014, .36 + R() * .22, 0, ground === "wet" ? .6 : .9, c); } }
   }
+  /** A breath in the cold. from: the mouth; fx, fz: where it points; hard: 0 at rest, 1 out of breath; n: which part of the breath. */
+  breathe(from: THREE.Vector3, fx: number, fz: number, hard: number, light: THREE.Vector3, vx = 0, vz = 0) { const R = Math.random, v = .55 + hard * .7; this.haze.set(Math.max(.05, light.x) * 1.12, Math.max(.05, light.y) * 1.16, Math.max(.06, light.z) * 1.2); this.one(from.x + fx * .03, from.y - .01, from.z + fz * .03, fx * v + vx + (R() - .5) * .10, -.06 + R() * .12, fz * v + vz + (R() - .5) * .10, .030 + R() * .022 + hard * .012, 1.0 + R() * .7, 1, .085 + hard * .05, this.haze); }
+  private haze = new THREE.Vector3();
   clear() { (this.c.array as Float32Array).fill(0); this.c.needsUpdate = true; }
 }
 
@@ -197,27 +180,47 @@ export function effects(list: Fx[], groups: string[], mood: Mood): THREE.Object3
   return out;
 }
 
-/** Rockets over the fairground: a few at a time, each a point that climbs and opens into a ball of sparks. */
+/** Fireworks. Every star is a point that the graphics card moves along its path, with a tail of the places it has just been. Three sorts: a round
+ *  burst, a slow golden willow and a ring. They stand in the puddles, and what they throw on the crowd is in `light`. */
 export class Fireworks {
-  readonly mesh: THREE.Points; on = false; onBurst: (() => void) | null = null;
-  private at = Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, -99)); private hue = Array.from({ length: 6 }, () => new THREE.Color()); private next = 0; private wait = .6;
+  readonly mesh: THREE.Points; on = false; onBurst: (() => void) | null = null; /** What the bursts add to the light on everything below them, at this moment. */ readonly light = new THREE.Vector3();
+  private at = Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, -99)); private hue = Array.from({ length: 6 }, () => new THREE.Vector4()); private next = 0; private wait = .6;
   constructor(private mood: Mood, private over: V3 = [0, 24, -34]) {
-    const per = 120, n = per * 6, dir = new Float32Array(n * 3), who = new Float32Array(n * 2), g = new THREE.BufferGeometry();
-    for (let i = 0; i < n; i++) { const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u), k = .82 + Math.random() * .18; dir.set([r * Math.cos(a) * k, u * k, r * Math.sin(a) * k], i * 3); who.set([Math.floor(i / per), Math.random()], i * 2); }
-    g.setAttribute("position", new THREE.BufferAttribute(dir, 3)); g.setAttribute("who", new THREE.BufferAttribute(who, 2));
+    const stars = 104, tail = 8, n = (stars * tail + 1) * 6, dir = new Float32Array(n * 3), who = new Float32Array(n * 3), g = new THREE.BufferGeometry(); let q = 0;
+    for (let f = 0; f < 6; f++) {
+      for (let i = 0; i < stars; i++) { const u = 1 - (2 * i + 1) / stars, a = i * 2.39996 + f, r = Math.sqrt(1 - u * u), k = .86 + Math.random() * .14, own = Math.random(); for (let j = 0; j < tail; j++, q++) { dir.set([r * Math.cos(a) * k, u * k, r * Math.sin(a) * k], q * 3); who.set([f, own, j / tail], q * 3); } }
+      who.set([f, .5, -1], q++ * 3); // the flash, and the smoke it lights up
+    }
+    g.setAttribute("position", new THREE.BufferAttribute(dir, 3)); g.setAttribute("who", new THREE.BufferAttribute(who, 3));
     const m = new THREE.ShaderMaterial({
       name: "fireworks", defines: pipe(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniformsGroups: [mood.parcel.group], uniforms: { ...mood.pics, uAtF: { value: this.at }, uHueF: { value: this.hue } },
-      vertexShader: /* glsl */ `attribute vec2 who; ${SHARED} uniform vec4 uAtF[6]; uniform vec3 uHueF[6]; varying vec3 vC;
-        void main(){ int i = int(who.x + .5); vec4 A = uAtF[i]; float t = uTime - A.w, b = t - 1.1; if (t < 0. || b > 2.6) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; vC = vec3(0.); return; }
-          vec3 p; float size; if (b < 0.) { float k = 1. - (1. - t / 1.1) * (1. - t / 1.1); p = vec3(A.x, mix(2., A.y, k) - who.y * 1.6 * (1. - k), A.z); vC = vec3(1., .7, .35) * .5; size = .09; }
-          else { p = A.xyz + position * 6.2 * (1. - exp(-2.1 * b)) - vec3(0., .55 * b * b, 0.); float f = 1. - b / 2.6; vC = mix(vec3(1.), uHueF[i], smoothstep(0., .35, b)) * f * f * (.75 + .5 * sin(uTime * 23. + who.y * 60.)); size = .17; }
+      vertexShader: /* glsl */ `attribute vec3 who; ${SHARED} uniform vec4 uAtF[6], uHueF[6]; varying vec3 vC; varying float vS;
+        #define AWAY { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
+        void main(){
+          int i = int(who.x + .5); vec4 A = uAtF[i], H = uHueF[i]; bool willow = H.w > .5 && H.w < 1.5, ring = H.w > 1.5; float now = uTime - A.w, life = willow ? 3.7 : 2.7, lag = who.z, own = who.y, size; vec3 p; vC = vec3(0.); vS = 0.;
+          if (now < 0. || now - 1.1 > life) AWAY
+          if (lag < 0.) { float b = now - 1.1; if (b < 0.) AWAY p = A.xyz; size = 5. + 5. * (1. - exp(-3. * b)); vC = mix(H.rgb, vec3(1.), .5 * exp(-b * 9.)) * (exp(-b * 7.) + .16 * exp(-b * 1.6)); vS = 1.; }
+          else {
+            float R = willow ? 7.6 : 6.4, drag = willow ? 1.5 : 2.2, fast = now < 1.1 ? 22. * (1.1 - now) : R * drag * exp(-drag * (now - 1.1)), t = now - lag * min(willow ? .8 : .5, (willow ? 2.4 : 1.35) / (fast + .5)), b = t - 1.1; if (t < 0.) AWAY   // the tail is as long as a star's path of the last moment, in metres
+            if (now < 1.1) { if (own > .16) AWAY float k = 1. - t / 1.1; p = vec3(A.x + sin(t * 9. + A.x) * .10, mix(A.y, 1.5, k * k) - own * 6. * lag, A.z); vC = vec3(1., .64, .28) * (1. - lag) * .7; size = .10; }
+            else {
+              if (b < 0.) AWAY vec3 d = position; if (ring) { d = normalize(vec3(d.x, d.y * .05, d.z)); float a = A.x * .7; d = vec3(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a) + d.z * .35, d.z * .93); }
+              p = A.xyz + d * R * (1. - exp(-drag * b)) - vec3(0., (willow ? .95 : .55) * b * b, 0.);
+              float f = 1. - (now - 1.1) / life, dim = 1. - lag, w = .75 + .25 * sin(uTime * 23. + own * 60.); if (!willow && own > .55 && f < .42) w = step(.72, fract(uTime * 7.3 + own * 31.)) * 3.2;
+              vC = (willow ? mix(vec3(1., .86, .52), vec3(1., .50, .13), smoothstep(0., 1.7, b)) : mix(vec3(1., .96, .88), H.rgb, smoothstep(0., .3, b))) * f * f * dim * sqrt(dim) * w * 1.2; size = (willow ? .13 : .115) * (1. - .55 * lag);
+            }
+          }
           vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; gl_PointSize = max(1.5, size * projectionMatrix[1][1] * uRes.y * .5 / max(1., -v.z)) * 2.; }`,
-      fragmentShader: /* glsl */ `${COMMON} varying vec3 vC; void main(){ float r = length(gl_PointCoord * 2. - 1.); float a = pow(max(0., 1. - r), 1.6); gl_FragColor = vec4(ray(vC * a * 7.), 1.); }`,
+      fragmentShader: /* glsl */ `${COMMON} varying vec3 vC; varying float vS; void main(){ float r = length(gl_PointCoord * 2. - 1.), a = vS > .5 ? pow(max(0., 1. - r), 2.4) * .30 : pow(max(0., 1. - r), 1.6); gl_FragColor = vec4(ray(vC * a * 7.), 1.); }`,
     });
-    this.mesh = new THREE.Points(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.layers.set(1);
+    this.mesh = new THREE.Points(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.visible = false;
   }
   frame(dt: number) {
-    if (!this.on || (this.wait -= dt) > 0) return; this.wait = .5 + Math.random() * 1.1; const i = this.next; this.next = (i + 1) % 6; const [x, y, z] = this.over; this.at[i].set(x + (Math.random() - .5) * 34, y + Math.random() * 8 - 3, z + (Math.random() - .5) * 8, this.mood.u.uTime.value); this.hue[i].setHSL(Math.random(), .95, .58); this.onBurst?.();
+    const now = this.mood.u.uTime.value; let live = this.on; this.light.set(0, 0, 0);
+    for (let i = 0; i < 6; i++) { const b = now - this.at[i].w - 1.1, h = this.hue[i]; if (b < 3.8) live = true; if (b > 0 && b < 2.6) { const k = .085 * Math.exp(-b * 2) * Math.min(1, b * 14); this.light.x += h.x * k; this.light.y += h.y * k; this.light.z += h.z * k; } }
+    this.mesh.visible = live; if (!this.on || (this.wait -= dt) > 0) return;
+    this.wait = .45 + Math.random() * 1.1; const i = this.next, [x, y, z] = this.over, sort = Math.random() < .5 ? 0 : Math.random() < .5 ? 1 : 2, c = new THREE.Color().setHSL(Math.random(), .95, .58); this.next = (i + 1) % 6;
+    this.at[i].set(x + (Math.random() - .5) * 34, y + Math.random() * 8 - 3, z + (Math.random() - .5) * 8, now); if (sort === 1) this.hue[i].set(1, .60, .22, 1); else this.hue[i].set(c.r, c.g, c.b, sort); this.onBurst?.();
   }
   dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); }
 }

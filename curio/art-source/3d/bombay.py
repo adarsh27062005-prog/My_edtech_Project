@@ -61,8 +61,7 @@ def palm_pot(s, x, z, h=1.5, name="palm-pot"):
 
 def flat_block(s, x, z, h, base=0., ry=0, name="flats", w=None, d=5.0, mat="charcoal"):
     """A block of flats: its painted front, with a body behind it. x, z = middle of the front, facing +z."""
-    w = w or h * .782
-    with s.at(x, base, z, ry): s.face([(-w / 2, 0, 0), (w / 2, 0, 0), (w / 2, h, 0), (-w / 2, h, 0)], f"pic:{name}", uvs=[(0, 0), (1, 0), (1, 1), (0, 1)]); s.box(0, 0, -d / 2 - .06, w * .9, h * .9, d, mat, skip="u")
+    with s.at(x, base, z, ry): fronts.FRONTS[name](s, w or h * .782, h, d)
 
 
 def tube_rail(s, a, b, h=1.0, y=0., gap=.16, mat="iron", posts=2.2):
@@ -91,6 +90,17 @@ def wire(s, a, b, sag=.3, r=.008, n=10, mat="black"):
     with s.props():
         for p, q in zip(P, P[1:]): s.beam(tuple(p), tuple(q), r * 2, r * 2, mat, ends=False)
     return P
+
+
+def cycle(s, mat="green", tyre="black"):
+    """A black roadster at the origin, pointing along +z, front wheel at +z."""
+    with s.props():
+        for z in (-.55, .55):
+            P = [(0, .34 + .33 * math.sin(i / 18 * math.tau), z + .33 * math.cos(i / 18 * math.tau)) for i in range(19)]
+            for a, b in zip(P, P[1:]): s.beam(a, b, .035, .035, tyre, ends=False)
+            for i in range(6): a = i / 6 * math.pi; s.beam((0, .34 + .32 * math.sin(a), z + .32 * math.cos(a)), (0, .34 - .32 * math.sin(a), z - .32 * math.cos(a)), .006, .006, "silver", ends=False)
+        for a, b in (((0, .34, -.55), (0, .82, -.18)), ((0, .82, -.18), (0, .85, .36)), ((0, .34, .55), (0, 1.02, .3)), ((0, .34, -.55), (0, .32, -.02)), ((0, .32, -.02), (0, .92, -.22)), ((0, .32, -.02), (0, .82, .36))): s.tube(a, b, .018, seg=6, mat=mat)
+        s.beam((-.28, 1.04, .26), (.28, 1.04, .26), .025, .025, "silver"); soft(s, 0, .92, -.24, .16, .06, .26, "leather", 3, nu=8, nv=4); s.beam((0, .72, -.8), (0, .72, -.35), .3, .03, "iron")
 
 
 def screen(s, x, y, z=0., w=.42, group=None, power=7, name="lock-screen", ry=0):

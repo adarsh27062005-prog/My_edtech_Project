@@ -7,7 +7,7 @@ import numpy as np, cv2
 from scipy import ndimage as ndi
 
 SKIN = {"palm", "f1", "f2", "f3", "f4", "thumb", "ear", "neck", "nape"}
-HAIR = {"bun", "braid", "plaitL", "plaitR", "fringe", "tail", "beard"}
+HAIR = {"bun", "braid", "plaitL", "plaitR", "fringe", "nape", "tail", "beard"}
 ROUGH = {"shoe": .40, "foot": .40, "bootShaft": .38, "belt": .42, "pouch": .5, "peak": .24, "button": .3, "brooch": .2, "bowL": .6, "bowR": .6, "scarf": .96, "scarfEnd": .96, "end": .96, "shawl": .95, "coat": .92, "pallu": .62, "veil": .6, "turban": .8, "collar": .7}
 MAYBE = {"head", "leg", "sleeve", "shoe"}      # painted cloth that may end on bare skin
 smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a + 1e-9), 0, 1))

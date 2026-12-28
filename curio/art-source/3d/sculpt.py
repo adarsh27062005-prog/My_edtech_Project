@@ -312,6 +312,8 @@ def bake(part: Part, sheet: Sheet, w, h, pad=3):
     col = col / np.maximum(total, 1e-9)
     if "under" in paint:
         view, x0, y0, x1, y1 = paint["under"]; c = swatch(sheet.rgb, (x0, y0, x1, y1), gu / (S - 1) * w, gv / (R - 1) * h); t = (smooth(.35, .75, -M[..., 1]) * (1 - smooth(.3, .6, -M[..., 2])))[..., None]; col = col * (1 - t) + c * .86 * t
+    if "calm" in paint:                          # painted folds the live light would only double: keep the tone, fade the blotches
+        k, r = paint["calm"]; wide = np.stack([ndi.gaussian_filter(col[..., c], r, mode=("nearest", "wrap") if part.wrap else "nearest") for c in range(3)], -1); col = wide + (col - wide) * (1 - k)
     return np.clip(col, 0, 1)
 
 
@@ -459,4 +461,5 @@ def glb(path, parts, rig: Rig, tex, scale, extras=None, quality=88, name="person
     js = json.dumps(gl, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4); bn = b"".join(chunks)
     out = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(bn)) + struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(bn), 0x004E4942) + bn
     Path(path).parent.mkdir(parents=True, exist_ok=True); Path(path).write_bytes(out)
+    import crown; crown.close(path)          # the hair shell is open at the very top
     return {"points": len(pos), "triangles": len(idx), "kb": round(len(out) / 1024), "texture kb": round(len(buf.getvalue()) / 1024)}

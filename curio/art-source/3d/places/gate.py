@@ -12,9 +12,10 @@ GW = 1.9                                           # half the gateway
 # ------------------------------------------------ the ground
 def puddle(x, z): return max(0, min(1, .5 + .5 * math.sin(x * 1.1 + z * .7) * math.cos(z * 1.3 - x * .4)))
 s.grid(lambda u, v: (-26 + 52 * u, 0, 12 - 9.4 * v), 60, 12, "mix:asphalt|asphalt|asphalt~wet", uv=lambda u, v: (-26 + 52 * u, -(12 - 9.4 * v)), col=lambda u, v: puddle(-26 + 52 * u, 12 - 9.4 * v))
+s.quad((-60, -.04, 34), (60, -.04, 34), (60, -.04, -34), (-60, -.04, -34), "asphalt"); s.box(0, 0, 14.6, 92, .14, 5.2, "concrete~wet", skip="ub"); s.box(0, 0, 11.93, 92, .17, .16, "concrete~wet", skip="u")
 s.box(0, 0, 1.45, 52, .12, 2.3, "concrete~wet", skip="ub"); s.data["levels"] = [[-26, .3, 26, 2.6, .12, .12, "z"]]
 def path(x, z): return 1 - smoothstep(1.25, 1.9, abs(x - 1.1 * math.sin((z + 1) * .16)))
-s.grid(lambda u, v: (X0 - 6 + (X1 - X0 + 12) * u, .0, .3 - 14 * v), 46, 28, "mix:leaves|mud|concrete~wet", uv=lambda u, v: (X0 - 6 + (X1 - X0 + 12) * u, -(.3 - 14 * v)), col=lambda u, v: max(path(X0 - 6 + (X1 - X0 + 12) * u, .3 - 14 * v), .3 * puddle(X0 - 6 + (X1 - X0 + 12) * u, .3 - 14 * v)))
+s.grid(lambda u, v: (X0 - 6 + (X1 - X0 + 12) * u, .0, .3 - 14 * v), 46, 28, "mix:turf|mud|concrete~wet", uv=lambda u, v: (X0 - 6 + (X1 - X0 + 12) * u, -(.3 - 14 * v)), col=lambda u, v: max(path(X0 - 6 + (X1 - X0 + 12) * u, .3 - 14 * v), .3 * puddle(X0 - 6 + (X1 - X0 + 12) * u, .3 - 14 * v)))
 
 # ------------------------------------------------ the wall and its gate
 def run(a, b, h=2.55):
@@ -25,12 +26,11 @@ def run(a, b, h=2.55):
 run(-26, -GW - .5); run(GW + .5, 26)
 for x in (-GW - .28, GW + .28):
     s.box(x, 0, 0, .62, 3.0, .62, "stucco", skip="u"); s.box(x, 3.0, 0, .8, .12, .8, "concrete~wet"); s.box(x, 0, 0, .72, .45, .72, "concrete", skip="u"); s.box(x, 2.55, 0, .68, .08, .68, "concrete"); s.block(x, 0, .7, .75, h=3.2)
-    with s.props(): s.lathe(x, 3.12, 0, [(.08, 0), (.05, .05), (.05, .12), (.16, .2), (.2, .34), (.15, .5), (.05, .56), (0, .57)], 12, "glow")
+    with s.props(): s.lathe(x, 3.12, 0, [(.10, 0), (.06, .04), (.055, .13), (.09, .145)], 16, "ironwork"); s.lathe(x, 3.12, 0, [(.09, .145)] + [(.20 * math.cos(a), .34 + .20 * math.sin(a)) for a in [math.radians(-66 + 12 * k) for k in range(13)]] + [(0, .54)], 24, "glow")
     s.lamp(x, 3.42, .35, BULB, 110, .16, group="lamps", glow=2.3); s.lamp(x, 3.42, -.35, BULB, 60, .16, group="lamps")
 for side in (-1, 1):
     with s.mover(f"leaf-{'l' if side < 0 else 'r'}", side * GW, 0.02, 0, 0, w=GW):
-        X = -side * GW / 2
-        for k in (1, -1): s.face([(X - k * GW / 2, 0, k * .02), (X + k * GW / 2, 0, k * .02), (X + k * GW / 2, 2.9, k * .02), (X - k * GW / 2, 2.9, k * .02)], "pic:gate-leaf", uvs=[(0, 0), (1, 0), (1, 1), (0, 1)] if side * k < 0 else [(1, 0), (0, 0), (0, 1), (1, 1)])
+        fronts.gate_leaf(s, GW - .02, 2.9, -side)
 s.block(0, 0, GW * 2, .3, h=1.2)
 # the lock beside the gate, and the camera that watches it
 with s.at(GW + 1.45, .12, .17): s.box(0, .85, .0, .62, .82, .07, "steel"); screen(s, 0, 1.3, .035, .5, "screen", 9)
@@ -89,7 +89,7 @@ s.exit("to-hall", (0, -9.6), (0, 1.5, HZ + .1))
 for side in (-1, 1): s.box(side * 15.4, 0, -6.2, .34, 3.2, 12.4, "stucco", skip="u"); s.box(side * 15.4, 3.2, -6.2, .5, .1, 12.4, "concrete~wet"); s.box(side * 12.6, 0, -12.6, 6.0, 3.2, .34, "stucco", skip="u"); s.box(side * 12.6, 3.2, -12.6, 6.0, .1, .5, "concrete~wet")
 for x, z, h, ry in ((-30, 4, 13, 72), (31, 3, 14, -74), (-24, -20, 15, 20), (25, -21, 16, -20)): flat_block(s, x, z, h, 0, ry)
 # ------------------------------------------------ across the road
-for i, (x, h) in enumerate(((-19, 11), (-10, 13), (0, 11.5), (10, 13.5), (19.5, 12))): flat_block(s, x, 15.5 + (i % 2) * .6, h, 0, 180)
+for i, (x, h) in enumerate(((-19, 11), (-10, 13), (0, 11.5), (10, 13.5), (19.5, 12))): flat_block(s, x, 15.5 + (i % 2) * .6, h, .1, 180)
 for x in (-11, 4.5):
     with s.props(): s.tube((x, 0, 9.6), (x, 5.6, 9.6), .07, .05, 8, "iron"); s.beam((x, 5.5, 9.6), (x, 5.8, 8.3), .05, .05, "iron"); s.box(x, 5.66, 8.2, .22, .12, .5, "iron")
     s.lamp(x, 5.55, 8.2, BULB, 260, .2, kind="spot", area=125, group="lamps"); s.fx("glow", x, 5.6, 8.2, size=2.2, color=[1, .62, .3], group="lamps")

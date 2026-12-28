@@ -6,6 +6,8 @@ import type { Tip } from "./staging";
 export type Prompt = { label: string; kind: "look" | "talk" | "go" | "use"; x: number; y: number; use: () => void; done?: boolean };
 
 interface Walk {
+  /** How much of the opening screen's world has arrived, 0 to 1. */
+  loaded: number;
   /** The puzzle or the talk of this beat may show. False while the player still has to walk to it. */
   open: boolean;
   /** No 3D here: the paintings show, and every beat opens at once. */
@@ -25,4 +27,4 @@ interface Walk {
   controls: boolean;
 }
 
-export const useWalk = create<Walk>()(() => ({ open: false, simple: false, task: null, near: null, hover: null, line: null, tip: null, seen: null, toast: null, controls: false }));
+export const useWalk = create<Walk>()(() => ({ loaded: 0, open: false, simple: false, task: null, near: null, hover: null, line: null, tip: null, seen: null, toast: null, controls: false }));

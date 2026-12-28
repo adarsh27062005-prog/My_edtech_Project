@@ -106,7 +106,7 @@ def chimney(s, x, y, z, h=1.6, w=.8, d=.6, mat="brick", smoke=True, pots=2, snow
     s.box(x, y, z, w, h, d, mat, skip="u"); s.box(x, y + h, z, w + .16, .14, d + .16, mat)
     if snow: s.snow_cap(x, y + h + .13, z, w, d, .12, over=.04)
     for i in range(pots):
-        px = x + (i - (pots - 1) / 2) * w * .5
+        px = x + (i - (pots - 1) / 2) * w * min(.5, .8 / max(1, pots - 1))          # all of them on the stack, however many
         s.lathe(px, y + h + .14, z, [(.13, 0), (.1, .1), (.1, .36), (.13, .4), (.13, .45), (.09, .45)], 9, "brick")
     if smoke: s.fx("smoke", x, y + h + .6, z, rate=1)
 

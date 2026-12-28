@@ -3,16 +3,18 @@ import type { PlaceInfo, V2 } from "./place";
 // The floor plan: what stops you, how to get from here to there, and what blocks the camera.
 
 const CELL = .25, BODY = .3;
+type Rect = { x: number; z: number; c: number; s: number; hw: number; hd: number; h: number };
+const rect = ([x, z, w, d, ry, h]: PlaceInfo["blocks"][number]): Rect => { const t = (ry * Math.PI) / 180; return { x, z, c: Math.cos(t), s: Math.sin(t), hw: w / 2, hd: d / 2, h }; };
 
 export class Floor {
-  private rects: { x: number; z: number; c: number; s: number; hw: number; hd: number; h: number }[]; private rounds: { x: number; z: number; r: number; h: number }[];
+  private rects: Rect[]; /** Where only the camera may not go. */ private shy: Rect[]; private rounds: { x: number; z: number; r: number; h: number }[];
   private levels: NonNullable<PlaceInfo["levels"]>; readonly bounds: V2[]; private x0: number; private z0: number; readonly nx: number; readonly nz: number; private open: Uint8Array;
   /** People and other things that move or come and go. */
   extra: { x: number; z: number; r: number }[] = [];
 
-  constructor(info: Pick<PlaceInfo, "blocks" | "rounds" | "bounds" | "levels">) {
+  constructor(info: Pick<PlaceInfo, "blocks" | "rounds" | "bounds" | "levels" | "shy">) {
     this.levels = info.levels ?? [];
-    this.rects = info.blocks.map(([x, z, w, d, ry, h]) => { const t = (ry * Math.PI) / 180; return { x, z, c: Math.cos(t), s: Math.sin(t), hw: w / 2, hd: d / 2, h }; });
+    this.rects = info.blocks.map(rect); this.shy = (info.shy ?? []).map(rect);
     this.rounds = info.rounds.map(([x, z, r, h]) => ({ x, z, r, h })); this.bounds = info.bounds;
     const xs = info.bounds.map((b) => b[0]), zs = info.bounds.map((b) => b[1]); this.x0 = Math.min(...xs); this.z0 = Math.min(...zs);
     this.nx = Math.ceil((Math.max(...xs) - this.x0) / CELL) + 1; this.nz = Math.ceil((Math.max(...zs) - this.z0) / CELL) + 1; this.open = new Uint8Array(this.nx * this.nz);
@@ -74,9 +76,9 @@ export class Floor {
   }
 
   /** How far (0 to 1) a straight look from a to b gets before something taller than h is in the way. */
-  sight(ax: number, az: number, bx: number, bz: number, h: number, pad = .16): number {
+  sight(ax: number, az: number, bx: number, bz: number, h: number, pad = .16, /** Also keep out from under awnings: for the camera that follows the player. */ shy = false): number {
     let best = 1; const dx = bx - ax, dz = bz - az;
-    for (const q of this.rects) {
+    for (const list of shy ? [this.rects, this.shy] : [this.rects]) for (const q of list) {
       if (q.h < h) continue; const ox = ax - q.x, oz = az - q.z, lx = ox * q.c - oz * q.s, lz = ox * q.s + oz * q.c, vx = dx * q.c - dz * q.s, vz = dx * q.s + dz * q.c; let t0 = 0, t1 = 1;
       if (Math.abs(lx) < q.hw + pad && Math.abs(lz) < q.hd + pad) continue;
       for (const [o, v, half] of [[lx, vx, q.hw + pad], [lz, vz, q.hd + pad]]) { if (Math.abs(v) < 1e-6) { if (Math.abs(o) > half) { t0 = 2; break; } continue; } let a = (-half - o) / v, b = (half - o) / v; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); }

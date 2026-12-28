@@ -210,5 +210,5 @@ for x, z in ((-6, 2), (8, 0), (16, -10)): s.fx("snowfall", x, 0, z)
 if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     fast = "fast" in a
-    build(s, 1024 if fast else 2048, 24 if fast else 220, sky=(.23, .32, .54), sky_power=1.0, moon=dict(color=(.55, .7, 1), power=1.1, aim=(-.45, -1, -.35), soft=5),
+    build(s, 1024 if fast else 2048, 24 if fast else 220, sky=(.23, .32, .54), sky_power=.75, moon=dict(color=(.55, .7, 1), power=2.5, aim=(-.8, -.75, -.6), soft=3),
           weights=lambda c, m: .3 if c.z > 7 or c.z < -36 or abs(c.x) > 28 or c.y > 7 else .8 if m == "snow" and c.y < 1.6 and c.z > -12 else .55 if m == "snow" or c.z < -20 else 1.15 if m.startswith("mix:") else 1)

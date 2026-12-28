@@ -319,7 +319,7 @@ s.spot("kitchen", (.35, kz + 1.25), (.42, .85, kz + .4))
 with on_wall(s, W, D, "front"):
     s.face([(-1.2, 0, -.28), (1.2, 0, -.28), (1.2, 2.8, -.28), (-1.2, 2.8, -.28)], "black"); s.picture("pic:door-store-lit", 0, 0, -.06, 2.36, 2.8); [s.box(k * 1.27, 0, .03, .16, 2.85, .12, "oak", skip="bu") for k in (-1, 1)]; s.box(0, 2.8, .04, 2.75, .2, .15, "oak", skip="b"); s.exit("to-street", (0, 1.1), (0, 1.5, .1))
     for x in (-4.1, 4.1):
-        s.quad((x - 1.8, .6, -.29), (x + 1.8, .6, -.29), (x + 1.8, 3.2, -.29), (x - 1.8, 3.2, -.29), "steam"); s.box(x, .52, -.05, 3.7, .08, .6, "floor")
+        fronts.pane(s, x - 1.8, .6, x + 1.8, 3.2, -.29, "out", (4, 2)); s.box(x, .52, -.05, 3.7, .08, .6, "floor")
         for i in range(5): s.box(x - 1.77 + i * .885, .6, -.25, .06, 2.6, .05, "oak", skip="b")
         s.box(x, 2.5, -.25, 3.6, .06, .05, "oak", skip="b"); [s.lamp(x, 1.9, .1, c, p, kind="area", area=(3.0, 2.0), aim=(0, -.3, 1), group=g) for g, c, p in (("day", DAY, 150), ("moon", MOON, 60))]; [s.lamp(x, 1.9, .8, c, p, kind="area", area=(3.0, 2.0), aim=(0, 0, -1), group=g) for g, c, p in (("day", DAY, 34), ("moon", MOON, 20))]
         for i, n_ in enumerate(("stand-coat", "stand-dress", "stand-coat")): w_ = .72 if n_ == "stand-coat" else .86; s.picture(f"cut:{n_}", x - 1.05 + i * 1.05, .6, -.02, w_, w_ / (.458 if n_ == "stand-coat" else .552), flip=True)

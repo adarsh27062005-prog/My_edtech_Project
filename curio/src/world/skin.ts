@@ -11,12 +11,12 @@ import { reach, weigh, type Lamp } from "./shadow";
 
 export type SkinLight = {
   uCube: { value: THREE.Vector3[] }; uFade: { value: number }; uTintBody: { value: THREE.Color }; uGhost: { value: number }; uBlink: { value: number }; uEyes: { value: THREE.Vector4[] }; uMouth: { value: THREE.Vector4 }; uTalk: { value: number };
-  /** Two lamps: where each hangs and the square of how far that is (0: from very far, then it is a direction), and its light right here with the number of its live shadow. */ uKey: { value: THREE.Vector4[] }; uKeyC: { value: THREE.Vector4[] };
+  /** Two lamps: where each hangs and the square of how far that is (0: from very far, then it is a direction), and its light right here with the number of its live shadow. */ uKey: { value: THREE.Vector4[] }; uKeyC: { value: THREE.Vector4[] }; /** Half as wide as each lamp is: a window gives a broad, soft highlight, a candle a small one. */ uKeyS: { value: number[] };
 };
 export const skinLight = (): SkinLight => ({
   uCube: { value: Array.from({ length: 6 }, () => new THREE.Vector3(.5, .5, .5)) }, uFade: { value: 1 }, uTintBody: { value: new THREE.Color(1, 1, 1) }, uGhost: { value: 0 }, uBlink: { value: 0 },
   uEyes: { value: [new THREE.Vector4(-1, -1, 1, 1), new THREE.Vector4(-1, -1, 1, 1)] }, uMouth: { value: new THREE.Vector4(-1, -1, 1, 1) }, uTalk: { value: 0 },
-  uKey: { value: [new THREE.Vector4(0, 1, 0, 0), new THREE.Vector4(0, 1, 0, 0)] }, uKeyC: { value: [new THREE.Vector4(0, 0, 0, -1), new THREE.Vector4(0, 0, 0, -1)] },
+  uKey: { value: [new THREE.Vector4(0, 1, 0, 0), new THREE.Vector4(0, 1, 0, 0)] }, uKeyC: { value: [new THREE.Vector4(0, 0, 0, -1), new THREE.Vector4(0, 0, 0, -1)] }, uKeyS: { value: [.05, .05] },
 });
 
 /** What the stage knows about the lamps of the place that is open. */
@@ -33,7 +33,7 @@ export class Keys {
     const P = this.power, held = this.slots.map((s) => s.lamp); let a = -1, b = -1; const v = (i: number) => (i < 0 ? .004 : P[i] * (held.includes(i) ? 1.2 : 1)); for (let i = 0; i < P.length; i++) if (v(i) > v(a)) { b = a; a = i; } else if (v(i) > v(b)) b = i;
     this.slots.forEach((s, n) => {
       const stays = s.lamp >= 0 && (s.lamp === a || s.lamp === b); s.on = stays ? Math.min(1, s.on + (now ? 1 : dt * 3.5)) : Math.max(0, s.on - (now ? 1 : dt * 3.5)); const other = this.slots[1 - n].lamp; if (s.on <= 0) { s.lamp = a >= 0 && other !== a ? a : b >= 0 && other !== b ? b : -1; if (now && s.lamp >= 0) s.on = 1; }
-      const K = light.uKey.value[n], c = light.uKeyC.value[n]; if (s.lamp < 0 || s.on <= 0) { c.set(0, 0, 0, -1); return; } const l = W.lamps[s.lamp], far = l.kind === "sun", y = at.y + 1.05, d = far ? new THREE.Vector3(-l.aim[0], -l.aim[1], -l.aim[2]) : new THREE.Vector3(l.at[0] - at.x, l.at[1] - y, l.at[2] - at.z), r2 = Math.max(.12, d.lengthSq()); if (far) { d.normalize(); K.set(d.x, d.y, d.z, 0); } else { K.set(l.at[0], l.at[1], l.at[2], r2); d.normalize(); }
+      const K = light.uKey.value[n], c = light.uKeyC.value[n]; if (s.lamp < 0 || s.on <= 0) { c.set(0, 0, 0, -1); return; } const l = W.lamps[s.lamp], far = l.kind === "sun"; light.uKeyS.value[n] = l.kind === "area" && l.area ? Math.sqrt(l.area[0] * l.area[1]) * .55 : Math.max(.03, l.size * .5); const y = at.y + 1.05, d = far ? new THREE.Vector3(-l.aim[0], -l.aim[1], -l.aim[2]) : new THREE.Vector3(l.at[0] - at.x, l.at[1] - y, l.at[2] - at.z), r2 = Math.max(.12, d.lengthSq()); if (far) { d.normalize(); K.set(d.x, d.y, d.z, 0); } else { K.set(l.at[0], l.at[1], l.at[2], r2); d.normalize(); }
       const e = reach(l, at.x, y, at.z), tone = W.tone(l.group), E = new THREE.Vector3((tone?.r ?? l.color[0]) * e, (tone?.g ?? l.color[1]) * e, (tone?.b ?? l.color[2]) * e), all = lum(E); if (all < 1e-4) { c.set(0, 0, 0, -1); return; }
       // How much of the lamp gets here at all is written in the soft light: a side it should light, but does not, lies in shade.
       let seen = 1; const face = [d.x, -d.x, d.y, -d.y, d.z, -d.z]; for (let i = 0; i < 6; i++) if (face[i] > .32) seen = Math.min(seen, lum(C[i]) / (all * face[i])); seen = Math.max(0, seen);
@@ -45,7 +45,7 @@ export class Keys {
 
 const SKIN_V = /* glsl */ `
 #include <skinning_pars_vertex>
-varying vec2 vUv; varying vec3 vP, vN;
+varying vec2 vUv; varying vec3 vP; centroid varying vec3 vN;
 void main(){
   vUv = uv; vec3 objectNormal = normal;
   #include <skinbase_vertex>
@@ -58,27 +58,36 @@ void main(){
 
 const SKIN_F = /* glsl */ `
 precision highp sampler2DShadow;
+#define OWN
 ${COMMON}
 ${LIVE}
 #ifndef DIRECT
 ${AROUND}
 #endif
-uniform sampler2D map, uMade; uniform vec3 uCube[6]; uniform vec3 uTintBody; uniform float uFade, uGhost, uBlink, uTalk; uniform vec4 uEyes[2]; uniform vec4 uMouth, uKey[2], uKeyC[2];
+uniform sampler2D map, uMade; uniform vec3 uCube[6]; uniform vec3 uTintBody; uniform float uFade, uGhost, uBlink, uTalk; uniform vec4 uEyes[2]; uniform vec4 uMouth, uKey[2], uKeyC[2]; uniform float uKeyS[2];
 #ifdef LIVE
-uniform sampler2DShadow uStill; uniform mat4 uStillM; uniform float uStillOn;
+uniform sampler2DShadow uStill; uniform sampler2D uBare; uniform mat4 uStillM; uniform float uStillOn;
 /** What the house and the trees leave of the moonlight here. */
 float still(vec3 p){
-  if (uStillOn < .5) return 1.; vec3 q = (uStillM * vec4(p, 1.)).xyz; if (max(abs(q.x - .5), abs(q.y - .5)) > .5 || q.z > 1.) return 1.; float a = ign(gl_FragCoord.xy) * 6.2832, s = 0., px = 1.6 / float(textureSize(uStill, 0).x);
-  for (int k = 0; k < 6; k++) { float r = sqrt((float(k) + .5) / 6.), t = float(k) * 2.39996 + a; s += textureGrad(uStill, vec3(q.xy + vec2(cos(t), sin(t)) * r * px, q.z - .0012), vec2(0), vec2(0)); } return s / 6.;
+  if (uStillOn < .5) return 1.; vec3 q = (uStillM * vec4(p, 1.)).xyz; if (max(abs(q.x - .5), abs(q.y - .5)) > .5 || q.z > 1.) return 1.; float s = 0., px = 1.7 / float(textureSize(uStill, 0).x);
+  for (int k = 0; k < 12; k++) { float r = sqrt((float(k) + .5) / 12.), t = float(k) * 2.39996; s += textureGrad(uStill, vec3(q.xy + vec2(cos(t), sin(t)) * r * px, q.z - .0012), vec2(0), vec2(0)); } return s / 12.;
 }
 #endif
-varying vec2 vUv; varying vec3 vP, vN;
-float bayer(vec2 p){ vec2 q = floor(mod(p, 4.)); float a = mod(q.x + q.y * 2., 4.) * .25; return fract(a + hash(q) * .999); }
+varying vec2 vUv; varying vec3 vP; centroid varying vec3 vN;
+/** A wide lamp close by smears its highlight. */
+float broad(float rough, float wide){ return sqrt(min(rough * rough + wide, 1.)); }
 vec3 side(vec3 n){ vec3 s = n * n; return s.x * (n.x > 0. ? uCube[0] : uCube[1]) + s.y * (n.y > 0. ? uCube[2] : uCube[3]) + s.z * (n.z > 0. ? uCube[4] : uCube[5]); }
 float grey(vec2 uv){ return dot(texture2D(map, uv).rgb, vec3(.3, .55, .15)); }
+#ifdef LIVE
+/** Somebody nobody can see: the room behind them, bent by their body as by a pane of old glass that never stands quite still, each colour a little differently. */
+vec3 glass(vec3 n, float slant, float dist){
+  vec2 at = gl_FragCoord.xy * uView.zw; vec3 m = mat3(viewMatrix) * n; float t = uTime, a = noise(vP.xy * 5. + vec2(t * .25, -t * .8)) * .65 + noise(vP.xy * 13. - vec2(0., t * 1.1)) * .35, b = noise(vP.zy * 5. + vec2(t * .3, -t * .7)) * .65 + noise(vP.zy * 13. + vec2(t * .4, -t)) * .35;
+  vec2 bend = (-m.xy * (.30 + .70 * slant) * .16 + (vec2(a, b) - .5) * .045) * min(1.4, 1.7 / dist) * vec2(uView.y * uView.z, 1.);
+  return vec3(textureLod(uBare, at + bend * .88, 0.).r, textureLod(uBare, at + bend, 0.).g, textureLod(uBare, at + bend * 1.14, 0.).b);
+}
+#endif
 void main(){
   float dist = distance(vP, cameraPosition);
-  if (uFade < 1. && bayer(gl_FragCoord.xy) >= uFade) discard;
   vec2 uv = vUv, ball = vec2(0); float lid = 0., eye = 0.;
   for (int i = 0; i < 2; i++) { vec4 e = uEyes[i]; vec2 q = (uv - e.xy) / e.zw; float in_ = step(max(abs(q.x), abs(q.y)), 1.); if (in_ > 0.) { ball = q; eye = 1.; if (uBlink > .01) { float y = q.y * .5 + .5; if (y < uBlink) { uv.y = e.y - e.w * 1.15; lid = smoothstep(.12, 0., uBlink - y) * (1. - q.x * q.x); eye = 0.; } } } }
   vec3 t = texture2D(map, uv).rgb * uTintBody; t = mix(t, vec3(.03, .015, .012), lid * .85);
@@ -86,12 +95,15 @@ void main(){
   if (uTalk > .01) { vec2 q = (vUv - uMouth.xy) / uMouth.zw; q.y = (q.y - uTalk * .5) / max(uTalk, .05); float m = 1. - smoothstep(.75, 1., length(q)); t = mix(t, mix(vec3(.05, .012, .012), vec3(.32, .06, .06), smoothstep(-.1, .9, q.y)), m); skin *= 1. - m; hair *= 1. - m; rough = mix(rough, .35, m); }
   t = mix(t, vec3(dot(t, vec3(.3, .55, .15))) * vec3(1.05, 1., .95), skin * .16);
   float outer = gl_FrontFacing ? 1. : .40; vec3 g = normalize(vN) * (gl_FrontFacing ? 1. : -1.), n = g, v = normalize(cameraPosition - vP); float cloth = (1. - skin) * (1. - hair) * (1. - eye) * smoothstep(.55, .8, rough);
+  #ifdef LIVE
+  { float k = 1. - uGhost; skin *= k; hair *= k; cloth *= k; eye *= k; rough = mix(.17, rough, k); }
+  #endif
   #ifndef DIRECT
   // The painter's folds, seams and wrinkles stand out a little, cloth shows its threads and the eye is a ball.
   float near = 1. - smoothstep(6., 15., dist); if (near > 0.) {
     vec3 px = dFdx(vP), py = dFdy(vP); vec2 ux = dFdx(vUv), uy = dFdy(vUv), one = 1. / vec2(textureSize(map, 0)); float step_ = max(1., 1.3 * one.x / max(max(length(ux), length(uy)), 1e-6)), h0 = grey(uv), hx = grey(uv + ux * step_) - h0, hy = grey(uv + uy * step_) - h0;
     vec3 a = cross(py, g), b = cross(g, px); float det = dot(px, a), turn = sign(det), deep = mix(mix(.0075, .0022, skin), .006, hair) * (1. - eye) * near / step_; vec3 bump = clamp(turn * (hx * a + hy * b) * deep / max(abs(det), 1e-9), -1.2, 1.2);
-    float way = sign(ux.x * uy.y - ux.y * uy.x); vec3 T = normalize(px * uy.y - py * ux.y) * way, B = normalize(py * ux.x - px * uy.x) * way; vec2 w = vUv * 3217.; float fine = 1. - smoothstep(.35, .95, max(length(ux), length(uy)) * 1024.); if (fine > 0. && cloth > .1) { vec2 s = sin(w), c = cos(w); bump += (T * c.x * s.y + B * s.x * c.y) * .20 * fine * cloth; t *= 1. + s.x * s.y * .10 * fine * cloth; }
+    float way = sign(ux.x * uy.y - ux.y * uy.x); vec3 T = normalize(px * uy.y - py * ux.y) * way, B = normalize(py * ux.x - px * uy.x) * way; vec2 w = vUv * 4700.; float fine = 1. - smoothstep(.35, .95, max(length(ux), length(uy)) * 1500.); if (fine > 0. && cloth > .1) { vec2 s = sin(w), c = cos(w); bump += (T * c.x * s.y + B * s.x * c.y) * .20 * fine * cloth; t *= 1. + s.x * s.y * .10 * fine * cloth; }
     n = normalize(g - bump + (T * ball.x + B * ball.y) * eye * .42);
   }
   // Rain on their shoulders.
@@ -107,7 +119,7 @@ void main(){
   vec3 lit = soft, shine = vec3(0); float f0 = mix(mix(mix(.022, .045, smoothstep(.6, .4, rough)), .028, skin), .032, eye);
   vec3 down = normalize(vec3(0., -1., 0.) + g * g.y + vec3(1e-4)); float strand = grey(uv) - .12;
   for (int i = 0; i < 2; i++) {
-    vec3 c = uKeyC[i].rgb; if (c.r + c.g + c.b <= 0.) continue; vec4 K = uKey[i]; vec3 l = K.w > 0. ? K.xyz - vP : K.xyz; float r2 = dot(l, l); l /= sqrt(r2); if (K.w > 0.) c *= min(K.w / r2, 2.6);
+    vec3 c = uKeyC[i].rgb; if (c.r + c.g + c.b <= 0.) continue; vec4 K = uKey[i]; vec3 l = K.w > 0. ? K.xyz - vP : K.xyz; float r2 = dot(l, l), wide = K.w > 0. ? min(uKeyS[i] * inversesqrt(r2) * .5, .5) : .01; l /= sqrt(r2); if (K.w > 0.) c *= min(K.w / r2, 2.6);
     float s = 1.;
     #ifdef CAST
     if (uKeyC[i].a > -.5) s = shade(int(uKeyC[i].a + .5), vP, g * 1.6);
@@ -118,8 +130,8 @@ void main(){
     float gl = dot(g, l); vec3 w = skin * vec3(.34, .18, .12) + vec3(hair * .22 + cloth * .06), d = clamp((dot(n, l) + w) / ((1. + w) * (1. + w)), 0., 1.); vec3 S = mix(vec3(s), pow(vec3(max(s, 0.)), vec3(.62, .95, 1.12)), skin); lit += c * d * S;
     float face = s * smoothstep(0., .14, gl);
     #ifndef DIRECT
-    vec3 hv = normalize(l + v), T1 = normalize(down + n * (.10 + strand * .7)), T2 = normalize(down + n * (-.16 + strand * .5)); float a1 = dot(T1, hv), a2 = dot(T2, hv);
-    vec3 run = vec3(.055 * pow(max(1. - a1 * a1, 0.), 60.)) + t * .55 * pow(max(1. - a2 * a2, 0.), 14.); float spot = glint(n, v, l, max(rough, .10)) * (f0 + (1. - f0) * pow(1. - max(dot(hv, v), 0.), 5.)); if (skin > .01) spot += skin * .35 * glint(g, v, l, .30) * f0;
+    vec3 hv = normalize(l + v), T1 = normalize(down + n * (.10 + clamp(strand, -.1, .16) * .7)), T2 = normalize(down + n * (-.16 + clamp(strand, -.1, .16) * .5)); float a1 = dot(T1, hv), a2 = dot(T2, hv);
+    float round_ = max(dot(g, hv), 0.); round_ *= round_ * round_; vec3 run = (vec3(.026 * pow(max(1. - a1 * a1, 0.), 60.)) + t * .45 * pow(max(1. - a2 * a2, 0.), 14.)) * round_ * round_; float spot = glint(n, v, l, broad(max(mix(rough, .56, skin * .7), .10), wide)) * (f0 + (1. - f0) * pow(1. - max(dot(hv, v), 0.), 5.)); if (skin > .01) spot += skin * .16 * glint(g, v, l, broad(.36, wide)) * f0;
     shine += c * 3.14159 * face * mix(vec3(spot), run * max(gl, 0.), hair);
     // Wool and cotton catch the light at their edge.
     lit += c * cloth * s * pow(slant, 3.) * (.35 + .65 * clamp(gl + .4, 0., 1.)) * .55;
@@ -129,11 +141,20 @@ void main(){
   float rim = pow(slant, 3.2); vec3 c = (t * (lit + torch(vP, n)) + rim * (.35 + .65 * max(n.y, 0.)) * all * vec3(.55, .68, .95) * .45 * step(.5, outer)) * outer;
   #else
   lit += cloth * pow(slant, 3.) * all * .5; vec3 hand = torch(vP, n); lit += hand; float rim = pow(slant, 3.2);
-  vec2 e = mirrored(rough, nv); vec3 r = reflect(-v, n); shine += around(vP, r, rough) * (f0 * e.x + e.y) * open_ * (1. - hair * .5) * (1. - cloth * .6) + hand * .06 * (1. - rough);
+  vec2 e = mirrored(rough, nv); vec3 r = reflect(-v, n); shine += around(vP, r, rough) * (f0 * e.x + e.y * (1. - hair * .85)) * open_ * (1. - hair * .5) * (1. - cloth * .6) * mix(1., .35, smoothstep(.15, -.35, r.y)) + hand * .06 * (1. - rough);
   vec3 c = (t * lit + shine + rim * (.35 + .65 * max(n.y, 0.)) * all * vec3(.55, .68, .95) * .22 * step(.5, outer)) * outer;
   #endif
+  #ifndef LIVE
   if (uGhost > 0.) { float w = noise(vP.xy * 7. + uTime * .9) * .5 + noise(vP.zy * 15. - uTime * 1.3) * .5; c = mix(c, vec3(.62, .8, 1.) * (.15 + rim * 1.3 + smoothstep(.58, .8, w) * .14), uGhost); }
-  gl_FragColor = vec4(finish(c, dist, vP.y), uGhost > 0. ? mix(1., clamp(.07 + rim * .85, 0., .75), uGhost) : 1.);
+  #endif
+  #ifdef LIVE
+  c = finish(c, dist, vP.y);
+  if (uGhost > 0.) { float w = noise(vP.xy * 3.1 + vec2(uTime * .22, -uTime * .5)) * .6 + noise(vP.zy * 7.3 - uTime * .4) * .4, vein = smoothstep(.030, 0., abs(w - .5)) * (.25 + .75 * slant); vec3 cool = vec3(.50, .78, 1.) * (dot(all, vec3(.3, .5, .2)) * .6 + .026);
+    c = mix(c, glass(normalize(mix(g, n, .5)), slant, dist) * mix(vec3(1.), vec3(.74, .86, .94), .25 + .75 * slant) + shine * outer + cool * (rim * 1.5 + pow(slant, 1.4) * .22 + vein * .55), smoothstep(0., 1., uGhost)); }
+  gl_FragColor = vec4(c, uFade);
+  #else
+  gl_FragColor = vec4(finish(c, dist, vP.y), uFade * (uGhost > 0. ? mix(1., clamp(.07 + rim * .85, 0., .75), uGhost) : 1.));
+  #endif
 }`;
 const SHADOW_V = /* glsl */ `
 #include <skinning_pars_vertex>
@@ -147,8 +168,12 @@ void main(){
 }`;
 
 export function skinMaterial(map: THREE.Texture, made: THREE.Texture, mood: Mood, light: SkinLight): THREE.ShaderMaterial {
-  const still: Record<string, THREE.IUniform> = PIPE.live ? { uStill: mood.still.d, uStillM: mood.still.m, uStillOn: mood.still.on } : {};
+  const still: Record<string, THREE.IUniform> = PIPE.live ? { uStill: mood.still.d, uStillM: mood.still.m, uStillOn: mood.still.on, uBare: mood.bare } : {};
   return new THREE.ShaderMaterial({ name: "person", defines: pipe(), vertexShader: SKIN_V, fragmentShader: SKIN_F, side: THREE.DoubleSide, uniformsGroups: [mood.parcel.group], uniforms: { ...mood.pics, ...still, ...light, map: { value: map }, uMade: { value: made } } });
+}
+/** Drawn just before somebody who is see-through: it only notes how near their nearest surface is, so that their far side never shows through them. */
+export function frontOf(skin: THREE.ShaderMaterial): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({ name: "front", defines: pipe(), vertexShader: SKIN_V, fragmentShader: "void main(){ gl_FragColor = vec4(0.); }", side: THREE.DoubleSide, transparent: true, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4, uniforms: skin.uniforms });
 }
 /** A flat shadow on the ground, for machines without live shadows. */
 export function shadowMaterial(mood: Mood, light: SkinLight, toLight: { value: THREE.Vector3 }, strength: { value: number }, drop: { value: number } = { value: 0 }): THREE.ShaderMaterial {

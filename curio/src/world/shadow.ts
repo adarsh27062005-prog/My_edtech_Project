@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { SLOTS } from "./glsl";
+import { FLUTTER, SLOTS } from "./glsl";
 import type { Mood } from "./paint";
 import type { Floor } from "./floor";
 import type { V2, V3 } from "./place";
@@ -33,6 +33,10 @@ varying vec3 vW, vNr; varying vec2 vUv; uniform float uSway; invariant gl_Positi
 #ifdef CUT
 attribute vec4 made; flat varying float vLayer;
 #endif
+#ifdef WIND
+attribute float blend;
+${FLUTTER}
+#endif
 void main(){
   vUv = uv; vec3 objectNormal = normal, transformed = position;
   #ifdef SKIN
@@ -46,9 +50,13 @@ void main(){
   #endif
   vec4 p = M * vec4(transformed, 1.);
   #ifdef CUT
-  vLayer = floor(made.x * 255. + .5); if (made.w > .5) { p.x += sin(uSway * 1.1 + p.z * .7 + p.y * .5) * uv.y * uv.y * .10; p.z += sin(uSway * .8 + p.x) * uv.y * uv.y * .06; }
+  vLayer = floor(made.x * 255. + .5); float free = made.w > .75 ? uv.y : made.w > .25 ? 1. - uv.y : 0.; free *= free; p.x += sin(uSway * 1.1 + p.z * .7 + p.y * .5) * free * .10; p.z += sin(uSway * .8 + p.x) * free * .06;
   #endif
-  vW = p.xyz; vNr = mat3(M) * objectNormal; gl_Position = projectionMatrix * viewMatrix * p;
+  vNr = mat3(M) * objectNormal;
+  #ifdef WIND
+  vNr = normalize(vNr); flutter(p.xyz, vNr, blend, uSway);
+  #endif
+  vW = p.xyz; gl_Position = projectionMatrix * viewMatrix * p;
 }`;
 const FRAG = /* glsl */ `
 varying vec3 vW, vNr; varying vec2 vUv; uniform vec4 uPhase; uniform float uFade; // phase: 0 surfaces for the camera, 1 distance from a lamp at xyz, 2 depth for a far light of range x
@@ -67,9 +75,9 @@ void main(){
 export const phase = { value: new THREE.Vector4(0, 0, 0, 0) };
 /** Depth of a solid thing and nothing else, drawn first so that nothing hidden is ever painted. */
 export const firstMaterial = () => new THREE.ShaderMaterial({ name: "first", vertexShader: "invariant gl_Position; void main(){ vec4 p = modelMatrix * vec4(position, 1.); gl_Position = projectionMatrix * viewMatrix * p; }", fragmentShader: "void main(){ gl_FragColor = vec4(1.); }", colorWrite: false });
-/** pics: painted pictures with holes; sway: the wind that moves them. */
-export function depthMaterial(o: { skin?: boolean; pics?: THREE.Texture; sway?: { value: number }; fade?: { value: number }; double?: boolean } = {}): THREE.ShaderMaterial {
-  const d: Record<string, string> = {}; if (o.skin) d.SKIN = ""; if (o.pics) d.CUT = "";
+/** pics: painted pictures with holes; wind: cloth that hangs in it; sway: how far the wind has got. */
+export function depthMaterial(o: { skin?: boolean; pics?: THREE.Texture; sway?: { value: number }; wind?: boolean; fade?: { value: number }; double?: boolean } = {}): THREE.ShaderMaterial {
+  const d: Record<string, string> = {}; if (o.skin) d.SKIN = ""; if (o.pics) d.CUT = ""; if (o.wind) d.WIND = "";
   return new THREE.ShaderMaterial({ name: "depth", defines: d, vertexShader: VERT, fragmentShader: FRAG, side: o.double || o.skin || o.pics ? THREE.DoubleSide : THREE.FrontSide, uniforms: { uPhase: phase, uFade: o.fade ?? { value: 1 }, uSway: o.sway ?? { value: 0 }, uPics: { value: o.pics ?? null } }, blending: THREE.NoBlending });
 }
 

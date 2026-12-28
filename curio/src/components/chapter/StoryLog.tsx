@@ -39,7 +39,7 @@ export default function StoryLog({ chapter, onClose }: { chapter: string; onClos
   }, [onClose]);
 
   return (
-    <div className="fade absolute inset-0 z-40 flex items-center justify-center bg-[rgba(6,6,10,0.72)] backdrop-blur-[3px]" onClick={onClose}>
+    <div className="fade bleed z-40 flex items-center justify-center bg-[rgba(6,6,10,0.72)] backdrop-blur-[3px]" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

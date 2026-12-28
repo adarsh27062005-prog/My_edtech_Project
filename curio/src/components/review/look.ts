@@ -4,7 +4,7 @@ import type { Chapter } from "@/review/schedule";
 export const LOOK = {
   footprints: {
     wrap: "bg-[#0d0c11] text-[#ece4d6]",
-    backdrop: "/game/bg/village.webp",
+    backdrop: "/game/stills/footprints.webp",
     card: "paper",
     head: "font-fell",
     accent: "text-[#9b2c24]",
@@ -18,7 +18,7 @@ export const LOOK = {
   },
   heist: {
     wrap: "heist blueprint",
-    backdrop: "/game/bg/heist-hideout.webp",
+    backdrop: "/game/stills/heist.webp",
     card: "bg-[#0a1b2e]/92 ring-1 ring-[#9fb6ca]/25 text-[#e8eef3]",
     head: "font-rozha",
     accent: "text-[#d3a446]",
@@ -32,7 +32,7 @@ export const LOOK = {
   },
   mela: {
     wrap: "bg-[#1a1228] text-[#f8ecd4]",
-    backdrop: "/game/bg/mela-fair.webp",
+    backdrop: "/game/stills/mela.webp",
     card: "bg-[#24173a]/94 ring-1 ring-[#f2a73b]/30 text-[#f8ecd4]",
     head: "font-rozha",
     accent: "text-[#f2a73b]",

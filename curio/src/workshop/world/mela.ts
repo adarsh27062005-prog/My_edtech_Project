@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { sfx } from "@/game/audio/sound";
 import { speakingNow } from "@/game/audio/voice";
-import { Director } from "@/world/director";
+import { Director, type View } from "@/world/director";
 import { Fireworks } from "@/world/fx";
 import { ease, POSES, wrap, type Person } from "@/world/person";
 import type { V2, V3 } from "@/world/place";
-import type { Near, Stage, Thing } from "@/world/stage";
+import { fetchPlace, type Near, type Stage, type Thing } from "@/world/stage";
 import { JOB, useWorkshop } from "../store";
 import { SETS, SHOTS, TIPS, type Station, type Who } from "./staging";
 import { useWalk } from "./state";
@@ -33,30 +33,50 @@ export class MelaWorld extends Director {
   /** Lights coming on just now: when each began. */ private waking: Record<string, number> = {};
   /** The first minute: the fair is still running, and then it isn't. */ private dusk = -1; private snapped = false; private turnAt = 0; private spin = 0; private angle = .55; private faced = 0;
   private torch: THREE.Group; private beam = 0; private fill_ = 0; private riding = false; private ended = false; private aim: THREE.Vector3 | null = null; private readonly fireworks: Fireworks;
+  /** The opening screen is up; from above it is graded like the finale. */ private title = false; private high = false;
 
   constructor(stage: Stage) {
     super(stage); this.torch = this.makeTorch(); stage.scene.add(this.torch); this.fireworks = new Fireworks(stage.mood); stage.scene.add(this.fireworks.mesh);
     stage.onNear = (n) => this.near(n); stage.onStep = (e) => { const p = stage.player; if (e.who === p || (p && Math.hypot(e.x - p.pos.x, e.z - p.pos.z) < 4 && Math.random() < .4)) this.footfall(e.who.speed); };
     stage.onHover = (t, x, y) => { const { w, h } = stage.size, W = useWalk.getState(); if (!t || this.busy) { if (W.hover) useWalk.setState({ hover: null }); return; } useWalk.setState({ hover: { label: t.label, kind: t.kind, x: (x / w) * 100, y: (y / h) * 100, use: () => undefined } }); };
     stage.input.onUse = () => this.use(true);
-    this.subs.push(useWorkshop.subscribe((s, p) => { if (s.screen === p.screen && s.stall === p.stall && s.beat === p.beat && s.taunt === p.taunt) return; if (s.screen === "title") return; if (s.stall < p.stall || (p.screen === "end" && s.screen === "stall")) void this.show(); else if (!this.entering) this.sync(); }));
+    this.subs.push(useWorkshop.subscribe((s, p) => { if (s.screen === p.screen && s.stall === p.stall && s.beat === p.beat && s.taunt === p.taunt) return; if (s.screen === "title") return; if (p.screen === "title") return void this.show(); if (s.stall < p.stall || (p.screen === "end" && s.screen === "stall")) void this.show(); else if (!this.entering) this.sync(); }));
     this.subs.push(useWalk.subscribe((s, p) => { if (s.line !== p.line && s.line) this.line(s.line); if (s.pulled !== p.pulled && s.pulled) this.pull(); if (s.open !== p.open || s.tip !== p.tip || s.controls !== p.controls) this.lock(); if (!s.tip && p.tip && !s.open) { this.stage.eye.show(null); this.aim = null; this.idle = 0; } }));
-    window.addEventListener("keydown", this.onKey); useWalk.setState({ open: false, simple: false, task: null, near: null, hover: null, line: null, tip: null, pulled: "" }); void this.show();
+    window.addEventListener("keydown", this.onKey); useWalk.setState({ open: false, simple: false, task: null, near: null, hover: null, line: null, tip: null, pulled: "", controls: false }); if (this.st.screen === "title") void this.opening(); else void this.show();
   }
   dispose() { this.subs.forEach((f) => f()); window.removeEventListener("keydown", this.onKey); this.fireworks.dispose(); this.torch.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); useWalk.setState({ near: null, hover: null, tip: null }); super.dispose(); }
   private get st() { return useWorkshop.getState(); }
   private get id() { return JOB.stalls[this.st.stall].id; }
   private get info() { return this.stage.place!.file.info; }
-  private get busy() { const w = useWalk.getState(), s = this.st; return w.open || !!w.tip || w.controls || this.entering || this.riding || s.taunt !== null || s.screen === "bench" || s.screen === "end"; }
+  private get busy() { const w = useWalk.getState(), s = this.st; return w.open || !!w.tip || w.controls || this.entering || this.title || this.riding || s.taunt !== null || s.screen === "bench" || s.screen === "end"; }
   private lock() { this.stage.input.enabled = !this.busy; if (this.busy) { this.stage.stop(); this.near(null); } }
+
+  // ------------------------------------------------------------ the opening screen
+  /** The fair as the player will know it: in full light before the first repair, and afterwards with as many lamps as they have brought back. */
+  private async opening() {
+    const set = (loaded: number) => useWalk.setState({ loaded }), st = this.st; this.title = true; set(.04); this.spin = st.lit === 0 || st.lit >= 8 ? .15 : 0;
+    const eye = (high: boolean) => () => { this.high = high; };
+    const V: View[] = [
+      { from: [-3.4, 2, 24.5], at: [-2.6, 4.5, 8], drift: .1, then: eye(false) },
+      { from: [4.2, 9.5, 15], at: [-6.6, 5, -12], fov: 54, then: eye(true) },
+      { from: [3, .52, 9.6], at: [-5.5, 1.7, -8.5], fov: 56, drift: -.04, then: eye(false) },
+      { from: [-9, 3, 3], at: [-.5, 6.2, -22], fov: 50, then: eye(false) },
+    ];
+    try {
+      await fetchPlace("mela"); if (this.gone || !this.title) return; set(.45);
+      const ok = await this.enter("mela", { from: "start", player: "apprentice", walkIn: false, fill: async () => { this.stage.hidden = true; await this.fill(); if (!this.title) return; for (const c of this.crowd) if (this.full || st.lit >= c.shows) c.p.fade = 1; this.stage.things = []; this.stage.glints.set([]); this.eyes = this.full || st.lit >= 5 ? 1 : st.lit / 5; this.fireworks.on = st.lit >= 8; this.tour(V); } }); if (ok && !this.gone) set(1);
+    } catch (e) { if (!this.gone) this.onFail?.(e); }
+  }
+  /** Nothing has been mended yet, and the opening screen shows what is at stake. */
+  private get full() { return this.title && this.st.lit === 0 && this.st.beat === 0; }
 
   // ------------------------------------------------------------ setting out the fair
   private async show() {
-    this.station = ""; this.target = null; this.speaker = null; this.riding = this.ended = this.snapped = false; this.fireworks.on = false; this.waking = {}; this.actors.clear(); this.crowd = []; this.riders = []; this.stage.hidden = false; useWalk.setState({ open: false, task: null, near: null, pulled: "" });
+    this.title = this.high = false; this.station = ""; this.target = null; this.speaker = null; this.riding = this.ended = this.snapped = false; this.fireworks.on = false; this.waking = {}; this.actors.clear(); this.crowd = []; this.riders = []; useWalk.setState({ open: false, task: null, near: null, pulled: "" });
     if (this.stage.player) { this.stage.player.floor = this.stage.high; this.stage.player.pose = POSES.stand; }
     const st = this.st, opening = st.lit === 0 && st.stall === 0 && st.beat === 0; this.dusk = opening ? 0 : -1; this.spin = opening ? .2 : this.on(7) ? .15 : 0; this.faced = this.on(1) ? 1 : 0;
     try {
-      const ok = await this.enter("mela", { from: "start", player: "apprentice", walkIn: false, fill: () => this.fill() }); if (!ok || this.gone) return;
+      const ok = await this.enter("mela", { from: "start", player: "apprentice", walkIn: false, fill: () => { this.stage.hidden = false; return this.fill(); } }); if (!ok || this.gone) return;
       // Coming back: stand by the last thing that was worked on.
       const S = SETS[this.id], was = Object.keys(S.at).map(Number).filter((b) => b <= st.beat).pop(), from = st.beat > 0 && was !== undefined ? S.at[was].spot : st.stall > 0 ? Object.values(SETS[JOB.stalls[st.stall - 1].id].at).at(-1)!.spot : "", w = from ? this.where(from) : null;
       if (w) { const yaw = Math.atan2(w.look.x - w.stand[0], w.look.z - w.stand[1]); this.stage.player!.place(w.stand[0], w.stand[1], yaw); this.stage.eye.behind(yaw); this.stage.eye.snap(); if (st.beat > 0) this.station = this.id + from; }
@@ -121,16 +141,18 @@ export class MelaWorld extends Director {
   private on(i: number) { const s = this.st; return i < s.lit || (i === s.stall && (s.beat > SWITCH[i] || useWalk.getState().pulled === `${s.stall}-${s.beat}`)); }
   /** How bright a group of lamps ought to be. */
   private want(g: string): number {
+    if (this.full) return 1;
     if (this.dusk >= 0) { const i = g === "strings" ? 3.5 : LIGHTS.indexOf(g); return this.dusk < 2.2 + (7 - i) * .42 ? 1 : 0; } if (this.blackout) return 0;
     if (g === "strings") { let n = 0; for (let i = 0; i < 7; i++) if (this.on(i)) n++; return n < 2 ? 0 : .3 + (.7 * (n - 2)) / 5; } return this.on(LIGHTS.indexOf(g)) ? 1 : 0;
   }
+  private eyes = 0;
   private light(dt: number) {
     const L = this.stage.levels, now = this.stage.time; if (this.dusk >= 0 && this.st.beat === 0) { const was = this.dusk; if (useWalk.getState().line) this.dusk += dt; for (let i = 0; i < 8; i++) { const t = 2.2 + i * .42; if (was < t && this.dusk >= t) sfx.tick(); } if (this.dusk > 6) this.dusk = -1; } else this.dusk = -1;
     for (const g of [...LIGHTS, "strings"]) {
       const to = this.want(g), from = this.waking[g]; if (from !== undefined) { const t = now - from; if (t < 0) { L[g] = 0; continue; } if (t > 1.3) delete this.waking[g]; else { L[g] = to * (t < .07 ? .85 : t < .16 ? .08 : t < .26 ? .6 : t < .36 ? .15 : t < .44 ? .9 : t < .5 ? .5 : .5 + .5 * ease(.5, 1.3, t)); continue; } }
       const slow = g === "jalebi" && to > (L[g] ?? 0) ? .9 : to < (L[g] ?? 0) ? 14 : 5; L[g] = (L[g] ?? 0) + (to - (L[g] ?? 0)) * Math.min(1, dt * slow);
     }
-    let sum = 0; for (const g of LIGHTS) sum += L[g]; const want = 1.62 - .5 * Math.min(1, sum / 5), e = this.stage.mood.u.uExposure; e.value += (want - e.value) * Math.min(1, dt * 1.2);
+    let sum = 0; for (const g of LIGHTS) sum += L[g]; this.eyes += (Math.min(1, sum / 5) - this.eyes) * Math.min(1, dt * 1.2); this.stage.picture.shade(this.eyes, this.riding || this.ended || this.high ? this.eyes : 0); // the eye gets used to the lamps
   }
   /** The switch goes down. */
   private pull() {
@@ -143,7 +165,7 @@ export class MelaWorld extends Director {
 
   // ------------------------------------------------------------ the wheel
   private wheel(dt: number) {
-    const W = this.info as unknown as { wheel: Wheel }, w = W.wheel, M = this.stage.place!.movers; if (!w) return; const go = this.riding ? .05 : this.dusk >= 0 ? (this.dusk < 1.4 ? .2 : 0) : this.on(7) && this.stage.time > this.turnAt ? .15 : 0; this.spin += (go - this.spin) * Math.min(1, dt * (go ? .7 : 1.6)); this.angle = wrap(this.angle + this.spin * dt); M.wheel.rotation.z = this.angle;
+    const W = this.info as unknown as { wheel: Wheel }, w = W.wheel, M = this.stage.place!.movers; if (!w) return; const go = this.riding ? .05 : this.dusk >= 0 ? (this.dusk < 1.4 ? .2 : 0) : (this.on(7) && this.stage.time > this.turnAt) || this.full ? .15 : 0; this.spin += (go - this.spin) * Math.min(1, dt * (go ? .7 : 1.6)); this.angle = wrap(this.angle + this.spin * dt); M.wheel.rotation.z = this.angle;
     for (let i = 0; i < w.n; i++) { const c = M[`car${i}`], a = (i / w.n) * Math.PI * 2 - this.angle; if (!c) continue; c.position.x = w.x + Math.sin(a) * w.r; c.position.y = w.hub + Math.cos(a) * w.r; c.rotation.z = Math.sin(this.stage.time * 1.1 + i) * (.02 + this.spin * .12); }
     for (const r of this.riders) this.seat(r.p, r.car, r.side); if (this.riding) { this.seat(this.stage.player!, 0, -.29); this.seat(this.actors.get("pinky")!.p, 0, .29, .2); }
   }
@@ -185,7 +207,7 @@ export class MelaWorld extends Director {
       const end = a.way[a.way.length - 1]; if (end && far < .85 && Math.hypot(end[0] - pl.pos.x, end[1] - pl.pos.z) < .55) a.way = []; if (!this.step(p, a.way, pace) && had) { if (a.face) p.turnTo(a.face.x, a.face.z); else p.faceYaw(a.yaw); }
     }
     let n = 0; for (let i = 0; i < 8; i++) if (this.on(i)) n++; n = Math.max(n, this.st.lit); for (const c of this.crowd) {
-      const p = c.p, here = this.dusk >= 0 || n >= c.shows, near = Math.hypot(p.pos.x - cam.x, p.pos.z - cam.z) < .85 && this.stage.eye.busy; p.fade += ((here && !near ? 1 : 0) - p.fade) * Math.min(1, dt * (near ? 9 : 1.6)); if (p.fade < .01) p.fade = 0; p.radius = here ? .3 : 0; if (!here || !c.strolls || n < 2) continue;
+      const p = c.p, here = this.dusk >= 0 || this.full || n >= c.shows, near = Math.hypot(p.pos.x - cam.x, p.pos.z - cam.z) < .85 && this.stage.eye.busy; p.fade += ((here && !near ? 1 : 0) - p.fade) * Math.min(1, dt * (near ? 9 : 1.6)); if (p.fade < .01) p.fade = 0; p.radius = here ? .3 : 0; if (!here || !c.strolls || (n < 2 && !this.full)) continue;
       if (!this.step(p, c.way, .95) && (c.rest -= dt) < 0) { c.rest = 4 + Math.random() * 9; const all = this.info.people, to = all[`crowd${Math.floor(Math.random() * 16)}`], F = this.stage.place!.floor, g = F.nearest(to.at[0] + Math.random() * 1.6 - .8, to.at[1] + Math.random() * 1.6 - .8); const free = this.crowd.every((o) => { const e = o.way[o.way.length - 1] ?? [o.p.pos.x, o.p.pos.z]; return o === c || Math.hypot(e[0] - g[0], e[1] - g[1]) > .85; }); if (free && Math.hypot(g[0] - pl.pos.x, g[1] - pl.pos.z) > 2) c.way = F.path(p.pos.x, p.pos.z, g[0], g[1], F.extra) ?? []; }
       if (c.way.length && Math.hypot(p.pos.x - pl.pos.x, p.pos.z - pl.pos.z) < .9) { p.want.x = p.want.z = 0; p.turnTo(pl.pos.x, pl.pos.z); }
     }
@@ -224,11 +246,13 @@ export class MelaWorld extends Director {
   }
 
   protected frame(dt: number) {
-    super.frame(dt); const s = this.stage, p = s.player; if (!s.place || !p || this.entering) return; const W = useWalk.getState(); if (this.snapped && this.st.stall === 6) this.snapped = false; this.light(dt); this.walkers(dt); if (this.faced) this.turnPuppets(this.faced); this.wheel(dt); this.shine(dt); this.fireworks.frame(dt); { const f = this.stage.mood.u.uFogAt.value, high = this.riding || this.ended || this.dusk >= 0; f.set(high ? 40 : 20, high ? 150 : 85); } if (this.riding && W.open) this.view(dt); if (this.ended) this.over_(dt);
+    super.frame(dt); const s = this.stage, p = s.player; if (!s.place || !p || this.entering) return; if (this.title) { this.light(dt); this.walkers(dt); this.wheel(dt); this.fireworks.frame(dt); s.picture.flare(this.fireworks.light); this.haze(); return; } const W = useWalk.getState(); if (this.snapped && this.st.stall === 6) this.snapped = false; this.light(dt); this.walkers(dt); if (this.faced) this.turnPuppets(this.faced); this.wheel(dt); this.shine(dt); this.fireworks.frame(dt); s.picture.flare(this.fireworks.light); this.haze(); if (this.riding && W.open) this.view(dt); if (this.ended) this.over_(dt);
     const talk = speakingNow(), cam = s.eye.cam.position; for (const a of this.actors.values()) { const q = a.p, on = q === this.speaker && !!W.line; q.talking += ((on && talk ? 1 : 0) - q.talking) * Math.min(1, dt * 12); const d = Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z); q.look = this.riding ? null : this.speaker && this.speaker !== q && d < 5 ? this.speaker.headAt(this.heads[0]) : d < 4 ? p.headAt(this.heads[1]) : null; const hide = !this.riding && q !== this.speaker && s.eye.busy && Math.hypot(q.pos.x - cam.x, q.pos.z - cam.z) < .85; q.fade += ((hide ? 0 : 1) - q.fade) * Math.min(1, dt * 8); }
     if (this.riding) { const who = W.line?.who; for (const a of this.actors.values()) if (a.p.name === who) a.p.talking = talk ? 1 : 0; } p.look = this.speaker && W.line && !this.riding ? this.speaker.headAt(this.heads[2]) : null; s.glints.mesh.visible = !this.busy;
     // Stand still for a moment, and the way lights up.
     if (this.target && !this.busy) { if (p.speed > .4) { this.idle = 0; if (this.led && !s.walking) { this.led = false; this.clearLead(); this.mark(this.target.spot); } } else if (!this.led && (this.idle += dt) > 6) { this.led = true; const w = this.where(this.target.spot); if (w) { const m = w.look.clone(); m.y = Math.min(m.y + .5, 3.2); this.drawLead(w.stand, m); } } }
   }
+  /** From above one sees further. */
+  private haze() { const high = this.riding || this.ended || this.high || this.dusk >= 0; this.stage.mood.u.uFogAt.value.set(high ? 40 : 20, high ? 150 : 85); }
   private heads = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
 }

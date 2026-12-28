@@ -12,6 +12,7 @@ export type Fx = { kind: string; at: V3; group?: string; color?: V3; size?: numb
 export type PlaceInfo = {
   name: string;
   blocks: [x: number, z: number, w: number, d: number, ry: number, h: number][];
+  /** Under awnings and low roofs: the camera keeps out while the player is outside. */ shy?: [x: number, z: number, w: number, d: number, ry: number, h: number][];
   rounds: [x: number, z: number, r: number, h: number][];
   bounds: V2[];
   spots: Record<string, Spot>;
@@ -30,6 +31,7 @@ export type PlaceInfo = {
   levels?: [x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, along: "x" | "z"][];
   /** Ground that shines after rain, 0 to 1. */
   wet?: number;
+  /** Puddles on ground that is dry elsewhere: x, z, how big. */ puddles?: [x: number, z: number, size: number][];
   /** Every lamp the light was traced from, moon and sun included. */
   lamps?: Lamp[];
   /** What grows here (see plants.ts), what is sown over the ground, and whether snow lies on it. */

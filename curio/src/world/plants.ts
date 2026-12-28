@@ -52,7 +52,7 @@ const VERT = /* glsl */ `
 uniform highp sampler2D uPlaceLight; uniform float uLightMax; uniform vec3 uGlowMax[3]; invariant gl_Position;
 ${COMMON.slice(COMMON.indexOf("layout(std140)"), COMMON.indexOf("};") + 2)}
 ${WIND}
-varying vec2 vUv; varying vec3 vP, vN, vE, vBack, vLead; flat varying vec4 vX; flat varying float vLayer;
+varying vec2 vUv; varying vec3 vP; centroid varying vec3 vN, vE, vBack, vLead; flat varying vec4 vX; flat varying float vLayer;
 #ifdef TUFT
 attribute vec4 base;
 #if GLOW_MAPS > 0
@@ -86,7 +86,7 @@ void main(){
   vE = e * mix(.42, 1.05, x.x); vBack = e * .25; vLead = vec3(0.);
   #else
   int r = int(row + .5); float k = clamp(position.y * instanceMatrix[1].y / max(texelFetch(uPlaceLight, ivec2(0, r), 0).a, .1), 0., 1.);
-  for (int i = 0; i < 6; i++) six[i] = mix(texelFetch(uPlaceLight, ivec2(i, r), 0).rgb, texelFetch(uPlaceLight, ivec2(i + 6, r), 0).rgb, k);
+  for (int i = 0; i < 6; i++) six[i] = mix(texelFetch(uPlaceLight, ivec2(i, r), 0).rgb, texelFetch(uPlaceLight, ivec2(i + 6, r), 0).rgb, k) + uFill;
   vec3 w = vec3(.3, .5, .2); vE = from(vN); vBack = from(-vN); vLead = vec3(dot(six[0] - six[1], w), dot(six[2] - six[3], w), dot(six[4] - six[5], w)) / max(.02, dot(six[0] + six[1] + six[2] + six[3] + six[4] + six[5], w) * .33);
   #endif
   gl_Position = projectionMatrix * viewMatrix * p;
@@ -96,13 +96,13 @@ const FRAG = /* glsl */ `
 ${COMMON}
 ${LIVE}
 ${AROUND}
-uniform sampler2DArray uTiles, uRelief, uPics; uniform vec3 uFar, uFarC; uniform float uSnow; varying vec2 vUv; varying vec3 vP, vN, vE, vBack, vLead; flat varying vec4 vX; flat varying float vLayer;
+uniform sampler2DArray uTiles, uRelief, uPics; uniform vec3 uFar, uFarC; uniform float uSnow; varying vec2 vUv; varying vec3 vP; centroid varying vec3 vN, vE, vBack, vLead; flat varying vec4 vX; flat varying float vLayer;
 #ifdef LIVE
 uniform sampler2DShadow uStill; uniform mat4 uStillM; uniform float uStillOn;
 /** What stands between this spot and the moon. */
 float still(vec3 p){
-  if (uStillOn < .5) return -1.; vec3 q = (uStillM * vec4(p, 1.)).xyz; if (max(abs(q.x - .5), abs(q.y - .5)) > .5 || q.z > 1.) return 1.; float a = ign(gl_FragCoord.xy) * 6.2832, s = 0., px = 1.5 / float(textureSize(uStill, 0).x);
-  for (int k = 0; k < 5; k++) { float r = sqrt((float(k) + .5) / 5.), t = float(k) * 2.39996 + a; s += textureGrad(uStill, vec3(q.xy + vec2(cos(t), sin(t)) * r * px, q.z - .0008), vec2(0), vec2(0)); } return s / 5.;
+  if (uStillOn < .5) return -1.; vec3 q = (uStillM * vec4(p, 1.)).xyz; if (max(abs(q.x - .5), abs(q.y - .5)) > .5 || q.z > 1.) return 1.; float s = 0., px = 1.5 / float(textureSize(uStill, 0).x);
+  for (int k = 0; k < 6; k++) { float r = sqrt((float(k) + .5) / 6.), t = float(k) * 2.39996; s += textureGrad(uStill, vec3(q.xy + vec2(cos(t), sin(t)) * r * px, q.z - .0008), vec2(0), vec2(0)); } return s / 6.;
 }
 #endif
 void main(){

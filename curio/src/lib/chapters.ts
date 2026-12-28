@@ -3,7 +3,7 @@ export const CHAPTERS = [
   {
     id: "footprints" as const,
     href: "/footprints",
-    art: "/game/bg/village.webp",
+    art: "/game/stills/footprints-card.webp",
     subject: "English",
     book: "Supplementary reader, Chapter 5: Footprints without Feet",
     title: "The Footprints Case",
@@ -15,7 +15,7 @@ export const CHAPTERS = [
   {
     id: "heist" as const,
     href: "/heist",
-    art: "/game/bg/heist-hideout.webp",
+    art: "/game/stills/heist-card.webp",
     subject: "Mathematics",
     book: "Chapter 3: Pair of Linear Equations in Two Variables",
     title: "The Two-Line Job",
@@ -27,7 +27,7 @@ export const CHAPTERS = [
   {
     id: "mela" as const,
     href: "/mela",
-    art: "/game/bg/mela-fair.webp",
+    art: "/game/stills/mela-card.webp",
     subject: "Science",
     book: "Chapter 11: Electricity",
     title: "Light Up the Mela",

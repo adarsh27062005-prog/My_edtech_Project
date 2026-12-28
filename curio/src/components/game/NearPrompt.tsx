@@ -2,6 +2,7 @@
 
 import { isLocked, spotHasNews, useGame } from "@/game/state/store";
 import { Keycap, useHasKeyboard } from "@/components/chapter/Keycap";
+import { onWorld } from "@/components/chapter/onWorld";
 
 /**
  * The person, object or door the player is standing next to, named above it: press E, or tap
@@ -19,7 +20,7 @@ export default function NearPrompt() {
   });
   if (!near || locked) return null;
   return (
-    <div className="pointer-events-none absolute z-20" style={{ left: `${near.x}%`, top: `${near.y}%`, transform: "translate(-50%, -100%)" }}>
+    <div className="pointer-events-none absolute z-20" style={{ ...onWorld(near.x, near.y), transform: "translate(-50%, -100%)" }}>
       <button
         type="button"
         key={near.label}

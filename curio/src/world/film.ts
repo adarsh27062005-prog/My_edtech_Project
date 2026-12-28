@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { FILM, QUAD } from "./glsl";
+import { FILM, HALOS, QUAD } from "./glsl";
 import type { Mood } from "./paint";
 import type { V3 } from "./place";
 
@@ -16,7 +16,6 @@ export type Grade = {
 export const PLAIN_GRADE: Grade = { exposure: 1, lift: [0, 0, 0], gamma: [1, 1, 1], gain: [1, 1, 1], sat: 1, contrast: .1, bloom: .06, streak: .12, vignette: .3, ao: 1, air: 1, shaft: 1 };
 
 /** Lamps whose light hangs in the air at the same time. */
-export const HALOS = 10;
 const VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }`;
 const CAM = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
@@ -77,7 +76,7 @@ void main(){
   for (int i = 0; i < ${HALOS}; i++) { if (i >= uLamps) break; vec4 L = uLampP[i], A = uLampD[i]; vec3 q = L.xyz - o; float b = dot(q, dir), h = sqrt(max(dot(q, q) - b * b, .0)) + L.w, g;
     if (A.w <= -1.) g = (atan((T - b) / h) + atan(b / h)) / h;
     else { g = 0.; float lo = max(0., b - 5.), hi = min(T, b + 5.), dt = (hi - lo) / 10.; if (dt > 0.) for (int k = 0; k < 10; k++) { vec3 p = o + dir * (lo + (float(k) + j) * dt) - L.xyz; float r2 = dot(p, p); g += smoothstep(A.w, mix(A.w, 1., .45), dot(p, A.xyz) * inversesqrt(r2)) / (r2 + L.w) * dt; } }
-    sum += uLampC[i] * g * smoothstep(7., 2., h) / (1. + .55 * h * h); }
+    sum += uLampC[i] * g * smoothstep(7., 2., h) / (1. + .55 * h * h) * min(1., .12 + dot(q, q) * .22); }
   if (uSunC.r + uSunC.g + uSunC.b > 0.) { float mu = dot(dir, uSunDir), g = .62, ph = (1. - g * g) / pow(1. + g * g - 2. * g * mu, 1.5) * .25, a = 0., far2 = min(T, 34.), dt = far2 / 18.; for (int k = 0; k < 18; k++) { vec3 p = o + dir * (float(k) + j) * dt; vec4 q = uSunM * vec4(p, 1.); a += (max(max(q.x, q.y), max(1. - q.x, 1. - q.y)) > 1. ? 1. : textureGrad(uSunD, q.xyz - vec3(0., 0., .0012), vec2(0), vec2(0))) * (.55 + .9 * n3(p * .55 + vec3(uTime * .12, 0., uTime * .05))) * exp(-max(p.y, 0.) * .10) * dt; } sum += uSunC * ph * a; }
   if (uTorchAt.w > 0.) { float a = 0., far2 = min(T, 12.), dt = far2 / 12.; for (int k = 0; k < 12; k++) { vec3 p = o + dir * (float(k) + j) * dt - uTorchAt.xyz; float r2 = dot(p, p); a += smoothstep(uTorchCone.x, uTorchCone.y, dot(p, uTorchDir) * inversesqrt(r2)) / (r2 + .5) * dt; } sum += uTorchColor * a * .35; }
   sum *= uAirK * mix(1., .55 + .9 * n3(o * .3 + dir * min(T, 7.) * .55 + vec3(uTime * .1, uTime * -.03, 0.)), uDrift);
@@ -97,14 +96,17 @@ void main(){ vec2 p = 1. / vec2(textureSize(tIn, 0)); vec3 a = t(vec2(0), p) * .
 /** The streak: only the brightest spots, squeezed sideways again and again and drawn out on the way back. */
 const STREAK = /* glsl */ `
 uniform sampler2D tIn, tAdd; uniform float uStep; void main(){ float p = 1. / float(textureSize(tIn, 0).x);
-  if (uStep < .5) { vec2 q = 1. / vec2(textureSize(tIn, 0)); vec3 c = vec3(0); for (int k = 0; k < 4; k++) c += textureLod(tIn, vUv + (vec2(k & 1, k >> 1) - .5) * 2. * q, 0.).rgb * .25; float m = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(1.6, 5., m) * min(1., 7. / m), 1.); }
+  if (uStep < .5) { vec2 q = 1. / vec2(textureSize(tIn, 0)); vec3 c = vec3(0); for (int k = 0; k < 4; k++) c += textureLod(tIn, vUv + (vec2(k & 1, k >> 1) - .5) * 2. * q, 0.).rgb * .25; float m = max(c.r, max(c.g, c.b));
+    // A lamp close to the lens draws a line through its middle, not a bar as tall as itself.
+    vec3 hi = textureLod(tIn, vUv + vec2(0., .024), 0.).rgb, lo = textureLod(tIn, vUv - vec2(0., .024), 0.).rgb; float one = abs(smoothstep(1.6, 5., max(hi.r, max(hi.g, hi.b))) - smoothstep(1.6, 5., max(lo.r, max(lo.g, lo.b))));
+    gl_FragColor = vec4(c * smoothstep(1.6, 5., m) * min(1., 7. / m) * (1. - .92 * one), 1.); }
   else if (uStep < 1.5) gl_FragColor = vec4((textureLod(tIn, vUv + vec2(-2.5 * p, 0.), 0.).rgb + textureLod(tIn, vUv + vec2(-1.5 * p, 0.), 0.).rgb * 2. + textureLod(tIn, vUv + vec2(-.5 * p, 0.), 0.).rgb * 3. + textureLod(tIn, vUv + vec2(.5 * p, 0.), 0.).rgb * 3. + textureLod(tIn, vUv + vec2(1.5 * p, 0.), 0.).rgb * 2. + textureLod(tIn, vUv + vec2(2.5 * p, 0.), 0.).rgb) / 12., 1.);
-  else gl_FragColor = vec4(textureLod(tAdd, vUv, 0.).rgb * .38 + (textureLod(tIn, vUv + vec2(-1.5 * p, 0.), 0.).rgb + textureLod(tIn, vUv, 0.).rgb * 2. + textureLod(tIn, vUv + vec2(1.5 * p, 0.), 0.).rgb) * .25, 1.); }`;
+  else { float r = 1.5 / float(textureSize(tIn, 0).y); vec3 c = vec3(0); for (int k = -1; k < 2; k++) { vec2 v = vUv + vec2(0., float(k) * r); c += (textureLod(tIn, v + vec2(-1.5 * p, 0.), 0.).rgb + textureLod(tIn, v, 0.).rgb * 2. + textureLod(tIn, v + vec2(1.5 * p, 0.), 0.).rgb) * (k == 0 ? .125 : .0625); } gl_FragColor = vec4(textureLod(tAdd, vUv, 0.).rgb * .38 + c, 1.); } }`;
 
 /** Soft focus: how far out of focus each point is, then a gathering of its neighbours over an upright oval, as a cinema lens does. */
 const FOCUS = /* glsl */ `
-uniform sampler2D tIn, tDepth; uniform vec4 uFocus; ${LENS} // distance, strength, biggest blur in pixels, -
-void main(){ vec2 uv = vUv; float z = lin(textureLod(tDepth, uv, 0.).r), c = clamp((z - uFocus.x) / z * uFocus.y, -1., 1.); c = sign(c) * max(0., abs(c) - .06) / .94; gl_FragColor = vec4(textureLod(tIn, uv, 0.).rgb, c); }`;
+uniform sampler2D tIn, tDepth; uniform vec4 uFocus; ${LENS} // distance, strength, how deep the sharp part is
+void main(){ vec2 uv = vUv; float z = lin(textureLod(tDepth, uv, 0.).r), off = z - uFocus.x, c = clamp(sign(off) * max(0., abs(off) - uFocus.z) / z * uFocus.y, -1., 1.); c = sign(c) * max(0., abs(c) - .06) / .94; gl_FragColor = vec4(textureLod(tIn, uv, 0.).rgb, c); }`;
 const GATHER = /* glsl */ `
 uniform sampler2D tIn; uniform vec4 uFocus; void main(){ vec2 px = 1. / vec2(textureSize(tIn, 0)); vec4 c = textureLod(tIn, vUv, 0.); float R = uFocus.z, me = abs(c.a) * R; vec3 sum = c.rgb; float w = 1., most = me;
   for (int i = 1; i < 34; i++) { float r = sqrt(float(i) / 34.) * R, a = float(i) * 2.39996323; vec4 s = textureLod(tIn, vUv + vec2(cos(a) * .66, sin(a)) * r * px, 0.); float k = abs(s.a) * R; if (s.a > c.a) k = min(k, me * 1.6); float q = smoothstep(r - 1.5, r + 1.5, k) * (1. + min(max(s.r, max(s.g, s.b)), 6.) * .6); sum += s.rgb * q; w += q; if (s.a < 0.) most = max(most, k * smoothstep(r - 1.5, r + 1.5, k)); }
@@ -131,7 +133,6 @@ export class Film {
   /** The picture in linear light, with four samples to every pixel. It keeps the last frame until the next is finished, so floors can reflect it. */
   readonly hdr: THREE.WebGLRenderTarget; /** Half size: which way surfaces face, and how far they are. */ readonly pre: THREE.WebGLRenderTarget; /** The last frame at half size, with softer and softer copies. */ readonly half: THREE.WebGLRenderTarget;
   grade: Grade = { ...PLAIN_GRADE }; /** What the camera is sharp on, and how strongly the rest blurs (0: not at all). */ readonly focus = { at: 3, k: 0 };
-  readonly lamps = { P: Array.from({ length: HALOS }, () => new THREE.Vector4()), D: Array.from({ length: HALOS }, () => new THREE.Vector4(0, -1, 0, -2)), C: Array.from({ length: HALOS }, () => new THREE.Vector3()), n: { value: 0 } };
   readonly sun = { m: { value: new THREE.Matrix4() }, d: { value: null as THREE.Texture | null }, dir: { value: new THREE.Vector3(0, 1, 0) }, c: { value: new THREE.Vector3() } };
   private ao = target({ format: THREE.RGFormat }); private aoRaw = target({ format: THREE.RGFormat }); private airRaw = target(); private airT = target(); private down: THREE.WebGLRenderTarget[]; private up: THREE.WebGLRenderTarget[]; private sd: THREE.WebGLRenderTarget[]; private su: THREE.WebGLRenderTarget[]; private soft = [target(), target()];
   private lens = { value: new THREE.Vector4() }; private p: Record<"ao" | "aoBlur" | "air" | "airBlur" | "halve" | "down" | "grow" | "streak" | "focus" | "gather" | "last", Pass>; private w = 2; private h = 2; private clear1: THREE.Texture;
@@ -142,7 +143,7 @@ export class Film {
     const u = mood.u, L = this.lens, D = { value: this.pre.depthTexture }, inn = () => ({ tIn: { value: null as THREE.Texture | null } });
     this.p = {
       ao: new Pass("ao", AO, { tDepth: D, tNormal: { value: this.pre.texture }, uP: L, uAo: { value: new THREE.Vector4(.55, 1, 0, 0) } }), aoBlur: new Pass("ao-blur", AO_BLUR, { tAo: { value: this.aoRaw.texture } }),
-      air: new Pass("air", AIR, { tDepth: D, uP: L, uCam: { value: new THREE.Matrix4() }, uLampP: { value: this.lamps.P }, uLampD: { value: this.lamps.D }, uLampC: { value: this.lamps.C }, uLamps: this.lamps.n, uAirK: { value: .02 }, uDrift: { value: 1 }, uTime: u.uTime, uSunM: this.sun.m, uSunD: this.sun.d, uSunDir: this.sun.dir, uSunC: this.sun.c, uTorchAt: u.uTorchAt, uTorchDir: u.uTorchDir, uTorchColor: u.uTorchColor, uTorchCone: u.uTorchCone }), airBlur: new Pass("air-blur", AIR_BLUR, { tAir: { value: this.airRaw.texture } }),
+      air: new Pass("air", AIR, { tDepth: D, uP: L, uCam: { value: new THREE.Matrix4() }, uLampP: mood.near.uLampP, uLampD: mood.near.uLampD, uLampC: mood.near.uLampC, uLamps: mood.near.uLamps, uAirK: { value: .02 }, uDrift: { value: 1 }, uTime: u.uTime, uSunM: this.sun.m, uSunD: this.sun.d, uSunDir: this.sun.dir, uSunC: this.sun.c, uTorchAt: u.uTorchAt, uTorchDir: u.uTorchDir, uTorchColor: u.uTorchColor, uTorchCone: u.uTorchCone }), airBlur: new Pass("air-blur", AIR_BLUR, { tAir: { value: this.airRaw.texture } }),
       halve: new Pass("halve", HALVE.replace("uSoft", ".35"), inn()), down: new Pass("smaller", HALVE.replace("uSoft", "0."), inn()), grow: new Pass("bigger", GROW, { ...inn(), tAdd: { value: null }, uKeep: { value: .6 } }), streak: new Pass("streak", STREAK, { ...inn(), tAdd: { value: null }, uStep: { value: 0 } }),
       focus: new Pass("focus", FOCUS, { ...inn(), tDepth: D, uP: L, uFocus: { value: new THREE.Vector4() } }), gather: new Pass("gather", GATHER, { ...inn(), uFocus: { value: new THREE.Vector4() } }),
       last: new Pass("last", LAST, { tHdr: { value: this.hdr.texture }, tBloom: { value: null }, tStreak: { value: null }, tSoft: { value: null }, uMix: { value: new THREE.Vector4() }, uLens: { value: new THREE.Vector4() }, uAspect: { value: 1 }, uTime: u.uTime, uExposure: u.uExposure, uSepia: u.uSepia, uDark: u.uDark, uLift: u.uLift, uGamma: u.uGamma, uGain: u.uGain, uLook: u.uLook }),
@@ -171,9 +172,9 @@ export class Film {
     const bloom = this.on.bloom && G.bloom > 0, streak = this.rich && this.on.streak && G.streak > 0, soft = this.rich && this.on.soft && this.focus.k > .01; if (this.rich || bloom) run(p.halve, this.hdr, this.half);
     if (bloom) { this.down.forEach((t, i) => run(p.down, i ? this.down[i - 1] : this.half, t)); for (let i = this.up.length - 1; i >= 0; i--) { p.grow.u.uKeep.value = .62; run(p.grow, i === this.up.length - 1 ? this.down[i + 1] : this.up[i + 1], this.up[i], this.down[i]); } }
     if (streak) { p.streak.u.uStep.value = 0; run(p.streak, this.half, this.sd[0]); p.streak.u.uStep.value = 1; for (let i = 1; i < this.sd.length; i++) run(p.streak, this.sd[i - 1], this.sd[i]); p.streak.u.uStep.value = 2; for (let i = this.su.length - 1; i >= 0; i--) run(p.streak, i === this.su.length - 1 ? this.sd[i + 1] : this.su[i + 1], this.su[i], this.sd[i]); }
-    if (soft) { const e = cam.projectionMatrix.elements; this.lens.value.set(e[0], e[5], e[10], e[14]); (p.focus.u.uFocus.value as THREE.Vector4).set(this.focus.at, 2.1 * this.focus.k, 0, 0); run(p.focus, this.half, this.soft[0]); (p.gather.u.uFocus.value as THREE.Vector4).set(0, 0, this.h * .5 * .017, 0); run(p.gather, this.soft[0], this.soft[1]); }
+    if (soft) { const e = cam.projectionMatrix.elements; this.lens.value.set(e[0], e[5], e[10], e[14]); (p.focus.u.uFocus.value as THREE.Vector4).set(this.focus.at, 2.1 * this.focus.k * Math.min(1, 3 / this.focus.at)/* what a lens blurs behind a face stays sharp in a wide view */, .16 + .07 * this.focus.at, 0); run(p.focus, this.half, this.soft[0]); (p.gather.u.uFocus.value as THREE.Vector4).set(0, 0, this.h * .5 * .017, 0); run(p.gather, this.soft[0], this.soft[1]); }
     const u = p.last.u, none = this.clear1; u.tBloom.value = bloom ? this.up[0].texture : none; u.tStreak.value = streak ? this.su[0].texture : none; u.tSoft.value = soft ? this.soft[1].texture : none; const size = r.getDrawingBufferSize(new THREE.Vector2()), small = this.w / size.x;
-    (u.uMix.value as THREE.Vector4).set(bloom ? G.bloom : 0, streak ? G.streak : 0, soft ? 1 : 0, this.rich ? (small > .95 ? .16 : .42) : 0); (u.uLens.value as THREE.Vector4).set(G.vignette, .02, this.rich ? .006 : 0, 0); p.last.run(r, null);
+    (u.uMix.value as THREE.Vector4).set(bloom ? G.bloom : 0, streak ? G.streak : 0, soft ? 1 : 0, this.rich ? (small > .95 ? .16 : .42) : 0); (u.uLens.value as THREE.Vector4).set(G.vignette, .02, this.rich ? .0024 : 0, 0); p.last.run(r, null);
   }
   dispose() { for (const t of [this.hdr, this.pre, this.half, this.ao, this.aoRaw, this.airRaw, this.airT, ...this.down, ...this.up, ...this.sd, ...this.su, ...this.soft]) { t.depthTexture?.dispose(); t.dispose(); } for (const q of Object.values(this.p)) q.dispose(); this.clear1.dispose(); }
 }

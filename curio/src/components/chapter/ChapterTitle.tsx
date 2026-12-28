@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AudioSwitches, TitleButton } from "./controls";
+import { Shade } from "./Still";
 
 /**
  * The opening screen every chapter uses, whatever its framework, so they all read the same:
@@ -42,8 +43,8 @@ export default function ChapterTitle({
   return (
     <div data-menu className="absolute inset-0 z-40 [font-family:var(--font-literata),Georgia,serif]">
       {background}
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(10,9,14,0.92)_0%,rgba(10,9,14,0.7)_38%,rgba(10,9,14,0)_70%)]" />
-      <div className="absolute left-[2.6cqw] top-[2.4cqw] flex items-baseline gap-[1.6cqw]">
+      <Shade />
+      <div className="absolute left-[calc(2.6cqw-var(--bx))] top-[calc(2.4cqw-var(--by))] flex items-baseline gap-[1.6cqw]">
         <span className="font-fell text-[max(1.5cqw,11px)] text-[#d8cfbf]">Curio</span>
         <Link
           href="/chapters"

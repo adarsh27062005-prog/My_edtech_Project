@@ -76,7 +76,7 @@ export default function Reenactment() {
   const text = (id: string) => r.moments.find((m) => m.id === id)!.text;
 
   return (
-    <div data-menu className="fade absolute inset-0 z-40 flex flex-col items-center justify-center bg-[radial-gradient(70%_70%_at_50%_50%,rgba(22,36,60,0.9),rgba(8,10,18,0.96))]" role="dialog" aria-label="Rebuild what happened">
+    <div data-menu className="fade bleed z-40 flex flex-col items-center justify-center bg-[radial-gradient(70%_70%_at_50%_50%,rgba(22,36,60,0.9),rgba(8,10,18,0.96))]" role="dialog" aria-label="Rebuild what happened">
       <div className="flex w-[78cqw] flex-col gap-[1.8cqw]">
         <div className="flex items-end gap-[1cqw]">
           <Portrait who="wren" toward="right" className="h-[8cqw] w-[6.5cqw] shrink-0 rounded-[0.4cqw] bg-black/25" />

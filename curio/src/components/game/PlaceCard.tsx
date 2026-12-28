@@ -23,7 +23,7 @@ function Card({ location }: { location: string }) {
 
   if (!visible || busy) return null;
   return (
-    <div className="rise pointer-events-none absolute bottom-[5cqh] left-[3cqw] z-10">
+    <div className="rise pointer-events-none absolute bottom-[calc(5cqh-var(--by))] left-[calc(3cqw-var(--bx))] z-10">
       <div className="font-fell text-[2.6cqw] leading-none text-[#f4ecdd] [text-shadow:0_0.2cqw_1.2cqw_rgba(0,0,0,0.8)]">
         {CASE.locations[location]?.name}
       </div>

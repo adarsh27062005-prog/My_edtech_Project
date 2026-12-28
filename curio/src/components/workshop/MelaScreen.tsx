@@ -11,6 +11,8 @@ import { TIPS } from "@/workshop/world/staging";
 import { useWalk } from "@/workshop/world/state";
 import type { Stage } from "@/world/stage";
 import { WorldView } from "@/world/WorldView";
+import Still from "@/components/chapter/Still";
+import { onWorld } from "@/components/chapter/onWorld";
 import { Btn, Face } from "./ui";
 
 const create = (stage: Stage) => new MelaWorld(stage);
@@ -22,19 +24,28 @@ function Painted({ children }: { children: React.ReactNode }) {
     useWalk.setState({ open: true, simple: true });
     return () => useWalk.setState({ open: false, simple: false });
   }, []);
-  return children;
+  return (
+    <div data-painted className="contents">
+      {children}
+    </div>
+  );
 }
 
-/** The fairground in 3D, and the small signs over it: what is near, and what to do next. */
+/** The fairground in 3D, there from the opening screen on, and the small signs over it: what is near, and what to do next. */
 export default function MelaScreen({ fallback, dim }: { fallback: React.ReactNode; dim: number }) {
+  const title = useWorkshop((s) => s.screen === "title");
   const resting = useWorkshop((s) => s.notebook || s.log);
   return (
     <>
-      <WorldView create={create} paused={resting} fallback={<Painted>{fallback}</Painted>} />
-      <div aria-hidden className="pointer-events-none absolute inset-0 transition-opacity duration-500" style={{ opacity: dim, background: "rgb(20,13,32)" }} />
-      <Signs />
-      <TipCard />
-      <Controls />
+      <WorldView create={create} paused={resting} fallback={<Painted>{fallback}</Painted>} still={title && <Still of="mela" />} />
+      <div aria-hidden className="bleed pointer-events-none transition-opacity duration-500" style={{ opacity: dim, background: "rgb(20,13,32)" }} />
+      {!title && (
+        <>
+          <Signs />
+          <TipCard />
+          <Controls />
+        </>
+      )}
     </>
   );
 }
@@ -48,7 +59,7 @@ function Signs() {
   return (
     <>
       {task && (
-        <div className="pointer-events-none absolute left-[2.4cqw] top-[12.5cqh] z-10 max-w-[37cqw]">
+        <div className="pointer-events-none absolute left-[calc(2.4cqw-var(--bx))] top-[calc(12.5cqh-var(--by))] z-10 max-w-[37cqw]">
           <div className="rise rounded-[0.4cqw] border-l-[0.3cqw] border-[var(--marigold)] bg-[rgba(20,13,32,0.82)] px-[1.1cqw] py-[0.6cqw]" role="status">
             {screen === "map" && <p className="font-rozha text-[1.15em] leading-tight text-[var(--marigold)]">Next: {s.name}</p>}
             <p className="text-[1.05em] leading-snug">{task}</p>
@@ -67,7 +78,7 @@ function Signs() {
         </div>
       )}
       {near && (
-        <div className="pointer-events-none absolute z-20" style={{ left: `${near.x}%`, top: `${near.y}%`, transform: "translate(-50%, -100%)" }}>
+        <div className="pointer-events-none absolute z-20" style={{ ...onWorld(near.x, near.y), transform: "translate(-50%, -100%)" }}>
           <button
             type="button"
             key={near.label}
@@ -81,7 +92,7 @@ function Signs() {
         </div>
       )}
       {hover && hover.label !== near?.label && (
-        <div className="pointer-events-none absolute z-20 whitespace-nowrap rounded-[0.25cqw] bg-[rgba(20,13,32,0.88)] px-[0.7cqw] py-[0.3cqw] text-[max(0.95em,10.5px)]" style={{ left: `${hover.x}%`, top: `${hover.y}%`, transform: `translate(${hover.x > 72 ? "calc(-100% - 1.2cqw)" : "1.4cqw"}, -130%)` }}>
+        <div className="pointer-events-none absolute z-20 whitespace-nowrap rounded-[0.25cqw] bg-[rgba(20,13,32,0.88)] px-[0.7cqw] py-[0.3cqw] text-[max(0.95em,10.5px)]" style={{ ...onWorld(hover.x, hover.y), transform: `translate(${hover.x > 72 ? "calc(-100% - 1.2cqw)" : "1.4cqw"}, -130%)` }}>
           {hover.label}
         </div>
       )}
@@ -111,7 +122,7 @@ function Tip() {
     return () => window.removeEventListener("keydown", key);
   }, [tip, c]);
   return (
-    <div role="button" tabIndex={-1} aria-label="Close the tip" onClick={close} className="absolute inset-0 z-[15] flex cursor-pointer items-end justify-center pb-[3cqh] text-left outline-none">
+    <div role="button" tabIndex={-1} aria-label="Close the tip" onClick={close} className="bleed z-[15] flex cursor-pointer items-end justify-center pb-[3cqh] text-left outline-none">
       <div className="mela-panel rise flex w-[70cqw] items-start gap-[1.8cqw] rounded-[0.9cqw] px-[2cqw] py-[1.5cqw]">
         <Face who={tip.who} size={6.4} />
         <div className="flex-1">
@@ -169,7 +180,7 @@ function Controls() {
         ...(can ? [["Full screen", "Tap the corners, top right"] as [string, React.ReactNode]] : []),
       ];
   return (
-    <div data-menu className="fade absolute inset-0 z-40 flex items-center justify-center bg-[rgba(20,13,32,0.72)]" role="dialog" aria-label="How to play">
+    <div data-menu className="fade bleed z-40 flex items-center justify-center bg-[rgba(20,13,32,0.72)]" role="dialog" aria-label="How to play">
       <div className="mela-panel rise w-[52cqw] rounded-[0.9cqw] px-[2.8cqw] py-[1.8cqw]">
         <h2 className="font-rozha text-[2em] leading-none">How to play</h2>
         <dl className="mt-[1.3cqw] grid grid-cols-[auto_1fr] items-center gap-x-[2.4cqw] gap-y-[0.75cqw] text-[1.05em]">

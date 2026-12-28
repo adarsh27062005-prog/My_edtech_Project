@@ -105,10 +105,10 @@ with on_wall(s, W, D, "front"):                                         # x here
     s.box(0, 2.3, .04, 1.6, .18, .13, "oak", skip="b"); s.exit("to-street", (0, 1.05), (0, 1.4, .1), door="door")
     for x in (-2.55, 2.55):
         # the display platforms, seen from behind their curtains
-        s.box(x, .5, -.12, 2.5, .06, .4, "floor"); s.quad((x - 1.2, .55, -.29), (x + 1.2, .55, -.29), (x + 1.2, 2.6, -.29), (x - 1.2, 2.6, -.29), "steam")
+        s.box(x, .5, -.12, 2.5, .06, .4, "floor"); fronts.pane(s, x - 1.2, .55, x + 1.2, 2.6, -.29, "out", (4, 2))
         with s.props(): row(s, ["s-masks", "s-wigs"], x - 1.1, x + 1.1, .57, .62, z=-.1); [s.box(x - 1.2 + i * .6, .55, -.27, .05, 2.05, .04, "green", skip="b") for i in range(5)]; s.box(x, 1.6, -.27, 2.4, .05, .04, "green", skip="b")
         s.tube((x - 1.4, 2.72, .12), (x + 1.4, 2.72, .12), .022, seg=8, mat="brass"); drape(s, x - 1.38, x - .72, .5, 2.7, .12, folds=5, deep=.05, tie=1.3, side=-1); drape(s, x + .72, x + 1.38, .5, 2.7, .12, folds=5, deep=.05, tie=1.3, side=1)
-        s.lamp(x, 1.75, -.05, COLD, 60, kind="area", area=(2.0, 1.6), aim=(0, -.3, 1), group="window"); panels(s, 2.6, 0, .5, 4, .04, "oak", "panel") if False else None
+        s.lamp(x, 1.75, .22, COLD, 60, kind="area", area=(1.5, 1.6), aim=(0, -.3, 1), group="window"); panels(s, 2.6, 0, .5, 4, .04, "oak", "panel") if False else None
 
 # ------------------------------------------------ the counter
 cx, cz, cw, cd, ch = .35, -.95, 4.5, .78, 1.0

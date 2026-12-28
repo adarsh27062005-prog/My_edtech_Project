@@ -13,7 +13,7 @@ export default function Casebook() {
   const [picked, setPicked] = useState<string | null>(evidence[evidence.length - 1] ?? null);
 
   return (
-    <div className="fade absolute inset-0 z-40 flex items-center justify-center bg-[rgba(8,7,11,0.78)]" onClick={close}>
+    <div className="fade bleed z-40 flex items-center justify-center bg-[rgba(8,7,11,0.78)]" onClick={close}>
       <div
         className="paper rise relative flex h-[84cqh] w-[86cqw] overflow-hidden rounded-[0.5cqw] shadow-[0_1.5cqw_4cqw_rgba(0,0,0,0.6)]"
         onClick={(e) => e.stopPropagation()}

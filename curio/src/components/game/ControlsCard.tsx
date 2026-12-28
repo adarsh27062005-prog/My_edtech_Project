@@ -116,7 +116,7 @@ export default function ControlsCard() {
       ];
 
   return (
-    <div data-own-keys className="fade absolute inset-0 z-40 flex items-center justify-center bg-[rgba(8,7,11,0.74)]" onClick={done}>
+    <div data-own-keys className="fade bleed z-40 flex items-center justify-center bg-[rgba(8,7,11,0.74)]" onClick={done}>
       <div
         className="rise w-[58cqw] rounded-[0.6cqw] bg-[rgba(20,17,24,0.96)] px-[3cqw] pb-[1.7cqw] pt-[1.8cqw] text-[#efe7da] shadow-[0_1.5cqw_4cqw_rgba(0,0,0,0.6)] ring-1 ring-lamp/30"
         onClick={(e) => e.stopPropagation()}

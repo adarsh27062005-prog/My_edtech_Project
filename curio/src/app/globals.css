@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 :root {
+  /* How far the picture reaches beyond a chapter's stage: see .stage. */
+  --bx: 0px;
+  --by: 0px;
   --ink: #1a1820;
   --ink-2: #26232e;
   --lamp: #e3a048;
@@ -39,11 +42,19 @@ body {
 
 /* The game stage: a 1376 x 768 painting, scaled to fit, with UI sized in container units. */
 .stage {
+  /* The stage is 16:9 and as large as the window allows; words and controls keep to it. The 3D world
+     doesn't stop there: it goes on to the edges of the window, by --bx on the left and right (up to a
+     picture of 12:5) and by --by above and below. Whatever covers the world has to cover that too:
+     see .bleed. */
+  --w: min(100vw, calc(100dvh * 1376 / 768));
+  --h: calc(var(--w) * 768 / 1376);
+  --bx: min(calc((100vw - var(--w)) / 2), calc(var(--w) * 0.18));
+  --by: min(calc((100dvh - var(--h)) / 2), calc(var(--h) * 0.3));
   container-type: size;
   position: relative;
-  aspect-ratio: 1376 / 768;
-  width: min(100vw, calc(100dvh * 1376 / 768));
-  overflow: hidden;
+  flex: none;
+  width: var(--w);
+  height: var(--h);
   /* Text scales with the stage, so every box keeps its shape on any screen. The stage can't
      measure itself here (cqw in its own font-size means the *viewport*), so this repeats the
      width rule above: 1.42% of min(100vw, 100dvh * 1376/768). On a wide, short screen such as a
@@ -55,8 +66,26 @@ body {
 
 /* Full screen on a 16:9 screen: the picture takes the last few rows above and below too. */
 :root:fullscreen .stage {
-  aspect-ratio: auto;
-  height: min(100dvh, 56.25vw);
+  --h: min(100dvh, 56.25vw);
+}
+
+/* The painted view, for devices without 3D, ends where its paintings end. */
+.stage:has([data-painted]) {
+  --bx: 0px;
+  --by: 0px;
+  overflow: hidden;
+}
+
+/* Inside the stage: covers the whole window, or runs along its top edge. */
+.bleed {
+  position: absolute;
+  inset: calc(-1 * var(--by)) calc(-1 * var(--bx));
+}
+.bleed-top {
+  position: absolute;
+  top: calc(-1 * var(--by));
+  left: calc(-1 * var(--bx));
+  right: calc(-1 * var(--bx));
 }
 
 .font-fell {
@@ -81,8 +110,21 @@ body {
     radial-gradient(110% 80% at 50% 45%, #8d6a46, #4e3622);
 }
 
-.ink-fade {
+/* Dark ground for words along the bottom edge. It is drawn a layer below them and reaches the edges of the window. */
+.ink-fade,
+.ink-fade-tall {
+  isolation: isolate;
+}
+.ink-fade::before,
+.ink-fade-tall::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(-1 * var(--bx));
   background: linear-gradient(to top, rgba(14, 12, 18, 0.96) 0%, rgba(14, 12, 18, 0.9) 55%, rgba(14, 12, 18, 0) 100%);
+}
+.ink-fade-tall::before {
+  background: linear-gradient(to top, rgba(14, 12, 18, 0.97) 0%, rgba(14, 12, 18, 0.94) 72%, rgba(14, 12, 18, 0) 100%);
 }
 
 /* A row in a conversation menu: one highlight, moved by the mouse or the arrow keys. */
@@ -235,10 +277,6 @@ body {
   .pulse-text {
     animation: none;
   }
-}
-
-.ink-fade-tall {
-  background: linear-gradient(to top, rgba(14, 12, 18, 0.97) 0%, rgba(14, 12, 18, 0.94) 72%, rgba(14, 12, 18, 0) 100%);
 }
 
 /* ------------------------------------------------------------------ The Heist */

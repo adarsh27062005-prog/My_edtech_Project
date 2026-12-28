@@ -115,9 +115,9 @@ def awning(s, x0, x1, y, drop=.62, out=1.35, n=12, colors=("red", "linen"), torn
             v0, v1 = j / 4, (j + 1) / 4
             if i in torn and j == 2: continue
             P = lambda x, v: (x, y - drop * v + sag(v), z + out * v)
-            s.face([P(a, v1), P(b, v1), P(b, v0), P(a, v0)], m); s.face([P(b, v1), P(a, v1), P(a, v0), P(b, v0)], m)
+            c1, c0 = (.35 * math.sin(math.pi * q) for q in (v1, v0)); s.face([P(a, v1), P(b, v1), P(b, v0), P(a, v0)], m + "~wind", col=[c1, c1, c0, c0]); s.face([P(b, v1), P(a, v1), P(a, v0), P(b, v0)], m + "~wind", col=[c1, c1, c0, c0])
         yb = y - drop; zb = z + out; L = scallop * r.uniform(.8, 1.1) * (.45 if i in torn else 1); q = [(a, yb, zb), (a, yb - L * .55, zb + .01), (a + w * .25, yb - L * .92, zb + .015), ((a + b) / 2, yb - L, zb + .02), (b - w * .25, yb - L * .92, zb + .015), (b, yb - L * .55, zb + .01), (b, yb, zb)]
-        s.face(q, m); s.face(q[::-1], m)
+        c = [0, .45, .8, .9, .8, .45, 0]; s.face(q, m + "~wind", col=c); s.face(q[::-1], m + "~wind", col=c[::-1])
     with s.props():
         for x in (x0 + .04, x1 - .04): s.beam((x, y - drop - .02, z), (x, y - drop - .03, z + out), .03, .03, "iron"); s.beam((x, y - .02, z), (x, y - drop - .02, z + out), .03, .03, "iron")
         s.tube((x0, y - drop - .01, z + out), (x1, y - drop - .01, z + out), .022, seg=6, mat="iron")
