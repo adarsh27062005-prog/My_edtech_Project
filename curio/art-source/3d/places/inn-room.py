@@ -14,7 +14,7 @@ s.box(0, H - .22, -.9, W, .22, .2, "timber", skip="t")
 with on_wall(s, W, D, "back"):
     # the open window: snow, roofs and the road beyond
     x, y, w, h = .975, 1.12, 1.25, 1.33
-    s.picture("pic:view-street", x + .02, y - .35, -1.05, 2.5, 2.62)
+    vista(s, "pic:view-street", x + .02, y - .35, -1.05, 2.5, 2.62, back=-.32)
     s.box(x, y - .06, -.05, w + .18, .06, .42, "timber")
     for k in (-1, 1): s.box(x + k * (w / 2 - .03), y, -.24, .06, h, .07, "timber", skip="ut"); s.box(x + k * (w / 2 + .05), y - .02, .015, .1, h + .1, .05, "timber", skip="b")
     s.box(x, y + h - .06, -.24, w, .06, .07, "timber"); s.box(x, y, -.24, w, .05, .07, "timber"); s.box(x, y + h, .02, w + .3, .13, .07, "timber", skip="b"); s.box(x, y, -.24, .05, h, .07, "timber", skip="ut")
@@ -46,7 +46,7 @@ with on_wall(s, W, D, "back"):
     for k in (-1, 1): s.box(2.6 + k * .57, 0, .03, .14, 2.18, .1, "timber", skip="bu")
     s.box(2.6, 2.15, .04, 1.38, .17, .13, "timber", skip="b")
     with s.props():
-        for yy in (1.42, .72): s.beam((2.12, yy, .03), (2.5, yy, .03), .035, .035, "steel"); s.box(2.2, yy - .035, .015, .05, .07, .03, "iron"); s.box(2.4, yy - .035, .015, .05, .07, .03, "iron")
+        for yy in (1.74, .72): s.beam((2.12, yy, .03), (2.5, yy, .03), .035, .035, "steel"); s.box(2.2, yy - .035, .015, .05, .07, .03, "iron"); s.box(2.4, yy - .035, .015, .05, .07, .03, "iron")
         s.box(2.24, 1.02, .02, .17, .2, .05, "iron"); s.lathe(2.24, 1.1, .05, [(.018, 0), (.018, .012), (0, .012)], 8, "brass"); s.beam((2.24, 1.08, .07), (2.24, .93, .075), .012, .012, "brass"); s.beam((2.21, .93, .075), (2.27, .93, .075), .02, .012, "brass")
     frame(s, "frame-hill", -.55, 1.72, .62)
     for a in (-3.5, 1.86): s.box(a, .98, .03, .14, H - .98, .07, "timber", skip="bu")

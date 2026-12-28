@@ -33,8 +33,11 @@ walls are the ones the game already had.
 4. Half-size depth and slopes, then contact shading (GTAO) and the light in the air.
 5. The picture itself, in linear light, into R11F_G11F_B10F with 4 samples. Materials read contact shading, air and
    shadows themselves, by their own depth, so edges stay clean.
-6. Film: bloom, the wide streak on the brightest lamps, soft focus (only while the camera is handed a shot), exposure,
-   ACES, the place's colour grade, sepia, fade, vignette, grain.
+6. Film: bloom, the wide streak on the brightest lamps (a soft line through the middle of a lamp, however close it is),
+   soft focus, exposure, ACES, the place's colour grade, sepia, fade, vignette, grain.
+
+Soft focus is on only while the camera is handed a shot. The lens stays sharp on the point the shot looks at, or on
+`Shot.sharp` when the subject stands somewhere else (Griffin running past in the store).
 
 Tiers: `high` gets all of it. `mid` (touch screens) keeps HDR, bloom, live shadows and simple reflections. `low`
 (3 GB of memory or less) draws straight to the screen (`DIRECT`) with the painted sky.
@@ -75,6 +78,36 @@ is how far it reaches past the stage on the left and right (up to a picture of 1
   the stage is the same in every window.
 - The painted view has no more picture to show, so it sets both to 0 (`data-painted`) and keeps its plain bars.
 
+## The camera behind the player
+
+`Eye` in `camera.ts`. The camera sits at the end of a pole that starts in the head and leans over a shoulder. Each picture it asks
+how much of the pole fits, and it never stands further out than that.
+
+- **Walls.** `Floor.sight()` checks the pole against blocks, the outline of a room, the wall over a doorway (`lintel`), big round
+  things and, softly, the space under awnings (`shy`). Things lower than 1.55 m don't stop it: `Floor.ledge()` lifts it over them.
+- **Everything else.** Door posts, bay windows, fir branches and shelves stick out of their blocks. `solid.py` makes a map of
+  whatever is massive in the finished models (cells of 12.5 cm, 25 cm high, one bit each, 2 to 30 KB a place) and `Floor.solid()`
+  reads it. Doors and cars move, so they count as boxes (`Floor.leaves`). Where the lens would sit in one of these, it first
+  tries a small step up or to the side (`Floor.beside`, up to 39 cm), and only then comes in until it is free. Scenes use the same
+  map to pass over a spot with a post before the lens (`Director.open`).
+- **No room at all.** With a wall at the player's back the camera climbs half a metre as it comes in and looks over their head, so
+  it never sits inside it. People right beside the lens turn see-through.
+- **No jumps.** `foresee()` tries the pole seven turns to either side and up to .42 s along the way the player goes. What it finds
+  there counts with 3.8 m for every radian and 9 m for every second, so the camera has moved in by the time a wall arrives.
+  It goes out again at a calm pace.
+- **Shoulders.** Where a wall leaves no room, it changes to the other shoulder after .15 s, if that wins clearly. A post between a
+  standing player and the lens counts against a shoulder too.
+- **After a scene** (`Eye.behind`) it looks along the way to go, or up to 52 degrees to either side of it, where there is more room.
+  `Director.face()` turns the player that way first, in all three chapters.
+- **Nobody before the speaker.** `Director.open()` counts a head close to the lens as badly as a wall, and `Stage.unveil()` fades out
+  whoever still stands on the line between the lens and the person speaking.
+- **Speakers far off.** Somebody more than 3.4 m from the player gets a close view of their own, not one over the player's shoulder.
+
+Checks (in `tools/scratch/3d`, which stays out of git), with the game's own camera at every spot a body can reach: `holes.py` looks for sky where there should be ground or wall,
+`near.py` for anything nearer than 28 cm, and `spin.py` turns once round beside walls and walks and runs 24 routes. Before this
+work the camera spent 3.5 to 10 % of a turn beside a wall inside it, now 0.03 % at most. In 99 of 100 frames
+of the walks and runs it moves 7 cm or less against the player (17 cm in the store, which has the narrowest gaps).
+
 ## Opening screens
 
 Each chapter opens in its own world. `Director.tour()` shows one view after another, 13 seconds each, with a slow drift and a
@@ -111,7 +144,7 @@ points wide, and half that size in `tex/s/` for phones. Size in metres, depth, r
 - `mix:a|b|c` blends three layers by corner weight, through their height, so gravel shows between snow.
   Fourth part: `w` upright, `z` along z, `p` puddles at the spots in `data["puddles"]`
 - `room:<kind>|<across>x<up>`: a furnished room, or the street, worked out behind flat glass
-- `pic:`, `cut:`, `glow@n`, `coal@n` and plain colours
+- `pic:`, `cut:`, `glow@n`, `coal@n` (a heating coil), `ember@n` (burning coal) and plain colours
 
 A shader may read 16 pictures at most, so all tiles of a place share two layered pictures (`Tiles`), all small
 pictures one (`Pics`), and the light pictures one. That also lets a street be drawn in a dozen strokes.
@@ -119,7 +152,8 @@ pictures one (`Pics`), and the light pictures one. That also lets a street be dr
 ## Building and baking
 
 From `curio/art-source/3d`: `python forge.py <tile>`, `python plants.py`, `python detective.py`, `python cast.py <name>`.
-A place: `blender --background --factory-startup --python places/<name>.py -- [fast]`, then `python pack.py <name>`.
+A place: `blender --background --factory-startup --python places/<name>.py -- [fast]`, then `python pack.py <name>`,
+which also makes the camera's map (`python solid.py <name>` makes it for a file that is already there).
 `fast` is a draft with little light; the shipped files are full bakes.
 
 To look at one place in the running game: `/lab?place=village&who=detective&look=high|mid|low` (development only).

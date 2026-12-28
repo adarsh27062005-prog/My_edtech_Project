@@ -115,6 +115,7 @@ class Part:
     mirror_of: "Part | None" = None     # shares its texture with this part
     smooth_seam: bool = True
     rect: tuple = None
+    ink: "np.ndarray | None" = None      # where its paint lies on the back view, for cloth that bends away from it
 
     def normals(self):
         P = self.P
@@ -255,6 +256,7 @@ def raster_mask(sheet, view, P, N, wrap, before=None):
 def bake(part: Part, sheet: Sheet, w, h, pad=3):
     """The part's own rectangle of the texture, w x h pixels plus padding on every side."""
     P, N = part.P, part.normals()
+    if part.ink is not None: P, N = part.ink, np.broadcast_to(np.array([0., 0., -1.]), P.shape).copy()
     R, S = P.shape[:2]
     # arc-length spacing, so the texture isn't squeezed where rings bunch up
     uu = (np.arange(-pad, w + pad) + 0.5) / w; vv = (np.arange(-pad, h + pad) + 0.5) / h
@@ -273,8 +275,8 @@ def bake(part: Part, sheet: Sheet, w, h, pad=3):
         col *= (1 + 0.035 * n)[..., None]
         return np.clip(col, 0, 1)
     if "swatch" in paint:
-        view, x0, y0, x1, y1 = paint["swatch"]
-        return swatch(sheet.rgb, (x0, y0, x1, y1), gu / (S - 1) * w, gv / (R - 1) * h)
+        view, x0, y0, x1, y1 = paint["swatch"]; plain = swatch(sheet.rgb, (x0, y0, x1, y1), gu / (S - 1) * w, gv / (R - 1) * h)
+        if "melt" not in paint: return plain
     k = paint.get("sharp", 3.0)
     total = np.zeros(Q.shape[:2] + (1,)); col = np.zeros(Q.shape)
     for view in ("front", "back", "side"):
@@ -312,6 +314,7 @@ def bake(part: Part, sheet: Sheet, w, h, pad=3):
     col = col / np.maximum(total, 1e-9)
     if "under" in paint:
         view, x0, y0, x1, y1 = paint["under"]; c = swatch(sheet.rgb, (x0, y0, x1, y1), gu / (S - 1) * w, gv / (R - 1) * h); t = (smooth(.35, .75, -M[..., 1]) * (1 - smooth(.3, .6, -M[..., 2])))[..., None]; col = col * (1 - t) + c * .86 * t
+    if "melt" in paint: t = smooth(*paint["melt"], sheet.foot - Q[..., 1])[..., None]; col = plain * (1 - t) + col * t
     if "calm" in paint:                          # painted folds the live light would only double: keep the tone, fade the blotches
         k, r = paint["calm"]; wide = np.stack([ndi.gaussian_filter(col[..., c], r, mode=("nearest", "wrap") if part.wrap else "nearest") for c in range(3)], -1); col = wide + (col - wide) * (1 - k)
     return np.clip(col, 0, 1)

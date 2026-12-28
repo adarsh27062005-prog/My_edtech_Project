@@ -1,21 +1,24 @@
-import type { PlaceInfo, V2 } from "./place";
+import type { PlaceInfo, Solid, V2 } from "./place";
 
 // The floor plan: what stops you, how to get from here to there, and what blocks the camera.
 
 const CELL = .25, BODY = .3;
+/** What is lower than this doesn't stop the camera: it rides over it (tables, heaps, railings). */ const LOW = 1.55;
 type Rect = { x: number; z: number; c: number; s: number; hw: number; hd: number; h: number };
 const rect = ([x, z, w, d, ry, h]: PlaceInfo["blocks"][number]): Rect => { const t = (ry * Math.PI) / 180; return { x, z, c: Math.cos(t), s: Math.sin(t), hw: w / 2, hd: d / 2, h }; };
 
+const HERE: V2 = [0, 0], STEPS = [.13, .26, .39] as const;
 export class Floor {
-  private rects: Rect[]; /** Where only the camera may not go. */ private shy: Rect[]; private rounds: { x: number; z: number; r: number; h: number }[];
+  private rects: Rect[]; /** Where only the camera may not go. */ private shy: Rect[]; /** The outline of a room, for the camera: every wall of it. */ private rim: Rect[] = []; /** Doorways, h = where the wall over them begins. */ private lintels: Rect[]; private rounds: { x: number; z: number; r: number; h: number }[];
   private levels: NonNullable<PlaceInfo["levels"]>; readonly bounds: V2[]; private x0: number; private z0: number; readonly nx: number; readonly nz: number; private open: Uint8Array;
   /** People and other things that move or come and go. */
   extra: { x: number; z: number; r: number }[] = [];
 
-  constructor(info: Pick<PlaceInfo, "blocks" | "rounds" | "bounds" | "levels" | "shy">) {
+  constructor(info: Pick<PlaceInfo, "blocks" | "rounds" | "bounds" | "levels" | "shy" | "lintels" | "indoor">, private map: Solid | null = null) {
     this.levels = info.levels ?? [];
-    this.rects = info.blocks.map(rect); this.shy = (info.shy ?? []).map(rect);
+    this.rects = info.blocks.map(rect); this.shy = (info.shy ?? []).map(rect); this.lintels = (info.lintels ?? []).map(rect);
     this.rounds = info.rounds.map(([x, z, r, h]) => ({ x, z, r, h })); this.bounds = info.bounds;
+    if (info.indoor) info.bounds.forEach(([ax, az], i) => { const [bx, bz] = info.bounds[(i + 1) % info.bounds.length], L = Math.hypot(bx - ax, bz - az); if (L > .01) this.rim.push({ x: (ax + bx) / 2, z: (az + bz) / 2, c: (bx - ax) / L, s: -(bz - az) / L, hw: L / 2, hd: .005, h: 99 }); });
     const xs = info.bounds.map((b) => b[0]), zs = info.bounds.map((b) => b[1]); this.x0 = Math.min(...xs); this.z0 = Math.min(...zs);
     this.nx = Math.ceil((Math.max(...xs) - this.x0) / CELL) + 1; this.nz = Math.ceil((Math.max(...zs) - this.z0) / CELL) + 1; this.open = new Uint8Array(this.nx * this.nz);
     this.survey();
@@ -49,8 +52,10 @@ export class Floor {
 
   /** Push a point sideways out of thin upright things (lamp posts, trees): the camera must not look out of one. */
   dodge(p: { x: number; y: number; z: number }, gap = .34) {
-    for (const q of this.rounds) { if (q.h < p.y - .1 || q.r > .6) continue; const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), m = q.r + gap; if (d < m) { const k = d > .01 ? m / d : 0; p.x = q.x + (k ? dx * k : m); p.z = q.z + (k ? dz * k : 0); } }
+    for (const q of this.rounds) { if (q.h < p.y - .1 || q.r > .6) continue; const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), m = q.r + gap; if (d < m) { const k = d > .01 ? m / d : 0, x = q.x + (k ? dx * k : m), z = q.z + (k ? dz * k : 0); if (!this.shut(x, z, p.y)) { p.x = x; p.z = z; } } }
   }
+  /** Would the camera stand in a wall here, or too close to one? */
+  private shut(x: number, z: number, y: number) { return this.within(x, z, y, .1) || (this.rim.length > 0 && (!this.inside(x, z) || this.edge(x, z).d < .12)); }
 
   /** Is this spot inside something at least h tall? */
   within(x: number, z: number, h: number, pad = 0): boolean {
@@ -75,16 +80,58 @@ export class Floor {
     }
   }
 
-  /** How far (0 to 1) a straight look from a to b gets before something taller than h is in the way. */
-  sight(ax: number, az: number, bx: number, bz: number, h: number, pad = .16, /** Also keep out from under awnings: for the camera that follows the player. */ shy = false): number {
-    let best = 1; const dx = bx - ax, dz = bz - az;
-    for (const list of shy ? [this.rects, this.shy] : [this.rects]) for (const q of list) {
-      if (q.h < h) continue; const ox = ax - q.x, oz = az - q.z, lx = ox * q.c - oz * q.s, lz = ox * q.s + oz * q.c, vx = dx * q.c - dz * q.s, vz = dx * q.s + dz * q.c; let t0 = 0, t1 = 1;
-      if (Math.abs(lx) < q.hw + pad && Math.abs(lz) < q.hd + pad) continue;
-      for (const [o, v, half] of [[lx, vx, q.hw + pad], [lz, vz, q.hd + pad]]) { if (Math.abs(v) < 1e-6) { if (Math.abs(o) > half) { t0 = 2; break; } continue; } let a = (-half - o) / v, b = (half - o) / v; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); }
-      if (t0 <= t1 && t0 < best) best = t0;
+  /** What stands close enough to matter to the camera behind somebody here: it asks thirty times a picture. */
+  gather(x: number, z: number, r = 7) {
+    if (this.hood && Math.hypot(x - this.hood.x, z - this.hood.z) < 1 && this.hood.of === this.rects) return; const near = (l: Rect[]) => l.filter((q) => { const dx = x - q.x, dz = z - q.z; return Math.hypot(Math.max(0, Math.abs(dx * q.c - dz * q.s) - q.hw), Math.max(0, Math.abs(dx * q.s + dz * q.c) - q.hd)) < r + 1; });
+    this.hood = { x, z, of: this.rects, solid: [near(this.rects), near(this.rim), near(this.shy)], lintels: near(this.lintels), rounds: this.rounds.filter((q) => q.r > .6 && Math.hypot(x - q.x, z - q.z) < q.r + r + 1), posts: this.rounds.filter((q) => q.r <= .6 && q.h > 1.5 && Math.hypot(x - q.x, z - q.z) < 5) };
+  }
+  private hood: { x: number; z: number; of: Rect[]; solid: Rect[][]; lintels: Rect[]; rounds: Floor["rounds"]; posts: Floor["rounds"] } | null = null;
+  /** Does a post or a trunk stand between a head at a and a lens at b? Asked of what stands near the player, or of the whole place. */
+  screened(ax: number, az: number, bx: number, bz: number, whole = false): boolean { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz; if (L < .04) return false; for (const q of whole ? this.rounds : this.hood?.posts ?? []) { if (q.h < 1.5) continue; const t = ((q.x - ax) * dx + (q.z - az) * dz) / L; if (t > .06 && t < 1 && Math.hypot(ax + dx * t - q.x, az + dz * t - q.z) < q.r + .09) return true; } return false; }
+
+  /** How far (0 to 1) a straight look from a to b gets before something is in the way. It starts at height h and ends at h1. */
+  sight(ax: number, az: number, bx: number, bz: number, h: number, pad = .16, /** For the camera that follows the player: 1, mind the outline of the room, the walls over doorways and big round things too; 2, and keep out from under awnings. */ eye: 0 | 1 | 2 = 0, h1 = h): number {
+    if (eye && !this.hood) this.gather(ax, az); const H = this.hood!; let best = 1, t0 = 0, t1 = 1, lx = 0, lz = 0; const dx = bx - ax, dz = bz - az, over = h1 === h ? 0 : .1;
+    // Where the look comes down below the top of a thing that it crosses between t0 and t1.
+    const stop = (top: number) => { if (t0 > t1) return; let t = t0; if (h + (h1 - h) * t0 > top) { if (h1 >= h) return; t = (h - top) / (h - h1); if (t > t1) return; } if (t < best) best = t; };
+    const top = (tall: number) => (eye && tall < LOW ? Math.min(tall, h - .02) : tall + over);
+    // t0 to t1: the part of the look that is over a block made larger by m on every side.
+    const from = (q: Rect) => { const ox = ax - q.x, oz = az - q.z; lx = ox * q.c - oz * q.s; lz = ox * q.s + oz * q.c; };
+    const cut = (o: number, v: number, half: number) => { if (Math.abs(v) < 1e-6) { if (Math.abs(o) > half) t0 = 2; return; } const a = (-half - o) / v, b = (half - o) / v; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); };
+    const cross = (q: Rect, m: number) => { t0 = 0; t1 = 1; cut(lx, dx * q.c - dz * q.s, q.hw + m); cut(lz, dx * q.s + dz * q.c, q.hd + m); };
+    const lists = eye ? H.solid : [this.rects], n = eye ? eye + 1 : 1; for (let i = 0; i < n; i++) for (const q of lists[i]) {
+      const y = top(q.h); if (y < Math.min(h, h1)) continue; from(q);
+      // Right beside a wall there is less room than the pad: use what there is. From inside a thing you look out freely.
+      const gap = Math.max(Math.abs(lx) - q.hw, Math.abs(lz) - q.hd); if (gap < (i === 2 ? pad : .006)) continue; cross(q, Math.min(pad, gap - .005)); stop(y);
+    }
+    if (eye) for (const q of H.lintels) {
+      const y = q.h - pad; if (Math.max(h, h1) < y) continue; from(q); cross(q, pad); if (t0 > t1) continue; const t = h + (h1 - h) * t0 > y ? t0 : (y - h) / (h1 - h);
+      if (t <= t1 && t < best) best = t;
+    }
+    if (eye) for (const q of H.rounds) {
+      const y = top(q.h); if (y < Math.min(h, h1)) continue; const ox = ax - q.x, oz = az - q.z, gap = Math.hypot(ox, oz) - q.r; if (gap < .006) continue; const r = q.r + Math.min(pad, gap - .005), a = dx * dx + dz * dz, b = ox * dx + oz * dz, D = b * b - a * (ox * ox + oz * oz - r * r); if (a < 1e-9 || D <= 0) continue;
+      t0 = Math.max(0, (-b - Math.sqrt(D)) / a); t1 = Math.min(1, (-b + Math.sqrt(D)) / a); stop(y);
     }
     return best;
+  }
+
+  /** Doors, lids and cars: boxes that move. m takes a point of the place into the box's own frame (a Matrix4's elements). */
+  leaves: { on: boolean; m: ArrayLike<number>; lo: ArrayLike<number>; hi: ArrayLike<number> }[] = [];
+  /** Would the lens sit in something massive here, or right against it? */
+  solid(x: number, y: number, z: number): boolean {
+    for (const { on, m, lo, hi } of this.leaves) { if (!on) continue; let k = 0; while (k < 3) { const v = m[k] * x + m[k + 4] * y + m[k + 8] * z + m[k + 12]; if (v < lo[k] - .17 || v > hi[k] + .17) break; k++; } if (k === 3) return true; }
+    const m = this.map; if (!m) return false; const i = Math.floor((x - m.x) / m.cell), j = Math.floor((z - m.z) / m.cell), k = Math.floor(y / m.up); if (i < 0 || j < 0 || k < 0 || i >= m.nx || j >= m.nz || k >= m.ny) return false;
+    const n = j * m.nx + i; return ((m.bits[k * Math.ceil((m.nx * m.nz) / 8) + (n >> 3)] >> (7 - (n & 7))) & 1) === 1;
+  }
+  /** Room for the lens where something massive is at x, y, z: a small step up or to one side of it, as [sideways, up], (ux, uz) being its right. Null: no room near. */
+  beside(x: number, y: number, z: number, ux: number, uz: number, top: number): V2 | null {
+    if (!this.solid(x, y, z)) return HERE; for (const m of STEPS) { if (y + m <= top && !this.solid(x, y + m, z)) return [0, m]; for (const s of [m, -m]) if (!this.solid(x + ux * s, y, z + uz * s) && this.sight(x, z, x + ux * s, z + uz * s, y, .12, 1) >= 1) return [s, 0]; }
+    return null;
+  }
+  /** How high the camera has to ride here to stay above low things. It climbs towards them, so that it never has to hop. */
+  ledge(x: number, z: number): number {
+    let y = 0; if (this.hood) { for (const q of this.hood.solid[0]) if (q.h < LOW) { const dx = x - q.x, dz = z - q.z, d = Math.hypot(Math.max(0, Math.abs(dx * q.c - dz * q.s) - q.hw), Math.max(0, Math.abs(dx * q.s + dz * q.c) - q.hd)); y = Math.max(y, q.h + .22 - Math.max(.1, d)); } for (const q of this.hood.rounds) if (q.h < LOW) y = Math.max(y, q.h + .22 - Math.max(.1, Math.hypot(x - q.x, z - q.z) - q.r)); }
+    return y;
   }
 
   private cell(x: number, z: number) { return [Math.max(0, Math.min(this.nx - 1, Math.round((x - this.x0) / CELL))), Math.max(0, Math.min(this.nz - 1, Math.round((z - this.z0) / CELL)))]; }

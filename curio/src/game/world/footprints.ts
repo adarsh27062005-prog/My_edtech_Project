@@ -63,7 +63,7 @@ export class Footprints extends Director {
   /** The first place, then the rest of the act in the quiet moments after it. */
   private async begin() {
     const set = (p: number) => useGame.setState({ loadProgress: p }); set(.04);
-    try { const first = this.titlePlace(); await fetchPlace(first); if (this.gone) return; set(.45); await this.show(true); if (this.gone) return; set(1); } catch (e) { this.onFail?.(e); }
+    try { const first = this.titlePlace(); await fetchPlace(first); if (this.gone) return; set(.45); await this.show(true); if (this.gone) return; set(1); const s = useGame.getState(); if (CASE.locations[s.location]) void this.stage.ahead(roomOf(s.location)); } catch (e) { this.onFail?.(e); }
   }
   private titlePlace() { return "village"; }
 
@@ -107,7 +107,7 @@ export class Footprints extends Director {
     } catch (e) { if (!this.gone) this.onFail?.(e); } finally { if (!this.entering) useGame.setState({ arriving: false }); }
   }
   /** Fetch the places behind the doors of this one before anybody opens them. */
-  private ahead() { const next = this.loc.exits.map((x) => roomOf(x.to)); this.after(1.5, () => next.forEach((n) => void fetchPlace(n).catch(() => undefined))); }
+  private ahead() { const next = [...new Set(this.loc.exits.map((x) => roomOf(x.to)))]; this.after(2.5, async () => { for (const n of next) if (!this.gone) await this.stage.ahead(n); }); }
 
   /** The same rooms by lamplight, at dusk, or as somebody remembers them. */
   private mood(id: string, flash: boolean) {
@@ -254,7 +254,7 @@ export class Footprints extends Director {
   private runOff(way: V2[]) {
     let t = .5, side: 1 | -1 = 1, left = .3; for (let i = 1; i < way.length; i++) { const [ax, az] = way[i - 1], [bx, bz] = way[i], L = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bx - ax, bz - az); while (left < L) { const x = ax + ((bx - ax) * left) / L + Math.cos(yaw) * .11 * side, z = az + ((bz - az) * left) / L - Math.sin(yaw) * .11 * side, k = side; this.cue(t, () => { this.stage.prints.add(x, z, yaw, k, PRINT.ghost, 9, 0, 1.15); sfx.step("wood"); }); left += .72; t += .17; side = side === 1 ? -1 : 1; } left -= L; }
   }
-  private shot(from: V3, at: V3, fov: number, drift = .05, time?: number) { this.stage.eye.show({ from: v(from), at: v(at), fov, drift, ...(time ? { time } : { cut: true }) }); }
+  private shot(from: V3, at: V3, fov: number, drift = .05, sharp?: THREE.Vector3) { this.stage.eye.show({ from: v(from), at: v(at), fov, drift, cut: true, sharp }); }
   private strip(q: Person) { const a = q.light.uGhost.value; sfx.reveal(); this.over(1.1, (k) => { q.light.uGhost.value = a + (1 - a) * ease(0, 1, k); }); this.cue(1.25, () => { if (q === this.stage.player) this.stage.hidden = true; else this.over(.7, (k) => { q.fade = 1 - k; }); }); const drop = this.stage.place?.movers.clothes; if (drop) this.cue(.55, () => { drop.visible = true; }); }
 
   private stageChoice(id: string) {
@@ -267,9 +267,9 @@ export class Footprints extends Director {
       return;
     }
     if (id === "store-morning") {
-      p.light.uGhost.value = 0; const bed: V2 = [2.78, 3.2]; p.place(bed[0], bed[1], -Math.PI / 2); p.pose = POSES.sit; p.look = v([1.2, .1, 3.4]); this.shot([-.3, 1.6, 1.3], [2.8, -.35, 3.2], 50, .06); const m0 = L.moon, d0 = L.day, l0 = L.lamps; this.over(3.2, (k) => { const e = ease(0, 1, k); L.moon = m0 * (1 - e); L.day = d0 + (.85 - d0) * e; L.lamps = l0 + (.4 - l0) * e; });
+      p.light.uGhost.value = 0; const bed: V2 = [2.78, 3.2]; p.place(bed[0], bed[1], -Math.PI / 2); p.pose = POSES.sit; p.look = v([1.2, .1, 3.4]); this.shot([-.3, 1.6, 1.3], [2.8, -.35, 3.2], 50, .06, p.pos); const m0 = L.moon, d0 = L.day, l0 = L.lamps; this.over(3.2, (k) => { const e = ease(0, 1, k); L.moon = m0 * (1 - e); L.day = d0 + (.85 - d0) * e; L.lamps = l0 + (.4 - l0) * e; });
     } else {
-      p.pose = POSES.stand; this.cast = []; p.want.x = p.want.z = 0; this.shot([1.2, 1.8, -5.4], [-.1, -.55, -1.4], 60, .05); p.place(.1, -2.7, 0); const [a, b] = this.ghosts; if (a && b) { this.walk(a, [[-.55, -.15]], 1.0); this.walk(b, [[.8, .2]], 1.0); }
+      p.pose = POSES.stand; this.cast = []; p.want.x = p.want.z = 0; this.shot([1.2, 1.8, -5.4], [-.1, -.55, -1.4], 60, .05, p.pos); p.place(.1, -2.7, 0); const [a, b] = this.ghosts; if (a && b) { this.walk(a, [[-.55, -.15]], 1.0); this.walk(b, [[.8, .2]], 1.0); }
     }
   }
   /** The right answer: let it happen. */
@@ -278,7 +278,7 @@ export class Footprints extends Director {
     if (id === "fire-why") { this.over(.5, (k) => { s.levels.blaze = .5 + .3 * Math.sin(k * Math.PI); }); s.eye.bump(1.2); sfx.whoosh(); }
     if (id === "fire-how") { const g = this.ghosts[0]; if (g) { this.strip(g); this.cue(1.2, () => this.runOff([[-1.9, -1.9], [-1.2, -.6], [.2, .9], [2.4, 1.9], [6, 2.3]])); } }
     if (id === "store-morning") {
-      const add = (n: string, at: V2, tint?: string) => s.add(n, "assistant", at[0], at[1], Math.PI, tint ? { tint, scale: .97 } : {}); void Promise.all([add("memory-1", [-.3, 4.9]), add("memory-2", [.55, 5.2], "#d9e6ff")]).then(([a, b]) => { if (this.scene !== id) return; this.ghosts = [a, b]; a.radius = b.radius = 0; this.walk(a, [[.7, 3.6]], 1.3, () => a.play("point")); this.walk(b, [[1.2, 4.4]], 1.3); this.cue(1.5, () => { sfx.lead(); p.pose = POSES.stand; p.look = null; const x0 = p.pos.x; this.over(.34, (k) => { if (this.scene === id) p.pos.x = x0 - .5 * ease(0, 1, k); }, () => { if (this.scene === id) this.walk(p, [[1.7, 2.3], [.4, .6], [.1, -2.4]], 4.2); }); this.shot([-2.4, 1.8, -1.6], [1.1, -.2, 2.6], 58, .05); }); this.cue(2.0, () => { this.walk(a, [[.6, 1.4], [0, -.2]], 3.4); this.walk(b, [[1.0, 2.0], [.6, .3]], 3.3); }); }).catch(() => undefined);
+      const add = (n: string, at: V2, tint?: string) => s.add(n, "assistant", at[0], at[1], Math.PI, tint ? { tint, scale: .97 } : {}); void Promise.all([add("memory-1", [-.3, 4.9]), add("memory-2", [.55, 5.2], "#d9e6ff")]).then(([a, b]) => { if (this.scene !== id) return; this.ghosts = [a, b]; a.radius = b.radius = 0; this.walk(a, [[.7, 3.6]], 1.3, () => a.play("point")); this.walk(b, [[1.2, 4.4]], 1.3); this.cue(1.5, () => { sfx.lead(); p.pose = POSES.stand; p.look = null; const x0 = p.pos.x; this.over(.34, (k) => { if (this.scene === id) p.pos.x = x0 - .5 * ease(0, 1, k); }, () => { if (this.scene === id) this.walk(p, [[1.7, 2.3], [.4, .6], [.1, -2.4]], 4.2); }); this.shot([-2.4, 1.8, -1.6], [1.1, -.2, 2.6], 58, .05, p.pos); }); this.cue(2.0, () => { this.walk(a, [[.6, 1.4], [0, -.2]], 3.4); this.walk(b, [[1.0, 2.0], [.6, .3]], 3.3); }); }).catch(() => undefined);
     }
     if (id === "store-escape") { this.strip(p); const [a, b] = this.ghosts; this.cue(1.3, () => { this.runOff([[.1, -2.7], [-1.0, -1.4], [-1.5, .4], [-.8, 2.6], [0, 5.2]]); a?.play("shrug"); b?.play("shrug"); }); this.cue(1.9, () => { a?.turnTo(-1.2, 3); b?.turnTo(-1, 4); }); }
   }

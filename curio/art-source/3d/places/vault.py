@@ -19,7 +19,7 @@ ring(B - .02, 1); ring(B - .66, -1)
 n = 40
 for i in range(n):
     a, b = i / n * math.tau, (i + 1) / n * math.tau; r = R * .97
-    s.face([(math.cos(a) * r, CY + math.sin(a) * r, B - .66), (math.cos(b) * r, CY + math.sin(b) * r, B - .66), (math.cos(b) * r, CY + math.sin(b) * r, B - .02), (math.cos(a) * r, CY + math.sin(a) * r, B - .02)], "pewter")
+    s.face([(math.cos(a) * r, CY + math.sin(a) * r, B - .66), (math.cos(b) * r, CY + math.sin(b) * r, B - .66), (math.cos(b) * r, CY + math.sin(b) * r, B - .02), (math.cos(a) * r, CY + math.sin(a) * r, B - .02)][::-1], "pewter")
 s.box(0, 0, B - .34, 1.0, .06, .72, "steelplate", skip="b")
 with s.mover("vault", 1.08, 0, B + .05, 0, w=2.3, ghost=True, open=105):
     with s.at(-1.08, 0, 0):
@@ -28,7 +28,7 @@ with s.mover("vault", 1.08, 0, B + .05, 0, w=2.3, ghost=True, open=105):
             a, b = i / 32 * math.tau, (i + 1) / 32 * math.tau; q = 1.14; s.face([(math.cos(a) * q, CY + math.sin(a) * q, -.12), (math.cos(b) * q, CY + math.sin(b) * q, -.12), (math.cos(b) * q, CY + math.sin(b) * q, .148), (math.cos(a) * q, CY + math.sin(a) * q, .148)][::-1], "steel"); s.face([(0, CY, -.12), (math.cos(b) * q, CY + math.sin(b) * q, -.12), (math.cos(a) * q, CY + math.sin(a) * q, -.12)], "pewter")
         with s.props():
             for i in range(8): a = i / 8 * math.tau; s.tube((math.cos(a) * .7, CY + math.sin(a) * .7, -.17), (math.cos(a) * 1.1, CY + math.sin(a) * 1.1, -.17), .04, seg=8, mat="silver")
-s.block(0, B + .1, 2.4, .5, h=1.0)
+s.block(0, B + .1, 2.4, .5, h=1.0); s.lintel(0, B - .34, 2.5, .72, 2.1)
 s.spot("dials", (-.2, B + 1.5), (-.2, 1.5, B + .2)); s.spot("lever", (-.2, B + 1.5), (0, 1.0, B + .2))
 with on_wall(s, W, D, "back"):
     for x in (-3.0, 3.0): cage(s, x, 2.75, .02, "lamps", 190); pipe(s, [(x * 1.25, 0, .12), (x * 1.25, 3.3, .12)], .06, "copper")

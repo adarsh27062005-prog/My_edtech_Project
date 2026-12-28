@@ -13,6 +13,7 @@ export type PlaceInfo = {
   name: string;
   blocks: [x: number, z: number, w: number, d: number, ry: number, h: number][];
   /** Under awnings and low roofs: the camera keeps out while the player is outside. */ shy?: [x: number, z: number, w: number, d: number, ry: number, h: number][];
+  /** Doorways you walk through: over height y there is wall, so the camera follows below that. */ lintels?: [x: number, z: number, w: number, d: number, ry: number, y: number][];
   rounds: [x: number, z: number, r: number, h: number][];
   bounds: V2[];
   spots: Record<string, Spot>;
@@ -47,8 +48,10 @@ export type Part = {
   sets?: unknown;
 };
 
+/** Where the lens must not be: a map in cells of everything massive, one bit each, layer over layer (see art-source/3d/solid.py). */
+export type Solid = { x: number; z: number; nx: number; nz: number; ny: number; cell: number; up: number; bits: Uint8Array };
 export type Probes = { x: number; z: number; step: number; nx: number; nz: number; base: Uint8Array; glow: Uint8Array | null };
-export type PlaceFile = { info: PlaceInfo; parts: Part[]; light: { max: number; size: number; glow: number[]; /** Pictures that tell where the light comes from. */ dir?: boolean }; probes: Probes; /** The light round each plant: low and high, six sides each. */ plantLight: { base: Uint8Array; glow: Uint8Array | null; top: number[] } | null; /** Grass and leaves: where, which way and how big, and the light of the ground there. */ tufts: { at: Float32Array; turn: Uint8Array; base: Uint8Array; glow: Uint8Array | null } | null };
+export type PlaceFile = { info: PlaceInfo; parts: Part[]; solid: Solid | null; light: { max: number; size: number; glow: number[]; /** Pictures that tell where the light comes from. */ dir?: boolean }; probes: Probes; /** The light round each plant: low and high, six sides each. */ plantLight: { base: Uint8Array; glow: Uint8Array | null; top: number[] } | null; /** Grass and leaves: where, which way and how big, and the light of the ground there. */ tufts: { at: Float32Array; turn: Uint8Array; base: Uint8Array; glow: Uint8Array | null } | null };
 
 /** A part as pack.py writes it: numbers are places in the buffer. */
 type Raw = {
@@ -57,8 +60,8 @@ type Raw = {
   groups: [material: string, from: number, count: number, box: number[]][];
 };
 
-async function unzip(url: string): Promise<Uint8Array> {
-  const r = await fetch(url);
+async function unzip(url: string, idle: boolean): Promise<Uint8Array> {
+  const r = await fetch(url, idle ? { priority: "low" } : undefined);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   const bytes = new Uint8Array(await r.arrayBuffer());
   // Some servers unpack gzip on the way; the first bytes tell.
@@ -67,11 +70,25 @@ async function unzip(url: string): Promise<Uint8Array> {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
+type Unread = { /** What pack.py wrote on the first page. */ head: ReturnType<typeof JSON.parse>; buf: Uint8Array };
+const unread = new Map<string, Promise<Unread>>();
+/** A place's file with only its first page read. It waits here until the place is built. `idle`: nobody needs it yet. */
+export function peek(name: string, idle = false): Promise<Unread> {
+  let p = unread.get(name);
+  if (!p) {
+    p = unzip(`/game/3d/${name}.place`, idle).then((raw) => {
+      const n = new DataView(raw.buffer, raw.byteOffset).getUint32(4, true);
+      return { head: JSON.parse(new TextDecoder().decode(raw.subarray(8, 8 + n))), buf: raw.subarray(8 + n) };
+    });
+    p.catch(() => unread.delete(name));
+    unread.set(name, p);
+  }
+  return p;
+}
+
 export async function loadPlace(name: string): Promise<PlaceFile> {
-  const raw = await unzip(`/game/3d/${name}.place`);
-  const n = new DataView(raw.buffer, raw.byteOffset).getUint32(4, true);
-  const head = JSON.parse(new TextDecoder().decode(raw.subarray(8, 8 + n)));
-  const buf = raw.subarray(8 + n);
+  const { head, buf } = await peek(name);
+  unread.delete(name);
 
   // Steps between neighbours, low bytes first (see put16 in pack.py).
   const steps = (at: number, comps: number, count: number, wide: boolean, each: (c: number, i: number, v: number) => void) => {
@@ -94,6 +111,7 @@ export async function loadPlace(name: string): Promise<PlaceFile> {
     const pos = new Float32Array(count * 3), nor = new Int8Array(count * 4), uv = new Float32Array(count * 2);
     steps(p.pos, 3, count, false, (c, i, v) => { pos[i * 3 + c] = p.lo[c] + (v / 65535) * p.span[c]; });
     for (let c = 0; c < 3; c++) for (let i = 0; i < count; i++) nor[i * 4 + c] = (buf[p.nor + c * count + i] << 24) >> 24;
+    for (let i = 0; i < count; i++) if (!nor[i * 4] && !nor[i * 4 + 1] && !nor[i * 4 + 2]) nor[i * 4 + 1] = 127; // a corner without a direction would turn into "not a number" and spread
     const index = count > 65535 ? new Uint32Array(p.tris * 3) : new Uint16Array(p.tris * 3);
     steps(p.index, 1, p.tris * 3, true, (_, i, v) => { index[i] = v; });
     // Paint coordinates were squeezed per material.
@@ -124,10 +142,10 @@ export async function loadPlace(name: string): Promise<PlaceFile> {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(p.lo[0] + p.span[0] / 2, p.lo[1] + p.span[1] / 2, p.lo[2] + p.span[2] / 2), Math.hypot(...p.span) / 2);
     return { name: p.name, geometry: g, materials: p.groups.map((x) => x[0]), lit: p.lit };
   });
-  const P = head.probes, cells = P.nx * P.nz * 6, A = head.plants, T = head.tufts, many = (A?.top.length ?? 0) * 12;
+  const P = head.probes, cells = P.nx * P.nz * 6, A = head.plants, T = head.tufts, many = (A?.top.length ?? 0) * 12, S = head.solid;
   let tufts: PlaceFile["tufts"] = null; if (T) { const at = new Float32Array(T.n * 3); steps(T.at, 3, T.n, false, (c, i, v) => { at[i * 3 + c] = T.lo[c] + (v / 65535) * T.span[c]; }); tufts = { at, turn: buf.slice(T.turn, T.turn + T.n * 2), base: buf.slice(T.base, T.base + T.n * 3), glow: T.glow === undefined ? null : buf.slice(T.glow, T.glow + T.n * glows) }; }
   return {
-    info: head.place, parts, light: head.light, tufts, plantLight: A ? { base: buf.slice(A.base, A.base + many * 3), glow: A.glow === undefined ? null : buf.slice(A.glow, A.glow + many * glows), top: A.top } : null,
+    info: head.place, parts, light: head.light, solid: S ? { ...S, bits: buf.slice(S.at, S.at + Math.ceil((S.nx * S.nz) / 8) * S.ny) } : null, tufts, plantLight: A ? { base: buf.slice(A.base, A.base + many * 3), glow: A.glow === undefined ? null : buf.slice(A.glow, A.glow + many * glows), top: A.top } : null,
     probes: { x: P.x, z: P.z, step: P.step, nx: P.nx, nz: P.nz, base: buf.slice(P.base, P.base + cells * 3), glow: P.glow === undefined ? null : buf.slice(P.glow, P.glow + cells * glows) },
   };
 }

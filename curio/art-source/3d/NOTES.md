@@ -26,6 +26,14 @@ versions of the scripts: a rebuild with `cast.py` changes them, so compare befor
 4. Bare ears: pass the `face` half widths by hand, or the skin finder swallows the ears.
 5. Look at them in the engine from all sides, walking and talking, before calling it done.
 
+`f.rope()` hangs a band or a plait from one point. `f.strap()` carries a flat band over a shoulder and down the back (Nani's sari); it
+takes its colours along the cloth from the back view (`ink`), so the pattern doesn't smear where the band bends.
+
+Necklines have no gaps, whatever the head does. `f.neck(rows, skin=…, into=dress, melt=(a, b))` runs the neck on into the top edge of a
+garment, moves with it there, and lets plain skin turn into the painted chest between rows a and b. `f.yoke(coat, back, front, col, w, d, box)`
+puts a shirt between a collar and the wider edge of a jumper or waistcoat; `box` is a plain patch of that shirt in the painting.
+`"bare": .17` in a garment's paint says that skin is painted on the top 17 % of it, so that part answers light as skin.
+
 # Places
 
 English: village, inn-bar (also the bar at dusk), inn-room, study, jaffers, london-street, burnt-house, drury-lane, store (day and night).
@@ -40,10 +48,18 @@ Heist: rooftop, gate, hall, fuses, den, vault, getaway. Mela: mela, one fairgrou
 - Raised ground (steps, kerbs): `s.data["levels"]`.
 - `mix:a|b|c|w` blends three tiles up a wall by the wall's own metres; `sooty()` in `city.py` uses it.
 - Leave at least 0.9 m between solid things or nobody can walk through.
+- One car in `bombay.py`: `saloon()` is an Ambassador, round all over; `taxi=True` gives it the yellow roof, the carrier and the fare
+  meter. A car that drives off gets `wheels=False` and four `wheel()` movers (see `places/getaway.py`). `hose()` bends a bar or pipe
+  smoothly round corners. `headlamps()` in `src/world/fx.ts` lights its lamps and the road in front of it.
+- `fireplace()` in `rooms.py` lays a fire: `log()` the wood, `coals()` the lumps (each knows its number and how high up on it a corner
+  sits, so `ember` glows from below), the effects `hearth` and `halo` the flames and the light in the air. Candles and stoves use `fire`.
+- Something that turns round in the game (`mover(…, open=180)`) is baked in both positions, or its far side stays black.
 - `shy(x, z, w, d, h)`: a space the following camera keeps out of, such as under an awning. People can walk there.
+- `lintel(x, z, w, d, y)`: a doorway people walk through, with wall above height y. The camera follows only below that.
+- `python solid.py <place>` maps what the camera must not run into, from the finished models. `pack.py` does it after every bake.
+- Behind every gap between houses there has to be ground and a wall: the player can turn the camera anywhere. Yard walls, `mist_row` and `street_row`
+  close a street; `vista()` in `rooms.py` sets a painted view outside a window and carries it on to the wall all round.
 - Colours, exposure and fog of a place: `LOOKS` in `src/world/looks.ts`. A place can have three moods: the first, `then` (the fair with
   its power back) and `high` (seen from up on the giant wheel, with thinner fog). Fields and far trees under the horizon come from `plain` in `sky.ts`.
 - `python stills.py` (with the app running on port 3000) retakes the opening pictures and chapter cards after a place has changed.
 - `npx jiti scripts/check-places.ts` proves that every clue, door and person in the case has a spot you can walk to.
-
-Small things to fix at the next bake: a bottle and candle stand on the very edge of a table in inn-bar.

@@ -89,8 +89,12 @@ with s.at(T1, 0, TF - 4.5, 90):
 with s.at(L0, 0, F - 4.5, -90):
     for x, y, on in ((-2.6, 4.25, False), (.6, 4.25, True), (.6, 6.85, False), (2.9, 1.2, False)): sash(s, x, y, 1.8, on)
 # the lane itself runs off into the fog
-with s.at(-20.4, 0, -20.5, 78): mist_row(s, -7, 7, 0, 8.6, lit=.5)
-with s.at(-15.2, 0, -21.5, -100): mist_row(s, -7, 7, 0, 8.2, lit=.45, mat="brick")
+def on_from(x, z, ry, L, *a, **k):
+    """More houses behind the corner (x, z), wall to wall with the last one, so that there is no gap to look through."""
+    side = 1 if ry > 0 else -1; t = math.radians(ry)
+    with s.at(x + side * L / 2 * math.cos(t), 0, z - side * L / 2 * math.sin(t), ry): mist_row(s, -L / 2, L / 2, 0, *a, **k)
+    s.block(x + side * L / 2 * math.cos(t) - side * .3 * math.sin(abs(t)), z - L / 2 * math.sin(abs(t)), L, .6, ry, h=8)
+on_from(T1, TF - 9, 84, 15, 8.6, lit=.5); on_from(L0, F - 9, -96, 14.5, 8.2, lit=.45, mat="brick")
 with s.at(-21, 0, -34): mist_row(s, -9, 9, 0, 9.5, lit=.3)
 
 # ------------------------------------------------ the shop with the faded striped blind
@@ -113,8 +117,7 @@ s.spot("shop", (8.7, -2.15), (8.7, 1.75, BF + .1)); s.barrel(13.1, -2.95, .28, .
 # ------------------------------------------------ a side street into the fog, then the big store
 with s.at(B1, 0, BF - 4.5, 90):
     for x, y, on in ((2.2, 1.3, True), (-1, 1.3, False), (2.2, 4.45, False), (-1, 4.45, True), (.6, 6.7, False)): sash(s, x, y, 1.75, on)
-with s.at(12.8, 0, -21, 86): mist_row(s, -8, 8, 0, 8.4, lit=.5, mat="brick")
-with s.at(18.6, 0, -21, -86): mist_row(s, -8, 8, 0, 9, lit=.5)
+on_from(B1, BF - 9, 87, 16, 8.4, lit=.5, mat="brick"); on_from(17.6, -13.6, -91, 16, 9, lit=.5)
 with s.at(15.4, 0, -36): mist_row(s, -8, 8, 0, 9, lit=.35)
 G0, G1, GF, GH = 17.6, 30.4, -3.6, 11.6
 s.quad((G0, 0, GF), (G1, 0, GF), (G1, GH, GF), (G0, GH, GF), "portland"); terrace(s, G0, G1, GF, 10, GH, "portland", chimneys=(18.6, 29.4), h=11)
@@ -201,7 +204,7 @@ s.data.setdefault("levels", []); s.data["levels"] += [[-29.2, -4.7, -9.6, KERB -
 
 # ------------------------------------------------ what the game needs to know
 s.data["bounds"] = [(-28.6, FAR + 1.9), (32, FAR + 1.9), (32, -3.4), (17.7, -3.4), (17.2, -13), (13.6, -13), (13.3, -3.2), (7.1, -3.2), (6.9, -3.1), (1.3, -3.1), (1.3, -4.5), (-1.3, -4.5), (-1.3, -3.1), (-6.95, -3.1), (-7.05, -15.4), (-9.45, -15.4), (-9.55, -3.1), (-16.2, -3.1), (-16.3, -12), (-19.5, -12), (-19.6, -3.3), (-28.6, -3.3)]
-s.block(-17.9, -12.6, 3.4, 1, h=3); s.block(15.4, -13.6, 4.2, 1, h=3)
+s.block(-17.9, -18.6, 3.4, 1, h=3); s.block(15.4, -19.6, 4.2, 1, h=3)
 s.exit("to-burnt", (-8.25, -11.6), (-8.25, 1.7, -15.6)); s.spot("steps", (1.75, -1.75), (.1, .55, -2.95)); s.spot("door", (0, -3.98), (0, 2.25, F + .1))
 s.person("boys", 3.0, -1.55, (0, -3.1), talk=(1.75, -.95)); s.person("boys-2", 3.75, -2.3, (.2, -3.0))
 s.start("start", .9, 2.9, (0, -4)); s.start("burnt-house", -8.25, -9.4, (-8.2, 0)); s.start("drury-lane", -23.2, -1.6, (-20, 4)); s.start("store", 24, -1.4, (19, 4))

@@ -147,6 +147,9 @@ void main(){
     q = mix(q, haze, smoothstep(.12, -.06, v));
     #endif
     c = mix(c, q, g.a); }
+  #if !defined(SEA) && !defined(PLAIN)
+  c *= mix(1., .10, smoothstep(-.06, -.30, y)); // under the world: dark ground, should a gap ever show
+  #endif
   gl_FragColor = vec4(finish(c, 0., 0.), 1.);
 }`;
 

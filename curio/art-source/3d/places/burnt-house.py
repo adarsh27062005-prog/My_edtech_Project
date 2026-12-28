@@ -41,6 +41,11 @@ with s.at(0, 0, F):
             if i in (0, 3, 4): s.beam((a + .1, (b + d) / 2 + .1, -.12), (c - .1, (b + d) / 2 - .06, -.12), .06, .06, "soot")
             if i in (0, 4): s.beam(((a + c) / 2, b + .1, -.12), ((a + c) / 2 + .08, d - .1, -.12), .045, .045, "soot")
     for x in (DOOR[0] + .06, DOOR[2] - .06): s.box(x, .15, -.14, .1, 2.6, .12, "soot")
+with s.props():                                                          # nobody goes in there any more: two burnt joists across the doorway
+    s.beam((DOOR[0] - .22, .62, F + .20), (DOOR[2] + .24, 1.02, F + .22), .10, .15, "charred"); s.beam((DOOR[0] - .16, 1.86, F + .27), (DOOR[2] + .20, .78, F + .30), .09, .14, "charred")
+    for x, y in ((DOOR[0] - .13, .642), (DOOR[2] + .15, 1.0)): s.beam((x, y, F + .24), (x, y, F + .285), .026, .026, "iron")
+s.block((DOOR[0] + DOOR[2]) / 2, F + .12, 1.7, .36, h=2.8)          # as high as the door, or the camera would back into the house
+s.block(-2.21, -3.69, 1.16, .1, -62, h=2.5)          # the door itself, hanging out over the step
 with s.mover("door", DOOR[0] + .12, .16, F - .2, -62):                    # hanging open on its last hinge
     s.box(.58, .0, 0, 1.12, 2.4, .06, "charred"); 
     for x, y, w, h in ((.32, .2, .38, .8), (.84, .2, .38, .8), (.32, 1.25, .38, .95), (.84, 1.25, .38, .95)): s.box(x, y, .035, w, h, .02, "soot"); s.box(x, y, -.035, w, h, .02, "soot")
@@ -110,7 +115,7 @@ with s.mover("clothes", -1.9, P + .012, -2.0, 20, ghost=True): sheet(s, "flat-cl
 # ------------------------------------------------ the corner, the side street and its houses
 with s.at(-17.4, 0, -4.2, 90): street_row(s, 17.5, 8.2, floors=3, doors=(1, 5), lights=(2, 9, 14), chims=3)
 with s.at(-17.4, 0, -21.5, 90): mist_row(s, -8.6, 8.6, 0, 8.2, lit=.35, mat="brick")
-with s.at(-9.1, 0, -20.4, -90): mist_row(s, -8, 8, 0, 7.8, lit=.4, mat="brick")
+with s.at(X0, 0, -20.0, -90): mist_row(s, -8.3, 8.3, 0, 7.8, lit=.4, mat="brick")
 with s.at(-13, 0, -33): mist_row(s, -8, 8, 0, 8.6, lit=.3, mat="stock")
 with s.at(-17.45, 0, 9.6, 90): mist_row(s, -4.6, 5.3, 0, 8.2, lit=.3, mat="brick")
 # the neighbour on the other side of the alley
@@ -118,15 +123,18 @@ N0, N1 = 5.7, 14.7
 with s.at((N0 + N1) / 2, 0, F): street_row(s, N1 - N0, 8.8, floors=3, doors=(3,), lights=(1, 6), chims=2)
 with s.at(N0, 0, F - 4, -90):
     for x, y, on in ((1.6, 4.0, True), (-1.8, 4.0, False), (-1.8, 6.6, False)): sash(s, x, y, 1.6, on)
-    bracket_lantern(s, 2.3, 2.7, .42, power=100, color=GAS, glow=2.3, r=.14)
-mist_row(s, 15.0, 40, F - .2, 9.4, lit=.4, mat="stock")
+    bracket_lantern(s, 2.3, 2.7, .42, power=100, color=GAS, glow=2.3, r=.14); bracket_lantern(s, -3.5, 2.6, .36, power=62, color=GAS, glow=1.7, r=.12)   # the second one by the back gate, or the alley is black on the way out
+mist_row(s, N1, 40, F, 9.4, lit=.4, mat="stock"); s.face([(N1 + .01, 8, F - 7.2), (N1 + .01, 8, F), (N1 + .01, 9.4, F), (N1 + .01, 11.6, F - 3.6), (N1 + .01, 9.4, F - 7.2)], "stock")   # wall to wall, or the sky shows between them
 with s.at(4.65, 0, -17): mist_row(s, -4, 4, 0, 8.4, lit=.5, mat="stock", chimneys=False)
+# yard walls close the alley where the two houses end, and there is ground in the yards behind them
+for x, z0, m in ((X1 - .12, -11.6, "brick"), (N0 + .12, -12.0, "stock")):
+    d = z0 + 17.0; s.box(x, 0, z0 - d / 2, .24, 2.6, d, m, skip="du"); s.box(x, 2.6, z0 - d / 2, .36, .1, d, "ashlar~wet", skip="d"); s.block(x, z0 - d / 2, .24, d, h=2.7)
 # across the road
 with s.at(2.2, 0, 9.0, 180): street_row(s, 19, 8.6, "stock", floors=3, doors=(2, 6), lights=(3, 8, 12, 17), chims=3)
 with s.at(26, 0, 9.2, 180): mist_row(s, -14, 14.6, 0, 9, lit=.35, mat="brick")
-with s.at(-11.8, 0, 9.4, 180): mist_row(s, -4.8, 4.3, 0, 8.2, lit=.3, mat="brick")
+with s.at(-12.2, 0, 9.2, 180): mist_row(s, -5.2, 5.27, 0, 8.2, lit=.3, mat="brick")
 
-lamp_post(s, -8.35, -1.45, 3.7, snow=False, power=210, color=GAS, glow=3.4); lamp_post(s, 9.0, FAR + .45, 3.6, snow=False, power=150, color=GAS, glow=3.1); lamp_post(s, 12.6, KERB - .4, 3.6, snow=False, power=150, color=GAS, glow=3.1); lamp_post(s, -15.6, -9.4, 3.6, snow=False, power=130, color=GAS, glow=3.0); lamp_post(s, -9.7, -15.5, 3.6, snow=False, power=130, color=GAS, glow=3.0)
+lamp_post(s, -8.35, -1.45, 3.7, snow=False, power=210, color=GAS, glow=3.4); lamp_post(s, 9.0, FAR + .45, 3.6, snow=False, power=150, color=GAS, glow=3.1); lamp_post(s, 12.6, KERB - .4, 3.6, snow=False, power=150, color=GAS, glow=3.1); lamp_post(s, -15.6, -9.4, 3.6, snow=False, power=130, color=GAS, glow=3.0); lamp_post(s, -8.75, -15.5, 3.6, snow=False, power=130, color=GAS, glow=3.0)
 bollard(s, 3.98, -3.1); bollard(s, 5.35, -3.1); s.barrel(5.3, -5.6, .29, .84, snow=False); s.crate(5.25, -6.7, .6, .5, .6, ry=8, snow=False)
 s.crate(-6.7, -3.35, .7, .5, .55, ry=5, snow=False); s.barrel(9.2, -2.0, .27, .8, snow=False)
 with s.props():                                                          # the buckets the neighbours fought it with
@@ -140,12 +148,12 @@ def dirt(x, z):
 def pave(x0, x1, z0, z1, y=P, step=.42):
     nx, nz = max(2, int((x1 - x0) / step)), max(2, int((z1 - z0) / step)); X = lambda u: x0 + (x1 - x0) * u; Z = lambda v: z1 - (z1 - z0) * v
     s.grid(lambda u, v: (X(u), y, Z(v)), nx, nz, "mix:paving|mud|mud~wet", uv=lambda u, v: (X(u), -Z(v)), col=lambda u, v: .9 * dirt(X(u), Z(v)))
-pave(-9.0, X0, -30, F); pave(-9.0, 3.75, F, KERB - .2); pave(3.75, N0, -17, KERB + .05, .02); s.quad((X1 - .3, .02, F), (3.76, .02, F), (3.76, .02, -17), (X1 - .3, .02, -17), 'paving'); edge(s, 3.75, F, KERB - .24); edge(s, N0, F, KERB - .24); pave(N0, 40, F, KERB - .2); pave(-17.4, 30, FAR + .2, 9.2); pave(-17.4, -15.2, -30, FAR + .2)
+pave(-9.0, X0, -30, F); pave(-9.0, 3.75, F, KERB - .2); pave(3.75, N0, -17, KERB + .05, .02); s.quad((X1 - .3, .02, F), (3.76, .02, F), (3.76, .02, -17), (X1 - .3, .02, -17), 'paving'); edge(s, 3.75, F, KERB - .24); edge(s, N0, F, KERB - .24); s.quad((3.76, 0, F + .01), (3.3, 0, F + .01), (3.3, P, F + .01), (3.76, P, F + .01), 'paving'); s.quad((N0 + .4, 0, F + .01), (N0 - .01, 0, F + .01), (N0 - .01, P, F + .01), (N0 + .4, P, F + .01), 'paving'); pave(N0, 40, F, KERB - .2); pave(-17.5, 40, FAR + .2, 9.24); s.box(-15.1, 0, FAR + .1, .34, P + .01, .34, 'ashlar~wet', skip='d'); pave(-17.4, -15.2, -30, FAR + .2)
 kerb(s, (-9.2, KERB), (3.7, KERB)); kerb(s, (5.75, KERB), (40, KERB)); kerb(s, (30, FAR), (-15, FAR)); kerb(s, (-9.2, -30), (-9.2, KERB - .2)); kerb(s, (-15.0, FAR), (-15.0, -30))
 def lay(x0, x1, z0, z1, step=.5, mat="mix:setts|mud|mud~wet"):
     X = lambda u: x0 + (x1 - x0) * u; Z = lambda v: z1 - (z1 - z0) * v; s.grid(lambda u, v: (X(u), .05 * (1 - ((min(max(Z(v), KERB), FAR) - 2.2) / 3.2) ** 2) if Z(v) > KERB else .02 + .012 * math.sin(X(u) * 2), Z(v)), max(2, int((x1 - x0) / step)), max(2, int((z1 - z0) / step)), mat, uv=lambda u, v: (X(u), -Z(v)), col=lambda u, v: dirt(X(u), Z(v)))
 lay(-15.2, 30, KERB, FAR); lay(-15.2, -9.0, -30, KERB)
-for x0, x1, z0, z1 in ((30, 60, -4, 9.4), (-60, -17.4, -40, 20), (-17.4, 60, -44, -16)): s.quad((x0, -.02, z1), (x1, -.02, z1), (x1, -.02, z0), (x0, -.02, z0), "setts~wet")
+for x0, x1, z0, z1 in ((30, 60, -4, 9.4), (-60, -17.4, -40, 20), (-17.4, 60, -44, -16), (X0, 3.4, -16, -11.5), (N0, 60, -16, -4.1)): s.quad((x0, -.02, z1), (x1, -.02, z1), (x1, -.02, z0), (x0, -.02, z0), "setts~wet")
 s.data["levels"] = [[-9.0, -30, 3.75, KERB - .02, P, P, "x"], [5.7, -4.2, 40, KERB - .02, P, P, "x"], [-17.4, FAR + .02, 30, 9.2, P, P, "x"], [-17.4, -30, -15.2, FAR + .2, P, P, "x"], [-2.85, F - .1, -.95, F + .7, .28, .28, "x"]]
 
 # ------------------------------------------------ what the game needs to know

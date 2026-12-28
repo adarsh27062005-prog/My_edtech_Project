@@ -39,7 +39,7 @@ s.wall((C0, CL), (C0, -CL), 0, H, "damask", holes=[(CL - .6, 0, CL + .6, 2.32)])
 for x0, z0, x1, z1 in ((C0, CL, C0, .75), (C0, -.75, C0, -CL), (C1, -CL, C1, CL), (C0, -CL, C1, -CL), (C1, CL, C0, CL)):
     L = math.hypot(x1 - x0, z1 - z0)
     with s.at((x0 + x1) / 2, 0, (z0 + z1) / 2, -math.degrees(math.atan2(z1 - z0, x1 - x0))): s.quad((-L / 2, 0, .035), (L / 2, 0, .035), (L / 2, 1.0, .035), (-L / 2, 1.0, .035), "panel"); s.box(0, 1.0, .04, L, .06, .08, "timber", skip="b"); s.box(0, 0, .05, L, .15, .05, "timber", skip="bu"); s.box(0, H - .16, .05, L, .16, .1, "walnut", skip="t")
-s.block(W / 2 + .2, 0, .4, 1.4, h=1.0); s.block(C1 + .15, 0, .3, CL * 2); s.block((C0 + C1) / 2, -CL - .15, 3, .3); s.block((C0 + C1) / 2, CL + .15, 3, .3)
+s.block(W / 2 + .2, 0, .4, 1.4, h=1.0); s.lintel(W / 2 + .21, 0, .46, 1.3, 2.32); s.block(C1 + .15, 0, .3, CL * 2); s.block((C0 + C1) / 2, -CL - .15, 3, .3); s.block((C0 + C1) / 2, CL + .15, 3, .3)
 with s.at(C0, 0, 0, 90):
     for k in (-1, 1): s.box(k * .68, 0, .03, .16, 2.4, .1, "iron", skip="b")
     s.box(0, 2.32, .03, 1.52, .16, .1, "iron"); s.box(-1.22, 1.08, .05, .6, .72, .06, "steel"); screen(s, -1.22, 1.45, .08, .46, "screen", 9); s.spot("lock", (-1.15, 1.15), (-1.22, 1.45, .15)); sconce(s, 1.6, 2.2, .04, "lamp", 40)

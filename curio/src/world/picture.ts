@@ -17,11 +17,19 @@ import type { Lit } from "./skin";
 
 export type Tier = "high" | "mid" | "low";
 
+/** Old graphics chips built into the processor. On them the pipeline made for phones, in full sharpness, looks better than the large one in a blur. */
+const WEAK = /Intel.*(HD|UHD) Graphics|Intel.*GMA|Microsoft Basic|SwiftShader|llvmpipe/i;
+/** What was learned about this computer on the last visit: "1" the light pipeline serves it better, "0" it has plenty to spare for the large one. */
+const LIGHTER = "curio-picture-lighter", learn = (v: "0" | "1") => { try { localStorage.setItem(LIGHTER, v); } catch { /* private window */ } };
+
+const COARSE = () => matchMedia("(pointer: coarse)").matches;
+
 /** What this machine can be asked for. Settled before anything is made, because every material is written for it. */
 export function gauge(): Tier {
-  const mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8, touch = matchMedia("(pointer: coarse)").matches, ask = new URLSearchParams(location.search).get("look"); let hdr = false;
-  try { const g = document.createElement("canvas").getContext("webgl2"); hdr = !!g?.getExtension("EXT_color_buffer_float"); g?.getExtension("WEBGL_lose_context")?.loseContext(); } catch { /* no WebGL2: the page says so itself */ }
-  const t: Tier = !hdr ? "low" : ask === "low" || ask === "mid" || ask === "high" ? ask : mem <= 3 ? "low" : touch ? "mid" : "high"; PIPE.direct = t === "low"; PIPE.cast = t !== "low"; PIPE.live = t === "high"; return t;
+  const mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8, touch = COARSE(), ask = new URLSearchParams(location.search).get("look"); let hdr = false, weak = false;
+  try { const g = document.createElement("canvas").getContext("webgl2"); hdr = !!g?.getExtension("EXT_color_buffer_float"); const x = g?.getExtension("WEBGL_debug_renderer_info"); weak = WEAK.test(String(g?.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER))); g?.getExtension("WEBGL_lose_context")?.loseContext(); } catch { /* no WebGL2: the page says so itself */ }
+  try { const k = localStorage.getItem(LIGHTER); if (k) weak = k === "1"; } catch { /* private window */ }
+  const t: Tier = !hdr ? "low" : ask === "low" || ask === "mid" || ask === "high" ? ask : mem <= 3 ? "low" : touch || weak ? "mid" : "high"; PIPE.direct = t === "low"; PIPE.cast = t !== "low"; PIPE.live = t === "high"; return t;
 }
 
 /** What is given up, step by step, when a machine cannot keep up: a little sharpness first, then the extras nobody misses while playing. */
@@ -45,18 +53,18 @@ class Meter {
   }
 }
 
-export type Shot = { cam: THREE.PerspectiveCamera; dt: number; /** Where the player stands. */ at: THREE.Vector3; floor: Floor | null; /** How light it is there. */ lum: number; /** How bright all changing lights are together, without their flicker. */ sum: number; /** What a story scene looks at. */ aim: THREE.Vector3 | null; /** People nobody can see, who are in the picture all the same. */ glass: Person[] };
+export type Shot = { cam: THREE.PerspectiveCamera; dt: number; /** Where the player stands. */ at: THREE.Vector3; floor: Floor | null; /** How light it is there. */ lum: number; /** How bright all changing lights are together, without their flicker. */ sum: number; /** What a story scene looks at. */ aim: THREE.Vector3 | null; /** Everybody there. */ people: Person[]; /** People nobody can see, who are in the picture all the same. */ glass: Person[] };
 
 const HALF = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1), INK = new THREE.Color(0x0b0d14);
 type Full = Grade & { fill: V3; fog: V3 };
-const FRUSTUM = new THREE.Frustum(), M4 = new THREE.Matrix4(), BALL = new THREE.Sphere();
+const FRUSTUM = new THREE.Frustum(), M4 = new THREE.Matrix4(), BALL = new THREE.Sphere(), DIR = new THREE.Vector3();
 
 export class Picture {
   readonly film: Film | null; readonly shadows: Shadows | null; private around: Around | null; private still: Still | null; readonly meter: Meter; level = 0; private levels: Level[]; private w = 2; private h = 2; private ratio = 1; private inner = 1;
   private info: PlaceInfo | null = null; private box = new THREE.Box3(); private names: string[] = []; private lamps: Lamp[] = []; private fresh = false; private vp = new THREE.Matrix4(); private frames = 0; private slow = 0; private rest = 4; private wait = 0;
   constructor(readonly r: THREE.WebGLRenderer, private scene: THREE.Scene, private mood: Mood, readonly tier: Tier, readonly beat: Beat) {
     const rich = tier === "high"; this.film = tier === "low" ? null : new Film(r, mood, rich, rich ? 4 : 2); this.shadows = tier === "low" ? null : new Shadows(r, mood, rich ? 1024 : 512); this.around = tier === "low" ? null : new Around(r, mood, rich ? 128 : 64); this.still = rich ? new Still(r) : null; this.meter = new Meter(r); this.levels = LEVELS[tier];
-    try { const k = JSON.parse(localStorage.getItem(KEEP) ?? "null") as { tier: Tier; level: number } | null; if (k?.tier === tier) this.level = Math.max(0, Math.min(this.levels.length - 1, k.level | 0)); } catch { /* private window */ }
+    try { const k = JSON.parse(localStorage.getItem(KEEP) ?? "null") as { tier: Tier; level: number; strain?: number } | null; if (k?.tier === tier) { this.level = Math.max(0, Math.min(this.levels.length - 1, k.level | 0)); this.strain = Math.max(0, Math.min(3, (k.strain ?? 0) | 0)); } } catch { /* private window */ }
   }
   /** Size of the picture on the page, in CSS pixels. */
   resize(w: number, h: number) {
@@ -66,7 +74,7 @@ export class Picture {
   }
   /** A place has been opened. box: everything that stands in it. */
   open(info: PlaceInfo, box: THREE.Box3) {
-    this.info = info; { const s = info.lamps?.find((l) => l.kind === "sun"), N = this.mood.near, q = s ? Math.hypot(...s.aim) || 1 : 1; N.uLamps.value = 0; if (s) N.uMoonD.value.set(-s.aim[0] / q, -s.aim[1] / q, -s.aim[2] / q); N.uMoonC.value.set(...(s ? s.color : ([0, 0, 0] as V3))).multiplyScalar(s ? s.power / Math.PI : 0); } this.names = Object.keys(info.groups); this.lamps = info.lamps ?? []; this.fresh = true; this.frames = 0; const u = this.mood.u, L = LOOKS[info.name] ?? {}, G = { ...PLAIN_GRADE, ...(info.indoor ? { air: .42 } : {}), ...L.grade }; u.uGrime.value.setRGB(...(L.grime ?? [.6, .52, .45])); { const fill = L.fill ?? ([0, 0, 0] as V3); const fog = L.fog?.color ?? info.sky?.fog ?? (u.uFog.value.toArray() as V3), a: Full = { ...G, fill, fog }, b: Full = { ...a, ...L.then }; this.moods = [a, b, { ...b, ...L.high }]; this.now = -1; this.shade(0); } this.mood.puddles.value.forEach((p, i) => p.set(...(info.puddles?.[i] ?? ([0, 0, 0] as V3))));
+    this.info = info; { const s = info.lamps?.find((l) => l.kind === "sun"), N = this.mood.near, q = s ? Math.hypot(...s.aim) || 1 : 1; N.uLamps.value = 0; if (s) N.uMoonD.value.set(-s.aim[0] / q, -s.aim[1] / q, -s.aim[2] / q); N.uMoonC.value.set(...(s ? s.color : ([0, 0, 0] as V3))).multiplyScalar(s ? s.power / Math.PI : 0); } this.names = Object.keys(info.groups); this.lamps = info.lamps ?? []; this.fresh = true; this.frames = 0; this.rest = this.calm = 4; this.slow = 0; this.up = this.eased = false; this.mirrored = false; const u = this.mood.u, L = LOOKS[info.name] ?? {}, G = { ...PLAIN_GRADE, ...(info.indoor ? { air: .42 } : {}), ...L.grade }; u.uGrime.value.setRGB(...(L.grime ?? [.6, .52, .45])); { const fill = L.fill ?? ([0, 0, 0] as V3); const fog = L.fog?.color ?? info.sky?.fog ?? (u.uFog.value.toArray() as V3), a: Full = { ...G, fill, fog }, b: Full = { ...a, ...L.then }; this.moods = [a, b, { ...b, ...L.high }]; this.now = -1; this.shade(0); } this.mood.puddles.value.forEach((p, i) => p.set(...(info.puddles?.[i] ?? ([0, 0, 0] as V3))));
     const xs = info.bounds.map((p) => p[0]), zs = info.bounds.map((p) => p[1]); this.box.copy(box); if (info.indoor) this.box.set(new THREE.Vector3(Math.min(...xs) - .3, 0, Math.min(...zs) - .3), new THREE.Vector3(Math.max(...xs) + .3, info.ceiling ?? 3, Math.max(...zs) + .3)); this.shadows?.open(this.lamps, this.names);
     this.mood.still.d.value = null; this.mood.still.on.value = 0; const F = this.film; if (F) { F.sun.d.value = null; F.sun.c.value.set(0, 0, 0); } this.lit = { lamps: this.lamps, floor: null, level: this.glow, tone: (g) => (g ? u.uGlow.value[this.names.indexOf(g)] ?? null : null), slot: (n) => this.shadows?.slot(n) ?? -1, still: !!this.still && this.lamps.some((l) => l.kind === "sun") };
   }
@@ -102,8 +110,9 @@ export class Picture {
       const sun = this.lamps.find((l) => l.kind === "sun"); if (sun && this.still) { F.sun.m.value.copy(this.still.draw(scene, sun.aim, this.box)); F.sun.d.value = this.still.map.depthTexture; const M = this.mood.still; M.d.value = F.sun.d.value; M.m.value.copy(F.sun.m.value); M.on.value = 1; const q = Math.hypot(...sun.aim) || 1, p = (sun.power / Math.PI) * F.grade.shaft; F.sun.dir.value.set(-sun.aim[0] / q, -sun.aim[1] / q, -sun.aim[2] / q); F.sun.c.value.set(sun.color[0] * p, sun.color[1] * p, sun.color[2] * p); }
       this.around?.open(scene, new THREE.Vector3(s.at.x, s.at.y + 1.5, s.at.z), this.box.min, this.box.max, s.lum, s.sum);
     }
-    this.shadows?.draw(scene, s.at, ahead, s.floor, this.glow, s.dt, this.fresh); this.fresh = false; this.around?.tick(scene, new THREE.Vector3(s.at.x, s.at.y + 1.5, s.at.z), s.lum, s.sum); this.reflect(cam, info.wet ?? 0);
-    if (this.tier === "high") { const m = cam.layers.mask; cam.layers.set(LAYER.depth); r.setRenderTarget(F.pre); r.setClearColor(0x8080ff, 1); r.render(scene, cam); cam.layers.mask = m; F.early(cam); u.uLive.value = 1; const e = cam.projectionMatrix.elements; u.uLens.value.set(e[0], e[5], e[10], e[14]); }
+    this.shadows?.draw(scene, s.at, ahead, s.floor, this.glow, s.dt, this.fresh); this.fresh = false; this.around?.tick(scene, new THREE.Vector3(s.at.x, s.at.y + 1.5, s.at.z), s.lum, s.sum); this.reflect(cam, info.wet ?? 0, s.people);
+    // Without the depth picture nothing knows what lies behind it: no shade in corners, no light in the air. Soft focus cannot do without: in talks it stays.
+    const deep = this.tier === "high" && (this.strain < 3 || (!!s.aim && F.focus.at < 6)); F.on.soft = deep; u.uLive.value = this.tier === "high" ? .25 : 0; if (deep) { u.uLive.value = 0; const m = cam.layers.mask; cam.layers.set(LAYER.depth); r.setRenderTarget(F.pre); r.setClearColor(0x8080ff, 1); r.render(scene, cam); cam.layers.mask = m; F.early(cam); u.uLive.value = 1; const e = cam.projectionMatrix.elements; u.uLens.value.set(e[0], e[5], e[10], e[14]); }
     if (this.tier === "high" && s.glass.length) this.behind(cam, s.glass);
     r.setClearColor(INK, 1); r.setRenderTarget(F.hdr); r.render(scene, cam); u.uLive.value = 0;
     const f = F.focus, k = s.aim ? 1 : 0; f.k += (k - f.k) * Math.min(1, s.dt * 2.6); if (s.aim) { const d = Math.max(.6, s.aim.distanceTo(cam.position)); f.at += (d - f.at) * (f.k < .08 ? 1 : Math.min(1, s.dt * 5));/* a new shot starts out sharp */ } F.finish(cam);
@@ -128,9 +137,16 @@ export class Picture {
   private pooled(cam: THREE.PerspectiveCamera) {
     const P = this.info?.puddles; if (!P) return true; FRUSTUM.setFromProjectionMatrix(M4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); return P.some(([x, z, r]) => { BALL.center.set(x, 0, z); BALL.radius = r * 1.5; return BALL.center.distanceTo(cam.position) < 34 && FRUSTUM.intersectsSphere(BALL); });
   }
+  /** Puddles are small: only somebody whose image can fall on one is drawn upside down. It lies on the ground, from their feet towards the eye. */
+  private twins(eye: THREE.Vector3, who: Person[]) {
+    const P = this.info?.puddles, up = Math.max(.1, eye.y); for (const q of who) {
+      if (!P) { q.twin = true; continue; } const y = Math.max(0, q.root.position.y), top = y + 2 * q.scale, a = y / (y + up), b = top / (top + up), dx = eye.x - q.pos.x, dz = eye.z - q.pos.z, x0 = q.pos.x + dx * a, z0 = q.pos.z + dz * a, ex = dx * (b - a), ez = dz * (b - a), l = ex * ex + ez * ez || 1e-6;
+      q.twin = P.some(([x, z, r]) => { const t = THREE.MathUtils.clamp(((x - x0) * ex + (z - z0) * ez) / l, 0, 1); return Math.hypot(x - x0 - ex * t, z - z0 - ez * t) < r * 1.5 + 1.1; });
+    }
+  }
   /** Before the picture itself: the same scene from below the ground, for puddles and wet stone to look up. Prints and rain are left out. */
-  private reflect(cam: THREE.PerspectiveCamera, wet: number) {
-    const u = this.mood.u; u.uWet.value = wet; if (!wet || !this.pooled(cam)) return; const tw = Math.min(this.tier === "high" ? 900 : 512, Math.round(this.w * .6)), th = Math.max(2, Math.round((tw * this.h) / this.w));
+  private reflect(cam: THREE.PerspectiveCamera, wet: number, who: Person[]) {
+    const u = this.mood.u; u.uWet.value = wet; if (!wet || !this.pooled(cam)) { this.mirrored = false; return; } const way = cam.getWorldDirection(DIR); if (this.mirrored && this.frames % (1 << this.strain) && this.seenFrom.distanceTo(cam.position) < .35 && this.seenTo.dot(way) > .985) return; /* it remembers from where it was taken */ this.mirrored = true; this.seenFrom.copy(cam.position); this.seenTo.copy(way); this.twins(cam.position, who); if (this.strain) for (const q of who) if (q.pos.distanceTo(cam.position) > 8) q.twin = false; const tw = Math.min(this.tier === "high" ? 900 : 512, Math.round(this.w * .6)), th = Math.max(2, Math.round((tw * this.h) / this.w));
     if (!this.pool) this.pool = new THREE.WebGLRenderTarget(tw, th, { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, stencilBuffer: false }); else if (this.pool.width !== tw || this.pool.height !== th) this.pool.setSize(tw, th);
     const v = this.under, p = cam.position, d = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
     v.position.set(p.x, -p.y, p.z); v.up.set(-up.x, up.y, -up.z); v.lookAt(p.x + d.x, -p.y - d.y, p.z + d.z); v.near = cam.near; v.far = cam.far; v.updateMatrixWorld(); v.projectionMatrix.copy(cam.projectionMatrix); u.uPoolAt.value.copy(HALF).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
@@ -139,13 +155,28 @@ export class Picture {
     const r = this.r; u.uWet.value = 0; u.uPool.value = null; r.setClearColor(INK, 1); r.setRenderTarget(this.pool); r.render(this.scene, v); r.setRenderTarget(null); u.uWet.value = wet; u.uPool.value = this.pool.texture;
   }
 
+  private mirrored = false; private seenFrom = new THREE.Vector3(); private seenTo = new THREE.Vector3();
+
   /** The program's own work for a picture, in ms, lately. */ work = 0;
-  /** Quality is given up only when pictures really come late, and only for as long as they do. Going back up is tried again later and later each time it fails. */
+  /** What a processor that cannot keep up is spared; sharpness is no help to it. 1: people farther off move every second picture, puddles are mirrored every second one and without far people; 2: more of both; 3: no depth picture either. */ strain = 0;
+  private calm = 4; private hold = 0; private eased = false;
+  /** Quality is given up only when pictures really come late and the graphics card is what holds them up, and only for as long as that lasts. Going back up is tried
+   *  again later and later each time it fails; every new place starts with a fresh chance. A sharper picture costs less than its points say: part of the work stays the same. */
   private pace(dt: number) {
-    if (this.frames < 90) return; this.wait += dt; const B = this.beat, M = this.meter, gpu = M.works ? M.ms : 0, room = B.room; if (B.judge(Math.max(gpu, gpu ? this.work : 0), this.level === 0, dt)) { this.slow = 0; return; }
-    this.slow = B.late > .22 ? this.slow + dt : Math.max(0, this.slow - dt * .5); const heavy = this.slow > .9 && (!gpu || gpu > room * .55), step = this.levels[Math.max(0, this.level - 1)].size / this.levels[this.level].size, light = B.late < .05 && (gpu ? gpu * step * step * 1.1 < room * .8 : true);
+    if (this.frames < 120) return; this.wait += dt; this.hold += dt; this.weigh(dt); const B = this.beat, M = this.meter, gpu = M.works ? M.ms : 0, room = B.room; if (B.judge(Math.max(gpu, gpu ? this.work : 0), this.level === 0, dt)) { this.slow = 0; return; }
+    this.slow = B.late > .22 ? this.slow + dt : Math.max(0, this.slow - dt * .5); const program = this.work > Math.max(room * .5, gpu * 1.05), late = this.slow > .9, heavy = late && (!program || this.strain === 3) && (!gpu || gpu > room * .7), step = this.levels[Math.max(0, this.level - 1)].size / this.levels[this.level].size, light = B.late < .05 && (gpu ? gpu * (1 + (step * step - 1) * .8) < room * .9 : true);
+    if (late && program && this.strain < 3) { if (this.hold > .9) { if (this.eased) this.calm = Math.min(600, this.calm * 2.5); this.ease(this.strain + 1); this.eased = false; } return; }
+    if (this.strain && B.late < .05 && this.work * 1.35 < room * .75 && this.hold > this.calm) { this.ease(this.strain - 1); this.eased = true; return; } if (this.hold > 30) this.eased = false;
     if (heavy && this.level < this.levels.length - 1 && this.wait > .9) { if (this.up) this.rest = Math.min(600, this.rest * 2.5); this.set(this.level + 1); this.up = false; } else if (light && this.level > 0 && this.wait > this.rest) { this.set(this.level - 1); this.up = true; } else if (this.wait > 30) this.up = false;
   }
-  private up = false; private set(n: number) { this.level = n; this.wait = 0; this.slow = 0; this.beat.late = 0; this.meter.ms = 0; this.resize(this.w, this.h); try { localStorage.setItem(KEEP, JSON.stringify({ tier: this.tier, level: n })); } catch { /* private window */ } }
+  private odd = 0;
+  /** Is this the right pipeline for this computer? What twenty seconds say counts from the next visit on. */
+  private weigh(dt: number) {
+    const gpu = this.meter.works ? this.meter.ms : 0, room = this.beat.room, wrong = this.tier === "high" ? this.level >= 4 || (this.strain === 3 && this.beat.late > .15) : this.tier === "mid" && !COARSE() && this.level === 0 && !this.strain && gpu > 0 && gpu < room * .26 && this.work < room * .3;
+    this.odd = wrong ? this.odd + dt : 0; if (this.odd > 20) { this.odd = -1e9; learn(this.tier === "high" ? "1" : "0"); }
+  }
+  private keep() { try { localStorage.setItem(KEEP, JSON.stringify({ tier: this.tier, level: this.level, strain: this.strain })); } catch { /* private window */ } }
+  private ease(n: number) { this.strain = n; this.hold = 0; this.slow = 0; this.beat.late = 0; this.keep(); }
+  private up = false; private set(n: number) { this.level = n; this.wait = 0; this.slow = 0; this.beat.late = 0; this.meter.ms = 0; this.resize(this.w, this.h); this.keep(); }
   dispose() { this.film?.dispose(); this.shadows?.dispose(); this.around?.dispose(); this.still?.dispose(); this.pool?.dispose(); this.bare?.dispose(); }
 }

@@ -87,7 +87,7 @@ for x, z, h, b, ry in ((-13, -15, 17, DROP, 14), (-3.5, -20, 16, DROP, 3), (6.5,
 s.quad((-60, DROP, 60), (60, DROP, 60), (60, DROP, -70), (-60, DROP, -70), "asphalt")
 s.quad((-40, DROP + .02, -6.2), (40, DROP + .02, -6.2), (40, DROP + .02, -11.8), (-40, DROP + .02, -11.8), "asphalt~wet")
 for x in (-12, -4, 4, 12): s.lamp(x, DROP + 5, -9, BULB, 420, .3, group="city", glow=0); s.fx("glow", x, DROP + 5, -9, size=2.4, color=[1, .6, .3], group="city"); s.tube((x, DROP, -9.4), (x, DROP + 5, -9), .07, seg=6, mat="iron")
-with s.mover("car", -16, DROP + .02, -8.6, 90, ghost=True): car(s, False)
+with s.mover("car", -16, DROP + .02, -8.6, 90, ghost=True): saloon(s)
 s.data["bounds"] = [(X0 + .25, Z1 - .25), (X1 - .25, Z1 - .25), (X1 - .25, Z0 + .25), (X0 + .25, Z0 + .25)]
 s.spot("railing", (-.35, -3.75), (-.35, .5, -5.6))
 s.person("nani", -2.62, -3.1, (-2.5, 0), talk=(-2.55, -1.15), pose="stand"); s.person("bunty", -1.15, -1.75, (-2.6, -.6), talk=(-1.9, -1.0), pose="lean")

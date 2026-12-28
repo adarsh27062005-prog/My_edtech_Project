@@ -70,7 +70,7 @@ export class Director {
    * Returns false when something else was opened in the meantime.
    */
   async enter(name: string, o: { from: string; player: string; mate?: string | null; again?: boolean; walkIn?: boolean; fill?: () => Promise<void> | void; quiet?: boolean }): Promise<boolean> {
-    const my = ++this.turn, s = this.stage; this.entering = true; this.views = []; s.input.enabled = false; s.stop(); s.onNear?.(null); this.clearLead(); s.fadeTo(1); const file = fetchPlace(name);
+    const my = ++this.turn, s = this.stage; this.entering = true; this.views = []; s.input.enabled = false; s.stop(); s.onNear?.(null); this.clearLead(); s.fadeTo(1); const file = fetchPlace(name), sign = setTimeout(() => { if (my === this.turn && !this.gone) s.onWait?.(true); }, 1200);
     try {
       await Promise.all([this.dark(), file]); if (my !== this.turn || this.gone) return false;
       this.clearTime(); this.matePlace = null; s.eye.show(null); for (const [id, p] of [...s.people]) if (p !== this.mate || !o.mate || p.name !== o.mate) { s.remove(id); if (p === this.mate) this.mate = null; }
@@ -80,10 +80,10 @@ export class Director {
       const starts = s.place!.file.info.starts, a = starts[o.from] ?? starts.start ?? Object.values(starts)[0] ?? [0, 0, 0], yaw = (a[2] * Math.PI) / 180, p = s.player!; p.place(a[0], a[1], yaw); p.look = null; p.talking = 0; s.eye.behind(yaw); s.eye.pitch = s.place!.file.info.camera?.pitch ?? .15; s.eye.snap();
       if (o.mate) { const b = s.place!.floor.nearest(a[0] - Math.sin(yaw) * .5 + Math.cos(yaw) * .85, a[1] - Math.cos(yaw) * .5 - Math.sin(yaw) * .85); if (!this.mate) this.mate = await s.add("mate", o.mate, b[0], b[1], yaw); if (my !== this.turn || this.gone) return false; this.mate.bound = true; this.mate.radius = 0; this.mate.place(b[0], b[1], yaw); this.mateSide = 1; }
       await o.fill?.(); if (my !== this.turn || this.gone) return false;
-      this.entering = false; s.tick(1 / 60); s.fadeTo(0); this.after(.6, () => s.onReady?.());
+      this.entering = false; clearTimeout(sign); s.onWait?.(false); s.tick(1 / 60); s.fadeTo(0); this.after(.6, () => s.onReady?.());
       if (o.walkIn !== false && !o.quiet) { const to = s.place!.floor.nearest(a[0] + Math.sin(yaw) * .9, a[1] + Math.cos(yaw) * .9); s.go(to); }
       return true;
-    } finally { if (my === this.turn) this.entering = false; }
+    } finally { clearTimeout(sign); if (my === this.turn) { this.entering = false; s.onWait?.(false); } }
   }
 
   /** Swing a door leaf (a mover) to so many degrees from shut. */
@@ -118,21 +118,23 @@ export class Director {
     const to = v3(at.x, Math.min(at.y, from.y), at.z), way = to.clone().sub(from), L = way.length(); if (L < .1) return false; way.divideScalar(L); const ray = new THREE.Raycaster(from, way, 0, L * .95); for (const off of [0, .2, -.2]) { ray.ray.origin.set(from.x - way.z * off, from.y, from.z + way.x * off); if (ray.intersectObjects(solid, false).length) return true; } return false;
   }
   private open(from: THREE.Vector3, at: THREE.Vector3, but: (Person | null)[]): number {
-    const f = this.stage.place?.floor; if (!f) return 1; if (this.tall(f, from.x, from.z, from.y - .25)) return 0; let k = f.sight(from.x, from.z, at.x, at.z, 1.3, .06); if (k < .97) return k * .5; if (this.shut(from, at)) return .2;
-    for (const q of [...this.stage.people.values(), this.stage.player]) { if (!q || but.includes(q) || q.fade < .3) continue; const dx = at.x - from.x, dz = at.z - from.z, L = Math.hypot(dx, dz) || 1, t = ((q.pos.x - from.x) * dx + (q.pos.z - from.z) * dz) / (L * L); if (t < -.05 || t > .92) continue; const off = Math.abs((q.pos.x - from.x) * dz - (q.pos.z - from.z) * dx) / L; if (off < .4) k = Math.min(k, .35 + off); } return k;
+    const f = this.stage.place?.floor; if (!f) return 1; if (this.tall(f, from.x, from.z, from.y - .25)) return 0; let k = f.sight(from.x, from.z, at.x, at.z, 1.3, .06); const far = Math.max(.1, from.distanceTo(at)), clear = (f.screened(at.x, at.z, from.x, from.z, true) ? .4 : 1) /* a post before the face */ * ([[0, .5], [.3, .65], [.6, .8]].find(([m]) => f.solid(from.x + ((at.x - from.x) * m) / far, from.y + ((at.y - from.y) * m) / far, from.z + ((at.z - from.z) * m) / far))?.[1] ?? 1) /* a post, a branch or a shelf right before the lens */; if (k < .97) return k * .5 * clear; if (this.shut(from, at)) return .2 * clear;
+    for (const q of [...this.stage.people.values(), this.stage.player]) { if (!q || but.includes(q) || q.fade < .3) continue; const dx = at.x - from.x, dz = at.z - from.z, L = Math.hypot(dx, dz) || 1, t = ((q.pos.x - from.x) * dx + (q.pos.z - from.z) * dz) / (L * L); if (t < -.05 || t > .92) continue; const off = Math.abs((q.pos.x - from.x) * dz - (q.pos.z - from.z) * dx) / L; if (off < .4) k = Math.min(k, (.35 + off) * (.12 + .88 * ease(.3, 1.5, t * L))); /* a head right before the lens hides everything */ } return k * clear;
   }
+  /** Turn player and camera to the way they are about to walk. */
+  protected face(to: V2, now = false) { const p = this.stage.player!, way = this.stage.place!.floor.path(p.pos.x, p.pos.z, to[0], to[1]); if (!way?.length) return; let x = p.pos.x, z = p.pos.z, left = 2.6; for (const [a, b] of way) { const d = Math.hypot(a - x, b - z); if (d >= left) { x += ((a - x) / d) * left; z += ((b - z) / d) * left; break; } left -= d; x = a; z = b; } if (Math.hypot(x - p.pos.x, z - p.pos.z) < .7) return; const yaw = Math.atan2(x - p.pos.x, z - p.pos.z); if (now) { p.place(p.pos.x, p.pos.z, yaw); this.stage.eye.behind(yaw); this.stage.eye.snap(); } else { p.faceYaw(yaw); this.stage.eye.behind(yaw); } }
   /** Look at someone who speaks: over the listener's shoulder if there is room, from close by if not. */
   faceShot(who: Person, to: { x: number; z: number } | null, o: { listener?: Person | null; close?: boolean; cut?: boolean; side?: 1 | -1; time?: number; fov?: number } = {}) {
     const head = who.headAt(v3(0, 0, 0)), t = to ?? { x: who.pos.x + Math.sin(who.yaw), z: who.pos.z + Math.cos(who.yaw) }, dx = t.x - who.pos.x, dz = t.z - who.pos.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, first = o.side ?? this.camSide; let best: { from: THREE.Vector3; k: number; side: 1 | -1 } | null = null;
     const near = Math.max(.92, Math.min(1.35, L - .12)); const tries: [number, number, number][] = o.listener && !o.close ? [[L + 1.0, .74, 1], [L + .8, .7, .96], [L + .55, .66, .9], [1.45, .72, .8], [1.15, .62, .72], [.95, .5, .62]] : [[near, .58, 1], [near * .9, .62, .92], [near * .8, .5, .8], [1.3, 1.0, .74], [1.0, 1.0, .7]];
-    for (const side of [first, -first] as (1 | -1)[]) for (const [d, w, q] of tries) { const from = v3(who.pos.x + ux * d - uz * w * side, head.y + .05, who.pos.z + uz * d + ux * w * side), k = this.open(from, head, [who, o.listener ?? null]) * q * (side === first ? 1 : .97); if (!best || k > best.k + .001) best = { from, k, side }; }
+    for (const side of [first, -first] as (1 | -1)[]) for (const [d, w0, q] of tries) { const w = o.listener && !o.close ? Math.min(1.6, Math.max(w0, (.42 * d) / Math.max(L, .3))) : w0 /* the closer they stand, the further to the side: a back must not hide the face */, from = v3(who.pos.x + ux * d - uz * w * side, head.y + .05, who.pos.z + uz * d + ux * w * side), k = this.open(from, head, [who, o.listener ?? null]) * q * (side === first ? 1 : .97); if (!best || k > best.k + .001) best = { from, k, side }; }
     if (!best) return; this.camSide = best.side; const d = Math.hypot(best.from.x - who.pos.x, best.from.z - who.pos.z), fov = o.fov ?? (d > 1.9 ? 30 : d > 1.6 ? 34 : 38), tall = Math.tan((fov * Math.PI) / 360) * d; this.stage.eye.show({ from: best.from, at: v3(head.x, head.y - tall * .42, head.z), fov, time: o.time ?? 1, drift: .012, cut: o.cut });
   }
   protected camSide: 1 | -1 = 1;
   /** Look at a thing: past the player at something high or far, from close by at anything else. */
   thingShot(look: THREE.Vector3, o: { cut?: boolean; fov?: number; near?: number; time?: number } = {}) {
     const p = this.stage.player; if (!p) return; const dx = p.pos.x - look.x, dz = p.pos.z - look.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, high = look.y > 2.4 || L > 3.2; let best: { from: THREE.Vector3; k: number } | null = null;
-    if (high) { for (const side of [1, -1] as const) for (const [b, w, q] of [[1.5, .62, 1], [1.2, .85, .9], [1.9, .5, .85], [.8, .7, .75]] as const) { const from = v3(p.pos.x + ux * b - uz * w * side, 1.45, p.pos.z + uz * b + ux * w * side), k = this.open(from, v3(p.pos.x - ux * .5, 0, p.pos.z - uz * .5), [p]) * q; if (!best || k > best.k + .001) best = { from, k }; } }
+    if (high) { p.turnTo(look.x, look.z); for (const side of [1, -1] as const) for (const [b, w, q] of [[1.5, .62, 1], [1.2, .85, .9], [1.9, .5, .85], [.8, .7, .75]] as const) { const from = v3(p.pos.x + ux * b - uz * w * side, 1.45, p.pos.z + uz * b + ux * w * side), k = this.open(from, v3(p.pos.x - ux * .5, 0, p.pos.z - uz * .5), [p]) * q; if (!best || k > best.k + .001) best = { from, k }; } }
     else {
       const base = Math.atan2(dx, dz), want = o.near ?? THREE.MathUtils.clamp(1.2 + L * .45, 1.45, 2.3), y = THREE.MathUtils.clamp(look.y + .62, 1.05, 1.8), aim = v3(0, 0, 0);
       for (const side of [1, -1] as const) for (const [deg, d, q] of [[42, 1, 1], [58, 1, .97], [30, 1.15, .92], [75, .95, .88], [42, .78, .86], [58, .75, .84], [95, .85, .7], [16, 1.45, .66], [0, .62, .5]] as const) { const an = base + (side * deg * Math.PI) / 180, from = v3(look.x + Math.sin(an) * want * d, y, look.z + Math.cos(an) * want * d); aim.lerpVectors(from, look, .8); const k = this.open(from, aim, []) * q; if (!best || k > best.k + .001) best = { from, k }; }

@@ -25,7 +25,9 @@ class Matrix:
     @staticmethod
     def Diagonal(v): return Matrix(np.diag(list(v)))
     @staticmethod
-    def Scale(k, n=4): return Matrix(np.diag([k, k, k, 1]))
+    def Scale(k, n=4, axis=None):
+        if axis is None: return Matrix(np.diag([k, k, k, 1]))
+        u = np.array(list(axis), float); u /= np.linalg.norm(u); m = Matrix(); m.a[:3, :3] += (k - 1) * np.outer(u, u); return m
     @staticmethod
     def Rotation(t, n=4, axis="Y"):
         c, q = np.cos(t), np.sin(t); u = np.array({"X": (1, 0, 0), "Y": (0, 1, 0), "Z": (0, 0, 1)}[axis] if isinstance(axis, str) else list(axis), float); K = np.array([[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]]); m = Matrix(); m.a[:3, :3] = np.eye(3) + q * K + (1 - c) * K @ K; return m

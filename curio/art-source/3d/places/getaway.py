@@ -62,7 +62,9 @@ for dx in (-.6, .6):
 with s.props():                                     # crows waking up
     for i, t in enumerate((.2, .27, .31, .55, .6)): x = -5.3 + 14.2 * t; y = 6.15 - 2.8 * t * (1 - t); s.lathe(x, y + .02, -3, [(0, 0), (.05, .05), (.055, .12), (.03, .18), (.035, .22), (0, .26)], 7, "black"); s.beam((x, y + .08, -3), (x + (.16 if i % 2 else -.16), y + .0, -3), .05, .02, "black")
 # ------------------------------------------------ the taxi, and the far side
-with s.mover("taxi", .6, 0, -.9, 90, ghost=True): car(s, True)
+with s.mover("taxi", .6, 0, -.9, 90, ghost=True): saloon(s, True, wheels=False)
+for i, (a, k) in enumerate((a, k) for a in AXLES for k in (1, -1)):                # its wheels, each on a pivot of its own, so that they turn
+    with s.at(.6, 0, -.9, 90), s.mover(f"taxi-w{i}", k * .705, TYRE, a, 0, ghost=True), s.mirror(k < 0): wheel(s)
 s.block(.6, -.9, 4.3, 1.75, h=1.4); s.spot("taxi", (-.4, .65), (0, 1.0, -.1)); s.spot("driver", (1.5, .65), (1.3, 1.05, -.1))
 for i, (x, n) in enumerate(((-24, "arcade"), (-13.6, "flats"), (-3.6, "arcade"), (7.4, "arcade"), (17.6, "flats"), (27.5, "arcade"))): flat_block(s, x, FK + 3.0 + (.3 if n == "flats" else 0), 11.6 if n == "arcade" else 12.6, .1 + low(x - 4.6), 180, n, 10.45 if n == "arcade" else 9.8); s.box(x, low(x - 4.6) - 3, FK + 5.6, 10.3, 3.1, 5.4, "concrete", skip="u")
 tree(s, "tree-rain", -9.2, FK + 1.4, 7.5); tree(s, "tree-rain", 13, FK + 1.4, 7); tree(s, "tree-palm", 2.2, FK + 1.6, 8)

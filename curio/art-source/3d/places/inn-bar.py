@@ -97,8 +97,8 @@ h = table(s, .75, -1.75, 1.15, .8, ry=-6); chair(s, 1.62, -1.7, -84); chair(s, -
 h = table(s, -3.2, 3.62, 1.1, .76); chair(s, -2.35, 3.6, -104)
 with s.props():
     for x, z in ((-3.6, -2.1), (-3.0, -1.85), (.55, -1.6), (-3.2, 3.5)): tankard(s, x, .74, z, a=x * 5)
-    bottle(s, 1.0, .74, -1.9, .3, "bottle", label=True); bottle(s, -3.6, .74, 3.25, .28, "amber", label=True); tumbler(s, .85, .74, -1.62, full="amber")
-candle(s, -3.3, .74, -2.05, group="lamps", power=16); candle(s, .72, .74, -1.95, group="lamps", power=16); candle(s, -3.4, .74, 3.33, group="lamps", power=14)
+    bottle(s, 1.0, .74, -1.9, .3, "bottle", label=True); bottle(s, -3.58, .74, 3.46, .28, "amber", label=True); tumbler(s, .85, .74, -1.62, full="amber")
+candle(s, -3.3, .74, -2.05, group="lamps", power=16); candle(s, .72, .74, -1.95, group="lamps", power=16); candle(s, -3.38, .74, 3.68, group="lamps", power=14)
 armchair(s, -3.15, 1.58, 125, "leather"); logs(s, -4.95, 2.12, 8); fire_irons(s, -4.75, -.5); s.round(-4.75, -.5, .1, .7)
 rug(s, -3.35, .75, 1.7, 1.05, 90)
 oil_lamp(s, 2.35, 2.2, .75, "lamps", 70, hang=.62); oil_lamp(s, -3.5, 2.28, -1.55, "lamps", 60, hang=.55); lantern(s, -.55, 2.3, -.6, power=85, r=.12, glow=2.2, hang=.55, group="lamps")

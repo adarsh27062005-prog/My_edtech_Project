@@ -93,7 +93,7 @@ for i, (x, h) in enumerate(((-19, 11), (-10, 13), (0, 11.5), (10, 13.5), (19.5, 
 for x in (-11, 4.5):
     with s.props(): s.tube((x, 0, 9.6), (x, 5.6, 9.6), .07, .05, 8, "iron"); s.beam((x, 5.5, 9.6), (x, 5.8, 8.3), .05, .05, "iron"); s.box(x, 5.66, 8.2, .22, .12, .5, "iron")
     s.lamp(x, 5.55, 8.2, BULB, 260, .2, kind="spot", area=125, group="lamps"); s.fx("glow", x, 5.6, 8.2, size=2.2, color=[1, .62, .3], group="lamps")
-with s.mover("car", -22, .02, 8.2, 90, ghost=True): car(s, False)
+with s.mover("car", -22, .02, 8.2, 90, ghost=True): saloon(s)
 s.data["bounds"] = [(-8.4, 5.6), (8.4, 5.6), (8.4, YARD), (-8.4, YARD)]
 s.person("nani", 1.1, 2.1, (3.2, .5), talk=(.4, 2.9)); s.person("bunty", -2.7, 1.9, (-4.7, 1.3), talk=(-1.9, 2.5), pose="lean"); s.person("guard", 1.6, -8.9, (0, -6))
 s.start("start", -.5, 4.6, (0, 0)); s.start("inside", 0, -1.25, (0, -8)); s.fx("rain", 0, 0, 0)

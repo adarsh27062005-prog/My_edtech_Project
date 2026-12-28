@@ -3,7 +3,6 @@ from city import *
 from rooms import *
 
 BULB = (1, .62, .27); TUBE = (.72, .9, 1.0); RED = (1, .07, .03); GREEN = (.25, 1, .4); NIGHT = (.34, .48, .95)
-SIDE = [(.0, .23, .31), (.028, .222, .58), (.105, .2, .642), (.206, .2, .676), (.262, .2, .72), (.34, .2, .955), (.435, .2, .994), (.52, .2, 1.0), (.612, .2, .983), (.69, .2, .945), (.768, .2, .735), (.79, .2, .682), (.89, .2, .653), (.967, .222, .597), (1.0, .24, .32)]
 
 
 def bulb(s, x, y, z, group=None, power=26, glow=.9, cord=0., color=BULB, r=.042, light=True):
@@ -109,28 +108,133 @@ def screen(s, x, y, z=0., w=.42, group=None, power=7, name="lock-screen", ry=0):
     with s.at(x, y - h / 2, z, ry): s.picture(f"pic:{name}", 0, 0, .07, w, h, .0); s.box(0, 0, .035, w * .98, h * .98, .068, "pewter", skip="f"); s.lamp(0, h / 2, .25, GREEN, power, .12, group=group, glow=w * 1.7)
 
 
-def car(s, taxi=True, L=4.25, half=.8):
-    """A Bombay taxi (or a black Ambassador) with its front looking along +z, middle at the origin."""
-    H = L / 2.432; n = len(SIDE); Zs = [L / 2 - a * L for a, _, _ in SIDE]; top = [c * H for _, _, c in SIDE]; low = [b * H for _, b, _ in SIDE]
-    ins = lambda y: half - .16 * smoothstep(.68 * H, H, y)                 # the cabin leans in
-    for side in (-1, 1):
-        pts = lambda x, y: (side * ins(y), y, L / 2 - x * L)
-        for y0, y1 in ((0, .68), (.68, 1)):
-            q = [pts(0, y0 * H), pts(1, y0 * H), pts(1, y1 * H), pts(0, y1 * H)]; uv = [(0, y0), (1, y0), (1, y1), (0, y1)]
-            if side < 0: q, uv = q[::-1], uv[::-1]
-            if taxi: s.face(q, "pic:taxi-side", uvs=uv)
-    ring = [(low[0], Zs[0])] + [(t, z) for t, z in zip(top, Zs)] + [(low[-1], Zs[-1])]
-    for i in range(len(ring) - 1):
-        (y0, z0), (y1, z1) = ring[i], ring[i + 1]; w0, w1 = ins(y0) - .01, ins(y1) - .01; m = (z0 + z1) / 2; roof_ = min(y0, y1) > .93 * H
-        q = [(-w0, y0, z0), (w0, y0, z0), (w1, y1, z1), (-w1, y1, z1)]
-        if not taxi: s.face(q, "black" if not (.7 * H < (y0 + y1) / 2 < .93 * H) else "glass"); continue
-        if roof_: s.face(q, "yellow"); continue
-        if m > 0: s.face(q, "pic:taxi-front", uvs=[(.5 + x / (H * 1.167), y / H) for x, y in ((-w0, y0), (w0, y0), (w1, y1), (-w1, y1))])
-        else: s.face(q, "pic:taxi-back", uvs=[(.5 - x / (H * 1.216), y / H) for x, y in ((-w0, y0), (w0, y0), (w1, y1), (-w1, y1))])
-    if not taxi:
-        for side in (-1, 1):
-            for i in range(n - 1): q = [(side * ins(low[i]), low[i], Zs[i]), (side * ins(low[i + 1]), low[i + 1], Zs[i + 1]), (side * ins(top[i + 1]), top[i + 1], Zs[i + 1]), (side * ins(top[i]), top[i], Zs[i])]; s.face(q if side > 0 else q[::-1], "black")
-    s.box(0, .2 * H, 0, half * 1.9, .06, L * .94, "black")
-    for z in (L / 2 - .175 * L, L / 2 - .757 * L):
-        for side in (-1, 1): s.tube((side * (half - .2), .3, z), (side * (half - .015), .3, z), .3, seg=16, mat="black")
-    for z, m in ((L / 2 - .01, 1), (-L / 2 + .01, -1)): s.box(0, .27 * H, z, half * 2.06, .1, .12, "silver")
+def hose(s, P, r, mat="silver", seg=10, up=(0, 1, 0)):
+    """A bent bar or pipe, smooth round its corners."""
+    P = [Vector(q) for q in P]; n = len(P) - 1; T = [(P[min(n, i + 1)] - P[max(0, i - 1)]).normalized() for i in range(n + 1)]; A = [t.cross(Vector(up)).normalized() for t in T]; B = [a.cross(t) for a, t in zip(A, T)]
+    f = lambda i, a: P[i] + (A[i] * math.cos(a) + B[i] * math.sin(a)) * r; s.grid(lambda u, v: f(round(v * n), -math.tau * u), seg, n, mat)
+    for i in (0, n): q = [f(i, math.tau * k / seg) for k in range(seg)]; s.face(q[::-1] if i else q, mat, uvs=[(c[0], c[1]) for c in q])
+
+
+AXLES, TYRE = (1.395, -1.07), .325                               # where the wheels of an Ambassador stand along it, and how big they are
+
+
+def saloon(s, taxi=False, wheels=True):
+    """An Ambassador, round all over: 4.3 m long, its front along +z, middle at the origin on the ground. taxi: the yellow roof, a carrier, a fare meter on the wing. Paint: "lacquer" and "cab".
+    wheels=False leaves them out, for a car whose wheels turn (`wheel()`, each in a mover of its own)."""
+    L, W, p, y0, black, roof = 4.31, .835, .42, .25, "lacquer", "cab" if taxi else "lacquer"; R = TYRE + .055
+    tab = lambda rows: (lambda z: float(np.interp(z, [r[0] for r in rows], [r[1] for r in rows]))); bell = lambda x, w: math.exp(-(x / w) ** 2)
+    top = tab([(-2.155, .64), (-2.12, .72), (-2.04, .80), (-1.9, .865), (-1.65, .925), (-1.4, .965), (-1.1, .985), (.7, .985), (1.0, .97), (1.35, .945), (1.65, .91), (1.86, .865), (2.0, .805), (2.09, .73), (2.155, .62)])
+    side = tab([(-2.155, .56), (-2.12, .63), (-2.03, .70), (-1.85, .765), (-1.5, .81), (-1.1, W), (1.15, W), (1.5, .815), (1.8, .78), (1.98, .735), (2.09, .67), (2.155, .57)])
+    def low(z):                                                                 # the lower edge, lifted over the wheels
+        return max(y0, *[(.325 + math.sqrt(max(0, R * R - (z - a) ** 2))) if abs(z - a) < R else y0 for a in AXLES])
+    def lump(x, z, Y):                                                          # the bonnet between its wings, and the lid behind
+        hood, boot = smoothstep(.78, 1.05, z) * (1 - smoothstep(1.85, 2.1, z)), smoothstep(1.2, 1.45, -z) * (1 - smoothstep(1.85, 2.08, -z)); on = smoothstep(.82, .97, Y)
+        return on * (hood * (.082 * bell(x, .33) + .05 * (bell(x - .6, .13) + bell(x + .6, .13)) - .022) + boot * (.055 * bell(x, .42) + .035 * (bell(x - .62, .12) + bell(x + .62, .12)) - .015))
+    def swell(y, z): return .022 * bell(y - .58, .2) * (bell(z + 1.15, .55) + .8 * bell(z - 1.4, .5))   # the wings stand out a little over the wheels
+    def across(z, y): Y = min(1, max(0, (y - y0) / (top(z) - y0))); return side(z) * (1 - Y ** (2 / p)) ** (p / 2) + swell(y, z)
+    def over(x, z): Y = (1 - min(1, abs(x) / side(z)) ** (2 / p)) ** (p / 2); return y0 + (top(z) - y0) * Y + lump(x, z, Y)
+    fine = np.linspace(0, math.pi, 1441); C, S = np.sign(np.cos(fine)) * np.abs(np.cos(fine)) ** p, np.abs(np.sin(fine)) ** p; NU = 58
+    def spread(x, y, n):                                                        # n even steps along a line, closer together where it bends
+        dx, dy = np.diff(x), np.diff(y); e = np.hypot(dx, dy); th = np.unwrap(np.arctan2(dy, dx)); d = np.concatenate([[0], np.cumsum(e + .10 * np.abs(np.diff(th, prepend=th[0])))]); return np.interp(np.linspace(0, d[-1], n + 1), d, np.arange(len(x)))
+    def ring(z):                                                                # the sides below the wing's bend and the top are divided apart, so the rows of one ring meet those of the next although the wheel arch cuts it short
+        w, t, b = side(z), top(z), low(z); Y = S; y = y0 + (t - y0) * Y; x = w * C; keep = y >= b - 1e-6; k0, k1 = int(np.argmax(keep)), len(y) - int(np.argmax(keep[::-1])); x, y, Y = x[k0:k1], y[k0:k1], Y[k0:k1]
+        x = x + np.sign(x) * np.array([swell(a, z) for a in y[::1]]) * (np.abs(x) > .3); bend = y0 + (t - y0) * .7; m0, m1 = int(np.argmax(y >= bend)), len(y) - 1 - int(np.argmax(y[::-1] >= bend))
+        at_ = np.concatenate([spread(x[:m0 + 1], y[:m0 + 1], 9)[:-1], m0 + spread(x[m0:m1 + 1], y[m0:m1 + 1], NU - 18), m1 + spread(x[m1:], y[m1:], 9)[1:]]); X, Q, YY = (np.interp(at_, np.arange(len(x)), q) for q in (x, y, Y))
+        X[0], X[-1] = across(z, b), -across(z, b); Q[0] = Q[-1] = b; return [(float(a), float(c + lump(a, z, e)), z) for a, c, e in zip(X, Q, YY)]
+    ZS = sorted({round(z, 4) for z in [2.155, 2.14, 2.115, 2.08, 2.03, 1.96, .85, .7, .5, .3, .1, -.1, -.3, -.5, -1.6, -1.7, -1.8, -1.9, -1.99, -2.05, -2.1, -2.135, -2.155] + [a + R * math.cos(t) for a in AXLES for t in np.linspace(0, math.pi, 19)] + [a + k * (R + e) for a in AXLES for k in (1, -1) for e in (.006, .07)]}, reverse=True); RG = [ring(z) for z in ZS]; NV = len(ZS) - 1
+    s.grid(lambda u, v: RG[round(v * NV)][NU - round(u * NU)], NU, NV, black)
+    for k in (1, -1):                                                           # the round nose and tail, closed to the middle
+        r = RG[0 if k > 0 else -1]; z = k * L / 2; r = r + [(float(x), y0, z) for x in np.linspace(r[-1][0], r[0][0], 9)[1:]]; M = len(r) - 1
+        q = lambda u, v, k=k, r=r, z=z, M=M: (lambda a, f: (a[0] * f, .47 + (a[1] - .47) * f, z + k * .06 * math.sin(v * math.pi / 2)))(r[round((u if k > 0 else 1 - u) * M)], 1 - v * .985); s.grid(q, M, 6, black)
+        s.quad(*[(x, y0, zz) for x, zz in (((-.55, z), (.55, z), (.55, z - k * .3), (-.55, z - k * .3)) if k > 0 else ((.55, z), (-.55, z), (-.55, z + .3), (.55, z + .3)))][::-1], "soot")
+    s.box(0, .245, 0, 1.36, .03, 3.4, "soot"); s.box(0, .247, .1625, 1.63, .03, 1.62, "soot")
+    for a, b in ((-2.15, AXLES[1] - R), (AXLES[0] + R, 2.15)): s.grid(lambda u, v, a=a, b=b: ((2 * u - 1) * (across(a + (b - a) * v, y0) - .004), y0 + .001, a + (b - a) * v), 1, 6, "soot")
+    for a in AXLES:                                                             # the dark wells the wheels stand in, and the lips round them
+        for k in (1, -1):
+            def g(u, v, a=a, k=k): t = min(1, max(0, (u * 20 - 1) / 18)); y, z = .325 + (R - .002) * math.sin(math.pi * t) - (.325 - y0) * (u < .01 or u > .99), a - (R - .002) * math.cos(math.pi * t) * k; e = across(z, y) - .003; return k * (e + (W - .37 - e) * v), y, z
+            s.grid(g, 20, 1, "soot")
+            s.quad(*[(k * (W - .37), y, a + z) for y, z in (((y0, R), (y0, -R), (.71, -R), (.71, R)) if k > 0 else ((y0, -R), (y0, R), (.71, R), (.71, -R)))], "soot")
+            lip = [(k * (across(a + R * math.cos(t), .325 + R * math.sin(t)) + .002), .325 + R * math.sin(t), a + R * math.cos(t)) for t in np.linspace(-.2, math.pi + .2, 19)]
+            hose(s, lip, .011, black, 8, (k, 0, 0))
+    # ---- the cabin: rings from the belt to the crown, each cut at the same corners, so the pillars run straight up
+    LV = [(.76, 1.0, -1.40, .772), (.965, .955, -1.37, .752), (1.015, .905, -1.335, .738), (1.12, .775, -1.225, .712), (1.24, .635, -1.09, .682), (1.365, .485, -.945, .645), (1.42, .41, -.87, .62), (1.475, .315, -.775, .57), (1.52, .185, -.645, .475), (1.547, .01, -.47, .33), (1.558, -.14, -.32, .15), (1.56, -.22, -.24, .01)]
+    SIDEQ = [0, .03, .06, .09, .165, .24, .315, .39, .465, .485, .505, .525, .60, .675, .75, .82, .89, .925, .96, 1]; ENDQ = [0, .04, .08] + [.08 + .84 * i / 12 for i in range(1, 12)] + [.92, .96, 1]; n = .44; cut = []; f2 = np.linspace(-math.pi / 4, math.pi / 4, 361)
+    def loop(y, f, b, w):
+        out = []; e = lambda a: np.sign(a) * np.abs(a) ** n; m, h = (f + b) / 2, (f - b) / 2
+        for c0, q in ((math.pi / 2, ENDQ), (math.pi, SIDEQ[::-1]), (-math.pi / 2, ENDQ), (0, SIDEQ[::-1])):   # front from left to right, the right side from front to back, the back, the left side
+            a = c0 + (f2 if True else f2); x, z = w * e(np.cos(a)), m + h * e(np.sin(a)); d = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(z)))]); t = np.array(q if q is ENDQ else [1 - v for v in q]) * d[-1]; out += list(zip(np.interp(t, d, x), [y] * len(t), np.interp(t, d, z)))[:-1]
+        return out + out[:1]
+    CR = [loop(*r) for r in LV]; NC, NR = len(CR[0]) - 1, len(LV) - 1; ne, ns = len(ENDQ) - 1, len(SIDEQ) - 1
+    where = lambda i: ("front", (ENDQ[i] + ENDQ[i + 1]) / 2) if i < ne else ("right", (SIDEQ[i - ne] + SIDEQ[i - ne + 1]) / 2) if i < ne + ns else ("back", (ENDQ[i - ne - ns] + ENDQ[i - ne - ns + 1]) / 2) if i < 2 * ne + ns else ("left", 1 - (SIDEQ[i - 2 * ne - ns] + SIDEQ[i - 2 * ne - ns + 1]) / 2)
+    def pane(u, v):
+        i, j = int(u * NC), int(v * NR); i = NC - 1 - i
+        if not 2 <= j < 6: return roof
+        w, q = where(i); return "gone" if (w in ("front", "back") and .08 < q < .92) or (w in ("left", "right") and (.09 < q < .465 or .525 < q < .89)) else roof
+    s.grid(lambda u, v: CR[round(v * NR)][NC - round(u * NC)], NC, NR, pane)
+    t = s.target; keep = [m != "gone" for m in t.mat]
+    for k in ("f", "uv", "mat", "smooth", "col"): setattr(t, k, [a for a, b in zip(getattr(t, k), keep) if b])
+    dip = lambda q, d: (q[0] * (1 - d / .7), q[1], q[2] - math.copysign(d, q[2] + .2) * (1 if abs(q[2] + .2) > .55 else .25)); cols = [[i for i in range(NC) if where(i)[0] == w and a < where(i)[1] < b] for w, a, b in (("front", .08, .92), ("back", .08, .92), ("left", .09, .465), ("left", .525, .89), ("right", .09, .465), ("right", .525, .89))]
+    for c in cols:                                                              # the panes lie a finger's breadth behind the frames
+        i0, m = c[0], len(c); s.grid(lambda u, v, i0=i0, m=m: dip(CR[2 + round(v * 4)][i0 + m - round(u * m)], .016), m, 4, "glass")
+        rim = [CR[2][i] for i in range(i0, i0 + m + 1)] + [CR[j][i0 + m] for j in range(3, 7)] + [CR[6][i] for i in range(i0 + m - 1, i0 - 1, -1)] + [CR[j][i0] for j in range(5, 1, -1)]
+        for a, b in zip(rim, rim[1:]): A, B = dip(a, .02), dip(b, .02); s.quad(a, b, B, A, "soot"); s.quad(A, B, b, a, "soot")   # the little step down to the glass, then the frame
+        hose(s, rim, .0095, "silver" if c in cols[:2] else "soot", 6, (0, .3, 1) if where(c[0])[0] in ("front", "back") else (1, .3, 0))
+        if where(c[0])[1] < .5 and m == 5: i = i0 + (1 if where(c[0])[0] == "right" else m - 1); [s.tube(CR[j][i], CR[j + 1][i], .008, seg=6, mat="soot", caps="") for j in range(2, 6)]   # the quarter light
+    gut = CR[6]
+    hose(s, [(a[0] * 1.008, a[1] + .012, a[2]) for a in gut], .011, seg=8)
+    with s.props():
+        line = lambda P, r=.0045, m="soot": hose(s, P, r, m, 6, (1, 0, 0) if abs(P[0][0] - P[-1][0]) < .2 and abs(P[0][1] - P[-1][1]) > .3 else (0, 1, 0)); up = lambda z, a, b, k, N=9: [(k * (across(z, a + (b - a) * i / N) + .001), a + (b - a) * i / N, z) for i in range(N + 1)]
+        for k in (1, -1):                                                       # doors, handles, a bright strip along the side
+            line(up(.80, .30, .90, k)); line(up(-.12, .30, .90, k)); line([(k * (across(z, y) + .001), y, z) for y, z in [(.90, -.98), (.82, -.97), (.745, -.93)]] + [(k * (across(-1.07 + (R + .05) * math.cos(t), .325 + (R + .05) * math.sin(t)) + .001), .325 + (R + .05) * math.sin(t), -1.07 + (R + .05) * math.cos(t)) for t in np.linspace(1.25, .12, 8)] + [(k * across(-.63, .30), .30, -.63)])
+            line([(k * (across(z, .30) + .001), .30, z) for z in np.linspace(.80, -.63, 9)]); line([(k * (across(z, .735) + .004), .735, z) for z in np.linspace(1.86, -1.0, 22)], .007, "silver")
+            for z in (.0, -.83): X = k * (across(z, .805) + .032); s.tube((X, .805, z - .065), (X, .805, z + .065), .011, seg=8, mat="silver"); [s.tube((X, .805, z + e), (X - k * .035, .805, z + e), .009, seg=6, mat="silver", caps="") for e in (-.05, .05)]
+            line([(k * .47, over(.47, z) + .002, z) for z in np.linspace(.93, 1.93, 12)]); line([(k * .53, over(.53, z) + .002, z) for z in np.linspace(-1.44, -2.05, 9)])
+        line([(x, over(x, .93) + .002, .93) for x in np.linspace(-.47, .47, 13)]); line([(x, over(x, 1.93) + .002, 1.93) for x in np.linspace(-.47, .47, 13)]); line([(x, over(x, -1.44) + .002, -1.44) for x in np.linspace(-.53, .53, 13)])
+        line([(0, over(0, z) + .004, z) for z in np.linspace(.97, 1.95, 12)], .008, "silver")
+        for k in (1, -1):                                                       # bumpers with their horns
+            P = [(x, .40, k * (2.155 + .115 - .16 * (abs(x) / .84) ** 3.2)) for x in np.linspace(-.84, .84, 17)]; P = [(P[0][0] - .01, .40, P[0][2] - k * .22)] + P + [(P[-1][0] + .01, .40, P[-1][2] - k * .22)]
+            hose(s, P, .052, seg=14)
+            for x in (-.34, .34): s.lathe(x, .30, k * (2.155 + .15), [(0, 0), (.03, .01), (.04, .06), (.036, .19), (.018, .235), (0, .24)], 12, "silver")
+        lens = lambda x, y, z, r, m, tilt=90: s.at(x, y, z, rx=tilt)
+        for x in (-.575, .575):
+            with s.at(x, .665, 2.055, rx=90): s.lathe(0, 0, 0, [(.150, -.30), (.150, -.16), (.143, -.05), (.134, .045)], 32, black); s.lathe(0, 0, 0, [(.134, .040), (.137, .052), (.134, .074), (.122, .090), (.107, .094), (.107, .078)], 32, "silver"); s.lathe(0, .080, 0, [(.108, 0), (.09, .022), (.055, .037), (0, .044)], 28, "lens" if taxi else "glow")
+            with s.at(x * 1.02, .515, 2.10, rx=90): s.lathe(0, 0, 0, [(.042, -.08), (.042, .04), (.034, .048)], 16, "silver"); s.lathe(0, .042, 0, [(.034, 0), (.022, .014), (0, .02)], 16, "amber")
+            with s.at(x * 1.13, .70, -2.065, rx=-90): s.lathe(0, 0, 0, [(0, -.27), (.050, -.26), (.058, -.10), (.058, .035), (.048, .044)], 18, "silver"); s.lathe(0, .038, 0, [(.05, 0), (.034, .02), (0, .03)], 18, "tail" if taxi else "red")
+        zf = lambda x, y: 2.212 - .10 * (abs(x) / .4) ** 2.6
+        seat = lambda x, y: next((z for z in np.arange(2.15, 1.6, -.01) if over(x, z) >= y + .004), 1.6)
+        G = [(lambda t: (.388 * (abs(math.cos(t)) ** .62) * (1 if math.cos(t) > 0 else -1) * (.90 if math.sin(t) < 0 else 1), .655 + .125 * (abs(math.sin(t)) ** .8) * (1 if math.sin(t) > 0 else -1)))(2 * math.pi * i / 40) for i in range(41)]; hose(s, [(x, y, zf(x, y)) for x, y in G], .015, seg=8, up=(0, 0, 1))
+        J = [(x * 1.02, .655 + (y - .655) * 1.04, zf(x, y), seat(x * 1.02, .655 + (y - .655) * 1.04)) for x, y in G]; s.grid(lambda u, v: (lambda g: (g[0] * (1 + .05 * math.sin(v * 1.4)), g[1] + .012 * math.sin(v * 1.4), g[2] + (g[3] - .03 - g[2]) * v))(J[40 - round(u * 40)]), 40, 4, black)
+        s.grid(lambda u, v: (lambda a, b: (a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v, zf(a[0], 0) - .032))(G[20 + round(u * 20)], G[20 - round(u * 20)]), 20, 1, "soot")
+        for i in range(8):
+            y = .56 + i * .0275; w = .383 * max(0, 1 - (abs(y - .655) / .128) ** 2.5) ** (.31) * (.90 if y < .655 else 1); P = [(x, y, zf(x, y) - .006) for x in np.linspace(-w, w, 9)]
+            hose(s, P, .0065, seg=6)
+        for z, k in ((2.29, 1), (-2.205, -1)):                                  # number plates
+            y = .315 if k > 0 else .565; c = [(-.17 * k, y, z), (.17 * k, y, z), (.17 * k, y + .105, z), (-.17 * k, y + .105, z)]; s.box(0, y - .008, z - k * .009, .36, .121, .014, "soot"); v = .5 if taxi else 0; s.face(c, "pic:number-plate", uvs=[(0, v), (1, v), (1, v + .5), (0, v + .5)])
+        s.box(0, .685, -2.19, .16, .022, .03, "silver"); s.tube((-.46, .235, -1.9), (-.46, .235, -2.22), .02, seg=8, mat="iron")
+        for x in (-.26, .30): s.beam((x, 1.02, .925), (x + .30, 1.10, .815), .011, .009, "soot"); s.lathe(x, .985, .93, [(.014, 0), (.014, .03), (0, .036)], 8, "silver")
+        for k in (1, -1):                                                       # mirrors out on the wings
+            y = over(.66, 1.42); s.tube((k * .66, y - .01, 1.42), (k * .70, y + .10, 1.40), .008, seg=8, mat="silver")
+            with s.at(k * .705, y + .125, 1.39, rx=-90): s.lathe(0, 0, 0, [(0, 0), (.054, .003), (.057, .012), (.040, .036), (0, .047)], 20, "silver")
+        if taxi:
+            for y, a, b, w in ((1.60, .12, -.72, .47),):                        # the carrier on the roof
+                for x in (-w, -w / 3, w / 3, w): s.tube((x, y, a), (x, y, b), .011, seg=8, mat="pewter")
+                for z in (a, (2 * a + b) / 3, (a + 2 * b) / 3, b): s.tube((-w, y, z), (w, y, z), .011, seg=8, mat="pewter")
+                for x in (-w, w):
+                    s.tube((x, y + .07, a), (x, y + .07, b), .011, seg=8, mat="pewter")
+                    for z in (a, (a + b) / 2, b): s.tube((x, 1.45, z), (x, y + .07, z), .010, seg=8, mat="pewter")
+                for z in (a, b): s.tube((-w, y + .07, z), (w, y + .07, z), .011, seg=8, mat="pewter")
+            with s.at(.64, over(.64, 1.0) - .02, 1.0, ry=8):                                     # the fare meter, with its flag up: free
+                s.tube((0, 0, 0), (0, .10, 0), .012, seg=8, mat="iron"); s.box(0, .09, 0, .15, .17, .11, "iron"); s.box(0, .125, -.0565, .118, .085, .005, "cream"); [s.box(-.034 + i * .034, .148, -.0595, .022, .036, .003, "soot") for i in range(3)]
+                s.lathe(0, .26, 0, [(.06, 0), (.05, .02), (0, .028)], 14, "iron"); s.beam((.085, .18, 0), (.085, .36, 0), .010, .010, "silver"); s.box(.085, .315, 0, .006, .055, .10, "red")
+    if wheels:
+        for a in AXLES:
+            for k in (1, -1):
+                with s.at(k * .705, TYRE, a, ry=0 if k > 0 else 180): wheel(s)
+
+
+def wheel(s):
+    """One wheel of an Ambassador, its outer face along +x, middle at the origin."""
+    r = TYRE
+    with s.at(0, 0, 0, rz=-90): s.lathe(0, -.085, 0, [(0, .02), (.20, 0), (r - .03, .004), (r - .006, .03), (r, .055), (r, .115), (r - .006, .14), (r - .035, .164), (.225, .172), (.212, .16)], 36, "tyre"); s.lathe(0, .062, 0, [(.214, .012), (.20, .02), (.185, .006), (.14, .0), (.125, .008)], 32, "lacquer"); s.lathe(0, .066, 0, [(.128, 0), (.12, .022), (.085, .042), (.03, .05), (0, .051)], 28, "silver"); s.lathe(0, -.085, 0, [(0, .02), (.205, .0)][::-1], 24, "soot")
+
+

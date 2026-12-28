@@ -289,7 +289,7 @@ with s.at(-15.6, 0, -.6, 90):
     for k in (-1, 1): s.picture("cut:pup-curtain", k * 1.02, 1.19, .8, 1.06, 1.68, flip=k > 0)
     [s.picture("cut:garland", k * 1.06, H - .86, 1.02, 2.12, .858, flip=k > 0) for k in (-1, 1)]; s.beam((-W / 2 + .3, H - .62, .1), (W / 2 - .3, H - .62, .1), .04, .04, "timber")
     for nm, x, h, ar in (("king", -.72, 1.02, .523), ("queen", .04, 1.0, .706), ("drummer", .76, .98, .422)):
-        with s.mover("pup-" + nm, x, 1.27, .28, 180, ghost=True):
+        with s.mover("pup-" + nm, x, 1.27, .28, 180, ghost=True, open=180):   # they turn to face the children
             w = h * ar; s.face([(-w / 2, 0, .02), (w / 2, 0, .02), (w / 2, h, .02), (-w / 2, h, .02)], f"pic:pup-{nm}", uvs=[(0, 0), (1, 0), (1, 1), (0, 1)]); s.face([(w / 2, 0, -.02), (-w / 2, 0, -.02), (-w / 2, h, -.02), (w / 2, h, -.02)], f"pic:pup-{nm}-back", uvs=[(1, 0), (0, 0), (0, 1), (1, 1)])
             for k in (-1, 0, 1): s.beam((k * w * .36, h * (.42 if k else .98), 0), (k * .06, 1.52, 0), .006, .006, "linen", ends=False)
             s.beam((-.13, 1.52, 0), (.13, 1.52, 0), .025, .025, "timber")

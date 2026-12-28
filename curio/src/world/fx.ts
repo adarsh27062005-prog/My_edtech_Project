@@ -24,6 +24,16 @@ const FACING: Record<string, { move: string; paint: string; additive: boolean; c
     additive: true, copies: 5, upright: true, move: "float big = smoothstep(.10, .5, s.y); c.y += s.y * .92; float o = k * 2.4 + seed * 9.; c.xz += vec2(sin(o), cos(o * 1.3)) * s.x * .40 * big * step(.5, k); s *= vec2(1. - k * .10 * big, 1. - k * .15 * big) * (1. + big * .10 * sin(uTime * (2.1 + k * .7) + o)); vS = big; if (big < .5 && k > 1.5) s = vec2(0.);",
     paint: "vec2 p = vec2(q.x, q.y * .5 + .5); float t = uTime * mix(1., 1.45, vS) + vK * 7.3, n = noise(vec2(p.x * 1.9 + vK * 9., p.y * 1.5 - t * 1.25)), m = noise(vec2(p.x * 4.3 - vK * 5. + n * 1.2, p.y * 3.1 - t * 2.3)), f = noise(vec2(p.x * 9.1 + n * 2., p.y * 6.6 - t * 4.1)); float w = mix(.24, .56, vS) * pow(max(0., 1. - p.y), .8) * smoothstep(-.04, .2, p.y) + .012, x = abs(p.x + ((n - .5) * .95 + (m - .5) * .5) * p.y * mix(.22, 1., vS)) / w; float heat = (1. - x * x) * (1.15 - p.y * .8) + ((m - .5) * 1.5 + (f - .5) * .9) * (.12 + p.y) * vS, a = smoothstep(.02, .32, heat -= vS * .75 * (1. - smoothstep(.30, .74, n * .55 + m * .55)) * smoothstep(-.1, .5, p.y + .3)) * smoothstep(1., .8, p.y); vec3 h = mix(mix(vec3(1., .10, .008), vec3(1., .33, .035), smoothstep(.05, .5, heat)), mix(vec3(1., .72, .30), vec3(1., .46, .085), vS), smoothstep(.45, 1.05, heat)); col = h * a * mix(mix(1.05, .22, vS), mix(7.8, 1.25, vS), smoothstep(.1, 1.05, heat)); col = mix(col, vec3(.08, .20, .95) * a, smoothstep(.24, .02, p.y) * .85 * (1. - vS)); col *= soft(.12);",
   },
+  // A fire on a hearth: one body of flame with tongues of its own, a tall one behind and two small ones before it. Dark gaps run up through it.
+  hearth: {
+    additive: true, copies: 3, upright: true, move: "float o = k * 2.4 + seed * 9.; if (k > .5) { c.xz += vec2(cos(o), sin(o)) * s.x * .42; s *= vec2(.52, .60 + .10 * sin(uTime * (1.1 + k * .4) + o)); } c.y += s.y * .97;",
+    paint: `vec2 p = vec2(q.x, q.y * .5 + .5); float t = uTime * (1.05 + .25 * vK) + vK * 31., n1 = noise(vec2(p.x * 1.6 + vK * 9., p.y * 1.25 - t * 1.2)), n2 = noise(vec2(p.x * 3.9 - vK * 7. + n1, p.y * 2.5 - t * 2.1)), n3 = noise(vec2(p.x * 9.3 + n1 * 2.2, p.y * 5.2 - t * 3.8));
+      float x = p.x + ((n1 - .5) * .75 + (n2 - .5) * .34) * smoothstep(.02, .8, p.y), tall = (.30 + .40 * noise(vec2(x * 2.2 + vK * 17., t * .55)) + .62 * pow(noise(vec2(x * 3.7 - vK * 5., t * .8 + 9.)), 2.2)) * smoothstep(1., .30, abs(x));
+      float y = p.y / max(tall, .02), heat = 1. - y + ((n2 - .5) * .62 + (n3 - .5) * .62) * (.22 + p.y * 1.25), a = smoothstep(0., .36, heat) * smoothstep(.004, .17, p.y) * smoothstep(1., .82, p.y);
+      a *= 1. - .72 * smoothstep(.62, .30, n2 * .55 + n3 * .45) * smoothstep(.0, .5, p.y + .15); vec3 h = mix(mix(vec3(1., .13, .010), vec3(1., .34, .035), smoothstep(.04, .42, heat)), vec3(1., .56, .13), smoothstep(.42, .95, heat)); col = h * a * (.42 + 1.5 * smoothstep(.05, .85, heat)) * 1.15;`,
+  },
+  // Light in the air round a fire, without a bright middle of its own.
+  halo: { additive: true, copies: 1, move: "c += normalize(cameraPosition - c) * .25;", paint: "col = vC * pow(max(0., 1. - length(q)), 2.6) * HALO * .5;" },
   embers: {
     additive: true, copies: 14, move: "float r1 = fract(k * .37 + seed), r2 = fract(k * .71), r3 = fract(k * .43), t = fract(uTime * (.30 + .22 * r1) + k * .618 + seed), w1 = sin(uTime * 2.3 + k * 4.) * t; c += vec3(w1 * .16 + (r2 - .5) * .5, t * (1.0 + .9 * r1), (r3 - .5) * .2 + cos(uTime * 1.9 + k * 3.) * .06 * t); way = vec3(cos(uTime * 2.3 + k * 4.) * .7, 1.5, 0.); s = vec2(.0024 + .0022 * r2, .010 + .010 * r1); vA *= smoothstep(0., .06, t) * (1. - t) * (.6 + .4 * sin(uTime * 19. + k * 9.));",
     paint: "col = mix(vec3(1., .26, .04), vec3(1., .62, .22), vA) * 16. * smoothstep(1., .1, length(q));",
@@ -128,7 +138,7 @@ export class Puffs {
     if (ground === "snow" || ground === "wet") { const m = Math.round((wide ? 18 : 9) * Math.min(1.5, power)); for (let i = 0; i < m; i++) { const a = R() * 6.283, s = (.4 + R()) * power * (wide ? 1.2 : .55); this.one(x, y + .02, z, Math.sin(a) * s + fx * power * .8, (.9 + R() * 1.5) * Math.min(1.3, power), Math.cos(a) * s + fz * power * .8, ground === "wet" ? .008 + R() * .008 : .009 + R() * .014, .36 + R() * .22, 0, ground === "wet" ? .6 : .9, c); } }
   }
   /** A breath in the cold. from: the mouth; fx, fz: where it points; hard: 0 at rest, 1 out of breath; n: which part of the breath. */
-  breathe(from: THREE.Vector3, fx: number, fz: number, hard: number, light: THREE.Vector3, vx = 0, vz = 0) { const R = Math.random, v = .55 + hard * .7; this.haze.set(Math.max(.05, light.x) * 1.12, Math.max(.05, light.y) * 1.16, Math.max(.06, light.z) * 1.2); this.one(from.x + fx * .03, from.y - .01, from.z + fz * .03, fx * v + vx + (R() - .5) * .10, -.06 + R() * .12, fz * v + vz + (R() - .5) * .10, .030 + R() * .022 + hard * .012, 1.0 + R() * .7, 1, .085 + hard * .05, this.haze); }
+  breathe(from: THREE.Vector3, fx: number, fz: number, hard: number, light: THREE.Vector3, vx = 0, vz = 0) { const R = Math.random, v = .55 + hard * .7; this.haze.set(Math.max(.05, light.x) * 2.1, Math.max(.05, light.y) * 2.05, Math.max(.06, light.z) * 1.85); /* mist catches light from every side: brighter than the skin behind it */ this.one(from.x + fx * .03, from.y - .01, from.z + fz * .03, fx * v + vx + (R() - .5) * .10, -.07 + R() * .11, fz * v + vz + (R() - .5) * .10, .030 + R() * .022 + hard * .012, 1.0 + R() * .7, 1, .19 + hard * .09, this.haze); }
   private haze = new THREE.Vector3();
   clear() { (this.c.array as Float32Array).fill(0); this.c.needsUpdate = true; }
 }
@@ -172,11 +182,22 @@ export class Beacon {
   hide() { this.mesh.visible = false; }
 }
 
+/** A car's lamps at night: two bright ones in front, two red ones behind, and the light they throw on the road. Hang it in the car, whose front looks along +z. beam: how much of that light shows (little by day). */
+export function headlamps(mood: Mood, beam = 1): THREE.Group {
+  const x = .575, y = .668, nose = 2.2, G = new THREE.Group(), eyes = facing("glow", [-x, x].flatMap((a) => [{ at: [a, y, nose + .06] as V3, size: [.95, .95] as [number, number], color: [2.6, 1.95, 1.1] as V3 }, { at: [a * 1.13, y + .032, -nose + .06] as V3, size: [.5, .5] as [number, number], color: [1.5, .07, .03] as V3 }]), mood), q = new THREE.BufferGeometry(); q.setAttribute("position", new THREE.BufferAttribute(QUAD, 3)); q.setIndex([0, 1, 2, 0, 2, 3]);
+  const road = new THREE.Mesh(q, new THREE.ShaderMaterial({
+    name: "headlamps", defines: pipe(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniformsGroups: [mood.parcel.group], uniforms: { ...mood.pics },
+    vertexShader: /* glsl */ `varying vec2 vQ; varying vec3 vP; void main(){ vQ = vec2(position.x * 4.2, position.y * .5 + .5); vec4 p = modelMatrix * vec4(vQ.x, .05, ${nose.toFixed(2)} + vQ.y * 10., 1.); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
+    fragmentShader: /* glsl */ `${COMMON} varying vec2 vQ; varying vec3 vP; void main(){ float a = 0.; for (int i = 0; i < 2; i++) { float x = (vQ.x + (i == 0 ? ${x.toFixed(2)} : -${x.toFixed(2)})) / (.24 + vQ.y * 1.55); a += exp(-x * x * 1.8); } a *= smoothstep(0., .06, vQ.y) * pow(max(0., 1. - vQ.y), 1.8) * (.75 + .5 * noise(vP.xz * 1.7)) * (1. - smoothstep(3.4, 4.2, abs(vQ.x))); gl_FragColor = vec4(ray(vec3(1., .79, .50) * a * ${(.62 * beam).toFixed(3)}), 1.); }`,
+  })); road.renderOrder = 5; road.frustumCulled = false; if (eyes) G.add(eyes); G.add(road); return G;
+}
+
 export function effects(list: Fx[], groups: string[], mood: Mood): THREE.Object3D[] {
   const out: THREE.Object3D[] = [];
   const by = (kind: string) => list.filter((f) => f.kind === kind);
   const add = (kind: string, size: (f: Fx) => [number, number]) => { const m = facing(kind, by(kind).map((f) => ({ at: f.at, size: size(f), color: f.color, group: f.group ? groups.indexOf(f.group) : undefined, hue: f.hue as V3 | undefined, seed: f.seed as number | undefined })), mood); if (m) out.push(m); };
   add("glow", (f) => [(f.size ?? 2) / 2, (f.size ?? 2) / 2]); add("smoke", () => [.5, .5]); add("steam", (f) => [f.size ?? .16, f.size ?? .16]); add("fire", (f) => [(f.size ?? .5) * .62, f.size ?? .5]); add("embers", () => [.01, .01]);
+  add("hearth", (f) => [(f.size ?? .7) * .52, (f.size ?? .7) * .50]); add("halo", (f) => [(f.size ?? 2) / 2, (f.size ?? 2) / 2]);
   return out;
 }
 
@@ -222,5 +243,7 @@ export class Fireworks {
     this.wait = .45 + Math.random() * 1.1; const i = this.next, [x, y, z] = this.over, sort = Math.random() < .5 ? 0 : Math.random() < .5 ? 1 : 2, c = new THREE.Color().setHSL(Math.random(), .95, .58); this.next = (i + 1) % 6;
     this.at[i].set(x + (Math.random() - .5) * 34, y + Math.random() * 8 - 3, z + (Math.random() - .5) * 8, now); if (sort === 1) this.hue[i].set(1, .60, .22, 1); else this.hue[i].set(c.r, c.g, c.b, sort); this.onBurst?.();
   }
+  /** An empty sky at once. */
+  clear() { this.on = this.mesh.visible = false; this.wait = .6; this.light.set(0, 0, 0); for (const a of this.at) a.w = -99; }
   dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); }
 }

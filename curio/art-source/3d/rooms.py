@@ -48,6 +48,15 @@ def shell(s, w, d, h, wall="lime", floor="floor", ceil="plaster", holes=None, da
     m = .02; s.data["bounds"] = [(-w / 2 + m, d / 2 - m), (w / 2 - m, d / 2 - m), (w / 2 - m, -d / 2 + m), (-w / 2 + m, -d / 2 + m)]
 
 
+def vista(s, pic, x, y, z, w, h, back=-.42, side=.9, up=.7):
+    """The painted view outside a window: the picture itself, and its mirror image bent forward to the wall all round it, so that no angle looks past its edge."""
+    U = [-side / w, 0, 1, 1 + side / w]; V = [-up / h, 0, 1, 1 + up / h]; out = lambda k: 0 if 0 <= k <= 1 else 1
+    P = lambda i, j: (x - w / 2 + w * (U[i] if 0 <= U[i] <= 1 else (-.35 * side / w if i == 0 else 1 + .35 * side / w)), y + h * (V[j] if 0 <= V[j] <= 1 else (-.35 * up / h if j == 0 else 1 + .35 * up / h)), back if out(U[i]) or out(V[j]) else z)
+    m = lambda k: -k if k < 0 else 2 - k if k > 1 else k
+    for i in range(3):
+        for j in range(3): q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]; s.face([P(*c) for c in q], pic, [(m(U[a]), m(V[b])) for a, b in q])
+
+
 def glazing(s, x, y, w, h, kind="win-tall-dark", reveal=.26, power=30, group=None, color=COLD, sill="timber", frame=True, pitch=-.45):
     """A window set deep in its hole, with cold light falling in."""
     s.picture(f"pic:{kind}", x, y, -reveal + .02, w, h); s.quad((x - w / 2 - .3, y - .3, -reveal - .012), (x + w / 2 + .3, y - .3, -reveal - .012), (x + w / 2 + .3, y + h + .3, -reveal - .012), (x - w / 2 - .3, y + h + .3, -reveal - .012), "timber")
@@ -214,6 +223,30 @@ def bookcase(s, w, h, d=.3, n=5, low=0.0):
     shelves(s, w, h - low, d, rows, low, stock=lambda i, y, room: row(s, ["books-a", "books-b"], -w / 2 + .05, w / 2 - .05, y, min(room * .84, .31), z=d * .66))
 
 
+LUMP = [(0, 1, 0)] + [(.894 * math.cos(i * math.tau / 5), .447, .894 * math.sin(i * math.tau / 5)) for i in range(5)] + [(.894 * math.cos((i + .5) * math.tau / 5), -.447, .894 * math.sin((i + .5) * math.tau / 5)) for i in range(5)] + [(0, -1, 0)]
+FACETS = [q for i in range(5) for q in ((0, 1 + (i + 1) % 5, 1 + i), (1 + i, 1 + (i + 1) % 5, 6 + i), (1 + (i + 1) % 5, 6 + (i + 1) % 5, 6 + i), (11, 6 + i, 6 + (i + 1) % 5))]
+
+
+def coals(s, x, y, z, w, d, mat="ember", n=46):
+    """A bed of burning coal, heaped highest in the middle. "ember" glows on the underside of every lump and is black with ash on top; its paint coordinates say how far up a corner lies (0 below, 1 on top) and which lump it is (see SHINE in paint.ts)."""
+    r = random.Random(11)
+    with s.at(x, y, z):
+        s.grid(lambda u, v: (math.cos(-math.tau * u) * w * .46 * (1 - v), .075 * math.sin(v * math.pi / 2), math.sin(-math.tau * u) * d * .46 * (1 - v)), 14, 3, mat, uv=lambda u, v: (.04, .5))
+        for i in range(n):
+            q = math.sqrt((i + .5) / n); a = i * 2.39996; k = r.uniform(.028, .050); c = (math.cos(a) * q * w / 2, .010 + .085 * (1 - q * q) + k * .35, math.sin(a) * q * d / 2); own = .06 + .88 * r.random()
+            with s.at(*c, r.uniform(0, 360), r.uniform(-30, 30), r.uniform(-30, 30)):
+                P = [tuple(e * k * r.uniform(.74, 1.16) for e in p) for p in LUMP]; o = s.w((0, 0, 0)).y; up = [min(.97, max(.03, .5 + .44 * (s.w(p).y - o) / k)) for p in P]
+                for f in FACETS: s.face([P[j] for j in f], mat, uvs=[(up[j], own) for j in f])
+
+
+def log(s, a, b, r, mat="bark", seed=1, seg=14):
+    """A length of trunk, none too round. Made of "ember" it is charred on top and burns from below."""
+    a, b = Vector(a), Vector(b); T = (b - a).normalized(); side = T.cross(Vector((0, 1, 0))).normalized(); up = side.cross(T); q = random.Random(seed); own = .06 + .88 * q.random(); hot = mat.startswith("ember"); ph = [q.uniform(0, 6.28) for _ in range(5)]; L = (b - a).length
+    def at(u, v): t = -math.tau * u; k = r * (1 + .07 * math.sin(2 * t + ph[0] + v * 2) + .05 * math.sin(3 * t + ph[1] - v * 5) + .05 * math.sin(v * 9 + ph[2] + t)); return a + T * (L * v) + (side * math.cos(t) + up * math.sin(t)) * k
+    s.grid(at, seg, 6, mat, uv=(lambda u, v: (.5 + .46 * math.sin(-math.tau * u), own)) if hot else (lambda u, v: (u * math.tau * r, v * L)))
+    for v in (0, 1): P = [at(i / seg, v) for i in range(seg)]; s.face(P if v else P[::-1], "oak" if mat == "bark" else mat, uvs=[(.42, own) if hot else (p.x, p.y) for p in (P if v else P[::-1])])
+
+
 def fireplace(s, x, h, w=1.9, ow=1.05, oh=1.0, d=.55, mat="stone", mantel="timber", lit=True, group=None, power=150, inner="brick", top=None, arch=True, slab="flag"):
     """Chimney breast on a wall. Fire inside, hearth stone in front."""
     top = top or h; j = (w - ow) / 2
@@ -223,26 +256,33 @@ def fireplace(s, x, h, w=1.9, ow=1.05, oh=1.0, d=.55, mat="stone", mantel="timbe
         s.quad((w / 2, 0, d), (w / 2, 0, 0), (w / 2, top, 0), (w / 2, top, d), mat); s.quad((-w / 2, 0, 0), (-w / 2, 0, d), (-w / 2, top, d), (-w / 2, top, 0), mat)
         # the opening, narrowing towards the back
         b = ow * .36; z0 = .1; f = ow / 2
-        s.quad((-b, 0, z0), (b, 0, z0), (b, oh, z0), (-b, oh, z0), inner); s.quad((-f, 0, d), (-b, 0, z0), (-b, oh, z0), (-f, oh, d), inner); s.quad((b, 0, z0), (f, 0, d), (f, oh, d), (b, oh, z0), inner)
+        if inner == "brick":                                                    # years of fires: black in the middle of the back and up towards the flue
+            sooted = "mix:brick|sootbrick|sootbrick|w"; e = math.hypot(f - b, d - z0)
+            s.grid(lambda u, v: (-b + 2 * b * u, oh * v, z0), 8, 8, sooted, uv=lambda u, v: (-b + 2 * b * u, oh * v), smooth=False, col=lambda u, v: .44 + .42 * math.exp(-((u - .5) / .33) ** 2) * (.6 + .4 * v) + .08 * v)
+            for k in (-1, 1): s.grid(lambda u, v, k=k: ((-f + (f - b) * u, oh * v, d + (z0 - d) * u) if k < 0 else (b + (f - b) * u, oh * v, z0 + (d - z0) * u)), 6, 8, sooted, uv=lambda u, v, k=k: (e * u + k * 2, oh * v), smooth=False, col=lambda u, v, k=k: .34 + .26 * (u if k < 0 else 1 - u) + .14 * v)
+        else: s.quad((-b, 0, z0), (b, 0, z0), (b, oh, z0), (-b, oh, z0), inner); s.quad((-f, 0, d), (-b, 0, z0), (-b, oh, z0), (-f, oh, d), inner); s.quad((b, 0, z0), (f, 0, d), (f, oh, d), (b, oh, z0), inner)
         s.quad((-b, oh, z0), (b, oh, z0), (f, oh, d), (-f, oh, d), "soot"); s.quad((-f, .012, d), (f, .012, d), (b, .012, z0), (-b, .012, z0), "ash")
         if arch:
             n = 9
             for i in range(n):
                 a = math.pi * (.16 + .68 * (i + .5) / n); R = ow * .74; cx, cy = R * math.cos(a), oh - R * math.sin(math.pi * .16) * .86 + R * math.sin(a) * .86 - .12
-                with s.at(cx, cy, d + .015, 0, 0, math.degrees(a) - 90): s.box(0, 0, 0, R * .245, .26, .07, "ashlar")
+                with s.at(cx, cy, d - .02, 0, 0, math.degrees(a) - 90):          # stones cut to a wedge, so the arch closes
+                    i_, o_, y1, t = R * .1175, (R + .26) * .1175, .26, .07; s.quad((-i_, 0, t), (i_, 0, t), (o_, y1, t), (-o_, y1, t), "ashlar"); s.quad((-o_, y1, t), (o_, y1, t), (o_, y1, 0), (-o_, y1, 0), "ashlar"); s.quad((-i_, 0, 0), (i_, 0, 0), (i_, 0, t), (-i_, 0, t), "ashlar")
+                    s.quad((i_, 0, t), (i_, 0, 0), (o_, y1, 0), (o_, y1, t), "ashlar"); s.quad((-i_, 0, 0), (-i_, 0, t), (-o_, y1, t), (-o_, y1, 0), "ashlar")
         s.box(0, 0, d + .3, w + .24, .07, .66, slab)
         if mantel:
             s.box(0, oh + .3, d / 2 + .1, w + .34, .13, d + .24, mantel, turn=False)
             for k in (-1, 1): s.box(k * (w / 2 - .12), oh + .1, d + .07, .13, .2, .14, mantel)
         with s.props():
             for k in (-1, 1):
-                s.beam((k * .24, .02, d - .02), (k * .24, .34, d - .02), .035, .035, "iron"); s.beam((k * .24, .13, d - .02), (k * .24, .13, .16), .03, .03, "iron"); s.lathe(k * .24, .33, d - .02, [(.02, 0), (.034, .03), (0, .065)], 7, "brass")
-            for a, b_, y, r in (((-.3, .30), (.3, .34), .20, .062), ((-.27, .2), (.29, .23), .19, .055), ((-.22, .32), (.24, .2), .30, .05)): s.tube((a[0], y, a[1]), (b_[0], y + .02, b_[1]), r, r * .9, 8, "bark" if lit else "soot")
-            if lit: s.lathe(0, .1, .26, [(.3, 0), (.2, .07), (0, .1)], 10, "glow")
+                s.beam((k * .24, .02, d - .02), (k * .24, .34, d - .02), .035, .035, "iron"); s.beam((k * .24, .13, d - .02), (k * .24, .13, .16), .03, .03, "iron"); s.lathe(k * .24, .335, d - .02, [(.013, 0), (.014, .010), (.028, .020), (.034, .038), (.029, .056), (.014, .068), (0, .071)], 14, "brass")
+            ember = f"ember@{s.groups.index(group)}" if group else "ember"
+            for i, (a, b_, y, r, m) in enumerate((((-.3, .30), (.3, .34), .20, .060, ember), ((-.27, .2), (.29, .23), .19, .055, ember), ((-.22, .32), (.24, .2), .295, .048, "bark"))): log(s, (a[0], y, a[1]), (b_[0], y + .02, b_[1]), r, m if lit else "soot", 3 + i)
+            if lit: coals(s, 0, .012, .27, ow * .55, .27 * ow, ember)
             else: s.lathe(0, .01, .27, [(.32, 0), (.2, .07), (0, .09)], 10, "ash")
         if lit:
-            s.fx("fire", 0, .19, .27, size=.72, group=group); s.fx("fire", .13, .2, .22, size=.5, group=group); s.fx("fire", -.14, .2, .24, size=.46, group=group); s.fx("embers", 0, .4, .4)
-            s.lamp(0, .46, d + .02, FIRE, power, size=.16, group=group, glow=2.2); s.lamp(0, .42, d * .52, FIRE, power * .22, size=.12, group=group)
+            s.fx("hearth", 0, .10, .27, size=ow * .60, group=group); s.fx("halo", 0, .42, d + .02, size=2.3, group=group); s.fx("embers", 0, .4, .4)
+            s.lamp(0, .46, d + .02, FIRE, power, size=.16, group=group); s.lamp(0, .40, d * .56, FIRE, power * .10, size=.14, group=group)
         s.block(0, d / 2, w, d, h=h); s.block(0, d + .3, w + .1, .62, h=.1)
 
 

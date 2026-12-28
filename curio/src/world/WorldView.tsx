@@ -42,6 +42,7 @@ export function WorldView({ create, paused = false, fallback, still }: { create:
   const [stick, setStick] = useState<Stick>(null);
   const [walking, setWalking] = useState(false);
   const [shown, setShown] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const keyboard = useHasKeyboard();
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
@@ -64,6 +65,7 @@ export function WorldView({ create, paused = false, fallback, still }: { create:
         const s = new Stage(el);
         stage.current = s;
         s.onReady = () => setShown(true);
+        s.onWait = setWaiting;
         s.input.onStick = setStick;
         s.input.onEnabled = setWalking;
         setWalking(s.input.enabled);
@@ -85,6 +87,7 @@ export function WorldView({ create, paused = false, fallback, still }: { create:
       setStick(null);
       setWalking(false);
       setShown(false);
+      setWaiting(false);
     };
   }, [simple, round]);
 
@@ -105,6 +108,12 @@ export function WorldView({ create, paused = false, fallback, still }: { create:
       {still && (
         <div aria-hidden className={`pointer-events-none absolute inset-0 transition-opacity duration-[1300ms] ${shown ? "opacity-0" : ""}`}>
           {still}
+        </div>
+      )}
+      {waiting && !still && !failed && (
+        <div role="status" className="fade pointer-events-none absolute inset-x-0 bottom-[14cqh] z-10 flex flex-col items-center gap-[2.2cqh] text-[max(1.2cqw,11.5px)] text-[#d9cfbe]/80">
+          <span aria-hidden className="waiting-mark" />
+          On the way…
         </div>
       )}
       {stick && (

@@ -30,9 +30,9 @@ const shape = (k: string) => { let p = shapes.get(k); if (!p) { p = load(k); p.c
 
 /** Which picture dresses a plant: some have one for winter. The same rule is in kit.py. */
 const picture = (name: string, snow: boolean) => (name === "leaf-fir-under" ? "leaf-fir" : snow && (name === "leaf-twig" || name === "leaf-fir") ? `${name}-snow` : name);
-const kinds = (f: PlaceFile) => [...new Set([...(f.info.plants ?? []).map((p) => p.kind), ...(f.info.tufts ?? []).map((t) => t.kind)])];
+const kinds = (f: Pick<PlaceFile, "info">) => [...new Set([...(f.info.plants ?? []).map((p) => p.kind), ...(f.info.tufts ?? []).map((t) => t.kind)])];
 /** What has to be on the graphics card before anything can grow here. */
-export async function dressing(f: PlaceFile): Promise<{ tiles: string[]; pics: string[] }> {
+export async function dressing(f: Pick<PlaceFile, "info">): Promise<{ tiles: string[]; pics: string[] }> {
   const snow = !!f.info.snowy, tiles = new Set<string>(), pics = new Set<string>(); for (const s of await Promise.all(kinds(f).map(shape))) for (const [m] of s[0].groups) if (m.startsWith("bark")) tiles.add(m); else pics.add(picture(m, snow)); return { tiles: [...tiles], pics: [...pics] };
 }
 
@@ -132,7 +132,7 @@ void main(){
   if (uFarC.r + uFarC.g + uFarC.b > 0.) {
     float s = -1.;
     #ifdef LIVE
-    if (uLive > .5) s = still(vP + N * .04);
+    if (uLive > .1) s = still(vP + N * .04);
     #endif
     if (s < 0.) s = smoothstep(.35, 1., vX.w); float l = dot(n, uFar);
     #ifdef TUFT

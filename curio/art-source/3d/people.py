@@ -268,9 +268,28 @@ class Figure:
     def ear(self, top, bottom, col, dx, wide=6.4, lean=2.):
         h = bottom - top; p = tube("ear", [dict(y=self.H(top + h * q), x=dx + o, z=self.F(col) + b * h / 30, w=w * wide / 5.4, d=d * h / 30) for q, w, d, o, b in ((0, .6, .8, 1, lean), (.07, 3.6, 5, 1.4, lean * .8), (.24, 5.4, 7.6, 2, lean * .5), (.47, 5.4, 7.6, 1, 0), (.71, 4.6, 6.2, -1.2, -lean * .8), (.9, 3.2, 4.2, -3.4, -lean * 1.8), (1, .8, 1, -4.6, -lean * 2.3))], 12); p.bones = [("head", np.ones((7, 1)))]; p.paint = {"erode": 3, "sharp": 1.4, "views": ("side",)}; p.texel = 1.5; self.pair(p)
 
-    def neck(self, rows, skin=None, texel=1., over=(), up=.7):
-        """rows: [(row, column, half width, half depth)] from under the jaw down into the collar."""
-        p = tube("neck", [dict(y=self.H(y), z=self.F(c), w=w, d=d) for y, c, w, d in rows], 16); t = np.linspace(0, 1, len(rows))[:, None]; h = up * (1 - smooth(0, .75, t)); c = .4 * smooth(.6, 1, t); p.bones = [("head", h), ("chest", c), ("neck", 1 - h - c)]; p.paint = {"swatch": skin} if skin else {"erode": 2, "sharp": 2, "over": list(over)}; p.texel = texel; self.parts.append(p); return p
+    def neck(self, rows, skin=None, texel=1., over=(), up=.7, into=None, melt=None):
+        """
+        rows: [(row, column, half width, half depth)] from under the jaw down into the collar. into: a piece of clothing whose
+        upper edge the neck widens to meet. melt: (row, row) between which the plain skin turns into what the painting shows there.
+        """
+        p = tube("neck", [dict(y=self.H(y), z=self.F(c), w=w, d=d) for y, c, w, d in rows], into.P.shape[1] - 1 if into else 16); t = np.linspace(0, 1, len(rows))[:, None]; h = up * (1 - smooth(0, .75, t)); c = .4 * smooth(.6, 1, t); p.bones = [("head", h), ("chest", c), ("neck", 1 - h - c)]; p.paint = {"swatch": skin} if skin else {"erode": 2, "sharp": 2, "over": list(over)}; p.texel = texel; self.parts.append(p)
+        if melt: p.paint.update(melt=melt, erode=2, sharp=1.6, over=list(over))
+        return self.meet(p, into) if into else p
+
+    def meet(self, p, cloth, steps=(.22, .45, .68, .87, 1.), tuck=.35, deep=.3, curve=2.1):
+        """Lead the lower end of a tube out to just inside the upper edge of a piece of clothing, hollow like the root of a neck, so that nobody looks down into the cloth. Out there it moves with the cloth."""
+        ring, rim = p.P[-1], cloth.P[0][:-1]; c = ring[:-1].mean(0); turn = lambda P: np.arctan2(P[:, 0] - c[0], c[2] - P[:, 2]); a, q = turn(rim), turn(ring); on = lambda v: np.interp(q, a, v, period=2 * np.pi)
+        out = np.stack([on(rim[:, k]) for k in range(3)], -1); d = out - c; h = np.maximum(np.hypot(d[:, 0], d[:, 2]), 1e-3)[:, None]; out[:, [0, 2]] -= d[:, [0, 2]] / h * tuck; out[:, 1] -= deep
+        more = [np.stack([lerp(ring[:, 0], out[:, 0], t), out[:, 1] + (ring[:, 1] - out[:, 1]) * (1 - t) ** curve, lerp(ring[:, 2], out[:, 2], t)], -1) for t in steps]; R, S = p.P.shape[:2]
+        own = {b: np.broadcast_to(w, (R, S)) for b, w in p.bones}; his = {}
+        for b, w in cloth.bones: his[b] = his.get(b, 0) + on(np.broadcast_to(w, cloth.P.shape[:2])[0][:-1])
+        none = np.zeros((R, S)); p.bones = [(b, np.concatenate([own.get(b, none)] + [lerp(own.get(b, none)[-1], his.get(b, none[0]), t)[None] for t in steps])) for b in {**own, **his}]
+        p.P = np.concatenate([p.P, np.array(more)]); return p
+
+    def yoke(self, cloth, back, front, col, w, d, box, name="yoke"):
+        """The shirt between a collar and the edge of the jumper over it: back, front = the rows where it begins round the neck, hidden under the collar, and col, w, d the ring there; box = a plain patch of that shirt in the painting."""
+        row = (back + front) / 2; p = tube(name, [dict(y=self.H(row - q), z=self.F(col), w=w - q / 3, d=d - q / 3, tilt=(back - front) / (2 * d)) for q in (3, 0)], cloth.P.shape[1] - 1); p.bones = [("neck", np.full((2, 1), .72)), ("chest", np.full((2, 1), .28))]; p.paint = {"swatch": ("front", *box)}; self.parts.append(p); return self.meet(p, cloth, curve=1.5)
 
     def dome(self, name, st, S=32, n=2.1, bone="head", texel=1.3, paint=None, **kw):
         """Hats and hair: st = [(row, tilt, z of the middle, half width, half depth)]."""
@@ -307,6 +326,18 @@ class Figure:
         for i in range(n): a = 1 - smooth(J[i + 1] - 13, J[i + 1] + 13, y) if i < n - 1 else np.ones_like(y); w = np.clip(np.minimum(a, 1) - (1 - left), 0, 1); B.append((f"{base}{i + 1}", w)); left = left - w
         p.bones = B; p.paint = paint or {"erode": 2, "sharp": 2}; p.texel = texel; self.parts.append(p); return p
 
+    def strap(self, name, st, parent, joints, ink, S=20, base="pallu", paint=None, root=None, n=2.6):
+        """A flat band that comes over a shoulder and hangs down the back: st = [(x, row, column, half width, half thickness, how many degrees its outer edge lies lower)], from the front to the lower end.
+        ink = [(middle, half width, row)] on the back view for every station: the band's own colours, taken along the cloth."""
+        st = np.array(st, float); C = np.stack([st[:, 0], [self.H(r) for r in st[:, 1]], [self.F(c) for c in st[:, 2]]], 1); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); a = np.arange(S + 1) / S * 2 * np.pi; ca, sa = (np.sign(f(a)) * np.abs(f(a)) ** (2 / n) for f in (np.cos, np.sin)); out = np.array([0, 0, -1.]); rows = [None] * len(st)
+        for i in range(len(st) - 1, -1, -1):
+            out = out - T[i] * (out @ T[i]); out /= np.linalg.norm(out); across = np.cross(T[i], out); across *= 1 if across[0] >= 0 else -1; k = np.radians(st[i, 5]); e1, e2 = across * np.cos(k) - out * np.sin(k), out * np.cos(k) + across * np.sin(k); rows[i] = C[i] + ca[:, None] * e1 * st[i, 3] + sa[:, None] * e2 * st[i, 4]
+        p = Part(name, np.array(rows), True); p.ink = np.stack([np.stack([m + ca * w, np.full(S + 1, self.H(r)), np.full(S + 1, self.F(880.))], 1) for m, w, r in ink]); down = st[int(np.argmin(st[:, 1])):]; at = lambda r, k: float(np.interp(r, down[:, 1], down[:, k])); y = st[:, 1][:, None]; J = list(joints); left = np.ones_like(y); B = []
+        for i, r in enumerate(J): self.rig.add(f"{base}{i + 1}", parent if i == 0 else f"{base}{i}", (at(r, 0), self.H(r), self.F(at(r, 2))))
+        h = 1 - smooth(J[0] - 6, J[0] + 8, y); B.append((root or parent, h)); left = left - h
+        for i in range(len(J)): b = 1 - smooth(J[i + 1] - 13, J[i + 1] + 13, y) if i < len(J) - 1 else np.ones_like(y); w = np.clip(np.minimum(b, 1) - (1 - left), 0, 1); B.append((f"{base}{i + 1}", w)); left = left - w
+        p.bones = B; p.paint = {"views": ("back",), "erode": 2, **(paint or {})}; self.parts.append(p); return p
+
     def painted_hand(self):
         """Where the side view shows the hand in front of the clothes: skin colour near the wrist, and its ink line."""
         if not hasattr(self, "hand_skin"): return None
@@ -327,7 +358,7 @@ class Figure:
         by = {p.name: p for p in self.parts}
         fist = self.painted_hand()
         for p in self.parts:
-            if fist is not None and "palm" in p.paint.get("over", []): p.paint["hide"] = {"side": fist}
+            if fist is not None and "palm" in p.paint.get("over", []): old = p.paint.get("hide") or {}; p.paint["hide"] = {**old, "side": fist | old["side"] if "side" in old else fist}
             if p.paint.get("over"): p.paint["hidden"] = [by[n] for n in p.paint["over"] if n in by]
         tex, k = pack(self.parts, self.sh, size); fc = getattr(self, "face", None)
         if fc:
@@ -340,5 +371,5 @@ class Figure:
         J = self.J; self.extras["front"] = round(float((self.F(np.interp(J["waist"], np.arange(len(self.f)), self.f)) - self.F(float(table(J["spine"], J["waist"])))) * self.sh.mpp), 3)
         self.extras["arm"] = self.clear()
         OUT.mkdir(parents=True, exist_ok=True); path = out or OUT / f"{self.name}.glb"; r = glb(path, self.parts + self.pairs, self.rig, tex, self.sh.mpp, extras=self.extras, quality=quality, name=self.name)
-        if not out: matter.write(OUT, self.name, tex, [(p.name, p.rect) for p in self.parts], self.extras)
+        if not out: matter.write(OUT, self.name, tex, [(p.name, p.rect) for p in self.parts], self.extras, {p.name: p.paint["bare"] for p in self.parts if "bare" in p.paint})
         Image.fromarray((np.clip(tex, 0, 1) * 255).astype(np.uint8)).save(HERE / f"sheets/{self.name}-atlas.jpg", quality=85); print(self.name, "texture scale", round(k, 2), r, "front", self.extras["front"]); return r

@@ -109,6 +109,7 @@ def pack(name):
     for p in parts:
         g = {k.split("/")[1]: Z[k] for k in Z.files if k.startswith(p + "/")}
         lit = p == "big"; pos, nor, uv = g["pos"], g["nor"], g["uv_paint"]; blend = g.get("blend")
+        long = np.linalg.norm(nor, axis=1, keepdims=True); nor = np.where(long > .05, nor / np.maximum(long, 1e-6), np.array([0, 1, 0], nor.dtype))   # a face squashed to a line has no direction; one such corner would black out the picture
         if not lit:
             # Corners that meet in one point and face the same way share their light, broad faces counting most.
             _, inv = np.unique(np.concatenate([np.round(pos * 1000), np.round(nor * 40)], 1).astype(np.int64), axis=0, return_inverse=True); inv = inv.ravel(); w = g["area"].astype(np.float64) + 1e-7; tw = np.bincount(inv, w)
@@ -172,4 +173,5 @@ def pack(name):
 
 
 if __name__ == "__main__":
-    for n in sys.argv[1:]: pack(n)
+    import solid
+    for n in sys.argv[1:]: pack(n); solid.add(n)          # and the map that keeps the camera out of things

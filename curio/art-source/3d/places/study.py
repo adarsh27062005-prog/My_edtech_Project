@@ -11,7 +11,7 @@ shell(s, W, D, H, wall="lime", floor="flag", ceil="plaster", dado=None, beams=(-
       holes={"back": [(1.35, .72, 3.25, 2.85)], "front": [(-3.35, 0, -2.25, 2.2)], "right": [(-.4, .95, .7, 2.5)]})
 with on_wall(s, W, D, "back"):
     x, y, w, h = 2.3, .72, 1.9, 2.13
-    s.picture("pic:view-church", x, y - .3, -1.3, 2.9, 3.4); s.box(x, y - .07, -.1, w + .2, .07, .62, "timber")
+    vista(s, "pic:view-church", x, y - .3, -1.3, 2.9, 3.4); s.box(x, y - .07, -.1, w + .2, .07, .62, "timber")
     with s.props():
         for i in range(5): X = x - w / 2 + .03 + i * (w - .06) / 4; s.box(X, y, -.32, .06 if i in (0, 2, 4) else .03, h, .06, "timber", skip="ut")
         for j in range(6): s.beam((x - w / 2, y + .03 + j * (h - .06) / 5, -.32), (x + w / 2, y + .03 + j * (h - .06) / 5, -.32), .05 if j in (0, 5) else .02, .05 if j in (0, 5) else .02, "timber" if j in (0, 5) else "lead")

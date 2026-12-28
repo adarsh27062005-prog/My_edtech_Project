@@ -76,7 +76,7 @@ export class MelaWorld extends Director {
     if (this.stage.player) { this.stage.player.floor = this.stage.high; this.stage.player.pose = POSES.stand; }
     const st = this.st, opening = st.lit === 0 && st.stall === 0 && st.beat === 0; this.dusk = opening ? 0 : -1; this.spin = opening ? .2 : this.on(7) ? .15 : 0; this.faced = this.on(1) ? 1 : 0;
     try {
-      const ok = await this.enter("mela", { from: "start", player: "apprentice", walkIn: false, fill: () => { this.stage.hidden = false; return this.fill(); } }); if (!ok || this.gone) return;
+      const ok = await this.enter("mela", { from: "start", player: "apprentice", walkIn: false, fill: () => { this.stage.hidden = false; this.fireworks.clear(); return this.fill(); } }); if (!ok || this.gone) return;
       // Coming back: stand by the last thing that was worked on.
       const S = SETS[this.id], was = Object.keys(S.at).map(Number).filter((b) => b <= st.beat).pop(), from = st.beat > 0 && was !== undefined ? S.at[was].spot : st.stall > 0 ? Object.values(SETS[JOB.stalls[st.stall - 1].id].at).at(-1)!.spot : "", w = from ? this.where(from) : null;
       if (w) { const yaw = Math.atan2(w.look.x - w.stand[0], w.look.z - w.stand[1]); this.stage.player!.place(w.stand[0], w.stand[1], yaw); this.stage.eye.behind(yaw); this.stage.eye.snap(); if (st.beat > 0) this.station = this.id + from; }
@@ -107,8 +107,6 @@ export class MelaWorld extends Director {
     this.target = at; this.idle = 0; this.led = false; this.stage.eye.show(null); useWalk.setState({ open: false, task: at.task }); this.refresh(); this.lock(); this.mark(at.spot);
     const w = this.where(at.spot); if (!w) return this.openBeat(); this.face(w.stand, first); const marks = at.kind === "talk" || st.beat === 0; for (const [who, a] of this.actors) if (marks || !["bua", "pinky"].includes(who)) this.send(a, this.markOf(who), marks && st.beat === 0 && who === "bua"); if (!marks && !at.stay) this.gather(w.stand, w.look);
   }
-  /** Turn player and camera to the way they are about to walk. */
-  private face(to: V2, now: boolean) { const p = this.stage.player!, way = this.stage.place!.floor.path(p.pos.x, p.pos.z, to[0], to[1]); if (!way?.length) return; let x = p.pos.x, z = p.pos.z, left = 2.6; for (const [a, b] of way) { const d = Math.hypot(a - x, b - z); if (d >= left) { x += ((a - x) / d) * left; z += ((b - z) / d) * left; break; } left -= d; x = a; z = b; } if (Math.hypot(x - p.pos.x, z - p.pos.z) < .7) return; const yaw = Math.atan2(x - p.pos.x, z - p.pos.z); if (now) { p.place(p.pos.x, p.pos.z, yaw); this.stage.eye.behind(yaw); this.stage.eye.snap(); } else { p.faceYaw(yaw); this.stage.eye.behind(yaw); } }
   private arrive() { const at = this.target; if (!at) return; sfx.select(); this.station = this.id + at.spot; if (this.st.screen === "map") this.st.enter(); else this.openBeat(); }
   /** The lesson, the bench or the talk begins here. */
   private openBeat(first = false) {
@@ -167,10 +165,11 @@ export class MelaWorld extends Director {
   private wheel(dt: number) {
     const W = this.info as unknown as { wheel: Wheel }, w = W.wheel, M = this.stage.place!.movers; if (!w) return; const go = this.riding ? .05 : this.dusk >= 0 ? (this.dusk < 1.4 ? .2 : 0) : (this.on(7) && this.stage.time > this.turnAt) || this.full ? .15 : 0; this.spin += (go - this.spin) * Math.min(1, dt * (go ? .7 : 1.6)); this.angle = wrap(this.angle + this.spin * dt); M.wheel.rotation.z = this.angle;
     for (let i = 0; i < w.n; i++) { const c = M[`car${i}`], a = (i / w.n) * Math.PI * 2 - this.angle; if (!c) continue; c.position.x = w.x + Math.sin(a) * w.r; c.position.y = w.hub + Math.cos(a) * w.r; c.rotation.z = Math.sin(this.stage.time * 1.1 + i) * (.02 + this.spin * .12); }
-    for (const r of this.riders) this.seat(r.p, r.car, r.side); if (this.riding) { this.seat(this.stage.player!, 0, -.29); this.seat(this.actors.get("pinky")!.p, 0, .29, .2); }
+    for (const r of this.riders) this.seat(r.p, r.car, r.side); if (this.riding && this.stage.player!.pose === POSES.sit) { this.seat(this.stage.player!, 0, -.29); this.seat(this.actors.get("pinky")!.p, 0, .29, .2); }
   }
-  private seat(p: Person, car: number, side: number, lift = 0) { const c = this.stage.place!.movers[`car${car}`]; if (!c) return; const y = c.position.y - 1.87 + lift; p.floor = () => y; p.place(c.position.x + side, c.position.z + .22, 0); p.pos.y = y; p.root.position.set(p.pos.x, y, p.pos.z); }
-  private unseat(p: Person) { p.floor = this.stage.high; p.pose = POSES.stand; }
+  private seat(p: Person, car: number, side: number, lift = 0) { const c = this.stage.place!.movers[`car${car}`]; if (!c) return; const x = c.position.x + side, y = c.position.y - 1.87 + lift, z = c.position.z + .22; p.floor = () => y; if (!this.seated.has(p)) { this.seated.add(p); p.place(x, z, 0); } p.carry(x, y, z); }
+  private seated = new WeakSet<Person>();
+  private unseat(p: Person) { this.seated.delete(p); p.floor = this.stage.high; p.pose = POSES.stand; }
   private ride() {
     this.riding = true; this.lock(); this.stage.fadeTo(1); useWalk.setState({ open: false, task: null }); const turn = this.turn; this.after(.8, () => { if (turn !== this.turn) return; this.angle = .42; this.spin = .05; const pinky = this.actors.get("pinky")!, babu = this.actors.get("babu")!; this.stage.player!.pose = pinky.p.pose = POSES.sit; pinky.way = []; this.actors.get("bua")!.way = []; babu.p.pose = POSES.carry; babu.p.place(-3.5, -13, .25); babu.goal = [-4.6, 9.8]; babu.way = this.stage.place!.floor.path(-3.5, -13, -4.6, 9.8) ?? []; this.fireworks.on = false; this.wheel(0); this.view(0); this.stage.fadeTo(0); useWalk.setState({ open: true }); });
   }
@@ -221,7 +220,7 @@ export class MelaWorld extends Director {
     // Before there is a torch, whoever speaks in the dark gets a little lamplight from where we stand.
     const near = !mine && !this.riding && !this.ended && this.speaker && this.dusk < 0 ? 1 - Math.min(1, bright + (L.torch ?? 0)) : 0; this.fill_ += (near - this.fill_) * Math.min(1, dt * 3);
     if (!held) { T.uTorchAt.value.w = 0; if (this.fill_ > .02 && this.speaker) { const c = this.stage.eye.cam.position; at1.set(this.speaker.pos.x, this.speaker.pos.y + 1.4, this.speaker.pos.z).sub(c).normalize(); T.uTorchAt.value.set(c.x, c.y + .25, c.z, 7); T.uTorchDir.value.copy(at1); T.uTorchColor.value.setRGB(.85 * this.fill_, .6 * this.fill_, .36 * this.fill_); T.uTorchCone.value.set(.72, .98); } return; }
-    const hand = p.bone("handR"); if (hand) hand.getWorldPosition(at0); else at0.set(p.pos.x, p.pos.y + 1.1, p.pos.z); let yaw = p.yaw + THREE.MathUtils.clamp(wrap(this.stage.eye.yaw - p.yaw), -.8, .8), pitch = -.12 - this.stage.eye.pitch * .35; if (this.aim) { at1.copy(this.aim).sub(at0); yaw = Math.atan2(at1.x, at1.z); pitch = Math.atan2(at1.y, Math.hypot(at1.x, at1.z)); } else if (this.speaker) { yaw = Math.atan2(this.speaker.pos.x - at0.x, this.speaker.pos.z - at0.z); pitch = -.05; }
+    if (!p.joint("handR", at0)) at0.set(p.pos.x, p.pos.y + 1.1, p.pos.z); let yaw = p.yaw + THREE.MathUtils.clamp(wrap(this.stage.eye.yaw - p.yaw), -.8, .8), pitch = -.12 - this.stage.eye.pitch * .35; if (this.aim) { at1.copy(this.aim).sub(at0); yaw = Math.atan2(at1.x, at1.z); pitch = Math.atan2(at1.y, Math.hypot(at1.x, at1.z)); } else if (this.speaker) { yaw = Math.atan2(this.speaker.pos.x - at0.x, this.speaker.pos.z - at0.z); pitch = -.05; }
     const now = this.torch.userData as { yaw?: number; pitch?: number }; now.yaw = (now.yaw ?? yaw) + wrap(yaw - (now.yaw ?? yaw)) * Math.min(1, dt * 9); now.pitch = (now.pitch ?? pitch) + (pitch - (now.pitch ?? pitch)) * Math.min(1, dt * 9); const c = Math.cos(now.pitch), d = T.uTorchDir.value; d.set(Math.sin(now.yaw) * c, Math.sin(now.pitch), Math.cos(now.yaw) * c); this.torch.position.copy(at0).addScaledVector(d, .06); this.torch.lookAt(at1.copy(this.torch.position).add(d));
     const s = k * (this.speaker ? .5 : 1); T.uTorchAt.value.set(at0.x + d.x * .16, at0.y + d.y * .16, at0.z + d.z * .16, 15); T.uTorchColor.value.setRGB(1.5 * s, 1.16 * s, .68 * s); T.uTorchCone.value.set(.8, .97);
   }

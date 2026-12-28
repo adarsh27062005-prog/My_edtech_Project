@@ -24,9 +24,12 @@ export const WALLS = new Set(["stone", "ashlar", "brick", "stock", "sootbrick", 
 /** Surfaces without rows or joints: their picture may be shifted from patch to patch, so its marks never repeat. */
 export const LOOSE = new Set(["plaster", "lime", "stucco", "portland", "snow", "trodden", "mud", "asphalt", "charred", "road", "fairground"]);
 
+const waiting = new Map<string, Promise<Blob | null>>(), get = async (path: string, idle: boolean) => { const r = await fetch(`/game/3d/${path}.webp`, idle ? { priority: "low" } : undefined); return r.ok ? r.blob() : null; };
+/** Fetch a picture before it is needed. It waits here, still packed. */
+export function early(path: string): Promise<unknown> { let p = waiting.get(path); if (!p) waiting.set(path, (p = get(path, true).catch(() => null))); return p; }
 /** A picture as the graphics card likes it, unpacked away from the main thread where the browser can. */
 async function picture(path: string): Promise<THREE.Texture | null> {
-  const r = await fetch(`/game/3d/${path}.webp`); if (!r.ok) return null; const b = await createImageBitmap(await r.blob(), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }), t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t;
+  const kept = waiting.get(path); waiting.delete(path); const file = (await kept) ?? (await get(path, false)); if (!file) return null; const b = await createImageBitmap(file, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }), t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t;
 }
 /** A picture has been copied to where it is needed: let it go. */
 const done = (t: THREE.Texture | null) => { t?.dispose(); (t?.image as ImageBitmap | undefined)?.close?.(); };
@@ -73,12 +76,16 @@ export async function lightLayers(r: THREE.WebGLRenderer, names: string[], size:
   names.forEach((n, i) => { const t = got[i], from = n.endsWith("dir"); if (t) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; } L.put(r, i, t ?? (from ? ahead : none), t && from ? "stack" : undefined); done(t); }); none.dispose(); ahead.dispose(); return L;
 }
 
+const folder = (size: number) => (size > 512 ? "tex" : "tex/s");
+/** The files of these surfaces: colour and height. */
+export const tileFiles = (names: string[], size: number) => names.flatMap((n) => [`${folder(size)}/${n}`, `${folder(size)}/${n}-h`]);
+
 /** All surfaces a place needs, by name. */
 export class Tiles {
   readonly at = new Map<string, number>(); private constructor(readonly colour: Layers, readonly relief: Layers) {}
   static async make(r: THREE.WebGLRenderer, names: string[], size: number): Promise<Tiles> {
     const list = names.length ? names : ["plaster"], T = new Tiles(new Layers(size, size, list.length, { srgb: true, mips: true, aniso: 8 }), new Layers(size, size, list.length, { mips: true, aniso: 4 }));
-    const from = size > 512 ? "tex" : "tex/s", got = await Promise.all(list.map((n) => Promise.all([picture(`${from}/${n}`), picture(`${from}/${n}-h`)]))); const grey = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); grey.needsUpdate = true;
+    const from = folder(size), got = await Promise.all(list.map((n) => Promise.all([picture(`${from}/${n}`), picture(`${from}/${n}-h`)]))); const grey = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); grey.needsUpdate = true;
     for (let i = 0; i < list.length; i++) { const [c, h] = got[i], q = SURFACES[list[i]] ?? SURFACES.plaster; T.at.set(list[i], i); if (c) { c.colorSpace = THREE.SRGBColorSpace; if (h) { c.generateMipmaps = false; c.minFilter = THREE.LinearFilter; } } T.colour.put(r, i, c ?? grey); T.relief.put(r, i, h ?? c ?? grey, { slope: q.deep / q.size, guess: !h }); done(c); done(h); if (i % 4 === 3) await new Promise((ok) => setTimeout(ok)); }
     grey.dispose(); return T;
   }

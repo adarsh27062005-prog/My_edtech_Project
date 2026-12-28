@@ -1,6 +1,6 @@
 # Curio technical overview
 
-Copy of the Claude Doc "Curio technical overview" (updated 23 December 2026). The doc is the main version; this copy keeps the same text, with the two diagrams redrawn in Mermaid so GitHub can show them.
+Copy of the Claude Doc "Curio technical overview" (updated 28 December 2026). The doc is the main version; this copy keeps the same text, with the two diagrams redrawn in Mermaid so GitHub can show them.
 
 Curio is a browser app that turns three CBSE Class 10 chapters into games: an English detective case, a Maths heist and a Science repair workshop. The student walks through every chapter in third-person 3D. It is built with Next.js 16, React 19 and three.js. Everything runs in the student's browser, with no server database, no login and no AI at play time.
 
@@ -12,12 +12,13 @@ Curio is a browser app that turns three CBSE Class 10 chapters into games: an En
 | Pages (routes) | 16: the home page, the chapter list, today's five, the progress page, and four per chapter (game, exam practice, cold-case review, revision sheet) |
 | 3D places | 17: nine for English, seven for Maths, one large fairground for Science |
 | 3D people | 24, each modelled from a painted turnaround sheet |
-| Source code | 33,240 lines of TypeScript in 189 files |
+| Surface materials | 53, made by a program: stone, brick, wood, cloth, metal, each with colour and height |
+| Source code | 33,800 lines of TypeScript in 193 files |
 | Painted backgrounds | 26 (WebP) |
 | Painted characters | 20 (PNG, background removed) |
 | Recorded voice lines | 1,238 (MP3), every one checked by a speech recogniser |
 | Exam-practice question types | 32, with about 395,000 automatic checks |
-| Commits | More than 50, from 10 to 23 December 2026 |
+| Commits | Nearly 60, from 10 to 28 December 2026 |
 | Running cost | ₹0: free tools, free hosting, no paid AI |
 
 ## Technical approach
@@ -40,7 +41,8 @@ Eight rules shaped every part of the build.
 | App framework | Next.js (App Router, Turbopack) | 16.5.1 | Pages, routing, builds every page ahead of time, page-to-page transitions |
 | UI | React | 19.3.1 | Every screen: dialogue, notebooks, benches, exam sheets. `<ViewTransition>` animates page changes |
 | Game world | three.js, with our own shaders | 0.188 | Draws the 3D places and people of all three chapters |
-| 3D building | Blender with Python scripts | 5.3 | Builds each place without a window open and bakes its light into pictures |
+| 3D building | Blender (Cycles) with Python scripts | 5.3 | Builds each place without a window open, traces how light bounces round it and stores the result in pictures |
+| Surfaces and plants | Python with NumPy | | Makes every material, tree and flower from formulas. No downloaded textures |
 | Game state | zustand | 5.1 | One store per game, saved to the browser |
 | Styling | Tailwind CSS | 4.3.3 | All layout and styling |
 | Language | TypeScript | 5 | All app code and the check scripts |
@@ -101,13 +103,16 @@ All three games stand on one shared 3D world, described next. The puzzles stay i
 
 `src/world/` holds the engine that every chapter uses. It replaced the earlier side-view engine (Phaser) on 23 December 2026.
 
-- **Places.** A Python script describes each place. Blender builds it and bakes the light into one picture, plus separate pictures for lights the story switches: a fire, an alarm, a row of stalls. In the browser the engine adds those pictures together, so a lamp can come on without any live shadow sums.
+- **Places.** A Python script describes each place. Blender builds it and traces the light, bounces included, into one picture, plus separate pictures for lights the story switches: a fire, an alarm, a row of stalls. In the browser the engine adds those pictures together, so a lamp can come on at no cost.
+- **Picture.** Each frame is worked out in real light values and then developed like film (`film.ts`): bloom round lamps, soft focus when the camera is handed a shot, and a colour grade chosen for each place. The light pictures also store the direction light came from, so mortar, planks and cobbles show real relief. People throw live shadows from the lamps nearest them. Fog glows round lamps, wet roads mirror the street, clouds have depth, and snow, rain, embers and fireworks move through all of it. The method and its limits are in `curio/docs/upgrade-look.md`.
 - **People.** Each person starts as a painted sheet of front, side and back views. `sculpt.py` and a short file of measurements turn it into a model with bones. Feet stay planted while they carry weight, and coats and plaits move late, like cloth.
 - **Controls.** Keyboard, mouse, touch or gamepad: walk, run with Shift, jump with Space, and turn the view by moving the mouse. A grid of the floor, saved with each place, stops the student at walls and finds the way to whatever they click.
+- **Camera.** The camera follows on a pole that starts in the student's head and leans over a shoulder. It looks ahead, both along the way the student walks and round to the sides, so it has moved in before a wall arrives. `solid.py` reads the finished models and saves a small map of everything massive (2 to 30 KB a place), which keeps the lens out of door posts, branches and cars. With a wall at the student's back it climbs and looks over their head.
+- **Opening screens.** Every chapter opens in its own live world. The camera shows one view after another, and the fair already shows how many stalls the student has lit. A still picture stands there until the world is ready.
 - **Full screen.** The corners button (top right, and on each opening screen) or the F key fills the whole screen (`components/chapter/fullscreen.ts`). The browser keeps Esc for leaving full screen, so every window also closes with the key that opened it. iPhones don't let a web page do this, so the button stays hidden there.
 - **Movement.** The engine works out every step as it happens and plays no recorded animation. `gait.ts` holds the joint angles of a walk, a jog and a sprint, taken from published gait measurements, and blends them by speed. The standing foot is locked to the ground, then the knee and hip are solved from it. Bodies have momentum, so they lean into turns and need a few steps to stop.
 - **Direction.** `director.ts` connects a place to its game: who stands where, what can be examined, where the camera goes when someone speaks.
-- **Speed.** Far people switch to simpler models, and people off screen are not drawn. The fairground, with about 35 people, took 11.0 ms a frame at 1536 × 864 on the laptop's built-in graphics in a development build. The village took 5.2 ms. Sixty frames a second allows 16.7 ms.
+- **Speed.** @@SPEED@@
 
 ## Shared systems
 

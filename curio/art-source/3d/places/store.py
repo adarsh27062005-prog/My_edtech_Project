@@ -278,7 +278,7 @@ with on_wall(s, W, D, "back"):
     for k in (-1, 1): s.box(k * .88, 0, .05, .17, 3.1, .14, "oak", skip="bu")
     s.box(0, 3.05, .06, 2.06, .22, .18, "oak", skip="b"); s.box(0, 2.42, -.12, 1.6, .07, .12, "oak")                       # a bar with glass over it
     for i in range(5): s.box(-.8 + i * .4, 2.49, -.12, .035, .56, .05, "oak", skip="tb")
-with on_wall(s, W, D, "back"): leaf(s, "kitchen-door", 0, "door-inn", 1.5, 2.4, .04, -108, -1); s.block(-.98, .75, .12, 1.4, 18, 2.4)
+with on_wall(s, W, D, "back"): leaf(s, "kitchen-door", 0, "door-inn", 1.5, 2.4, .04, -108, -1); s.lintel(0, -.15, 1.7, .36, 2.42); s.block(-.98, .75, .12, 1.4, 18, 2.4)
 for x, z in ((-2.85, -4.75), (2.75, -4.7)):
     pass
 

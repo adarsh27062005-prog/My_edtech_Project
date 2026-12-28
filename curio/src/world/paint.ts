@@ -307,9 +307,13 @@ void main(){
   #ifdef DEEP
   if (m < .5) { float lod = .5 * log2(max(dot(ax, ax), dot(ay, ay)) * float(textureSize(uRelief, 0).x) * float(textureSize(uRelief, 0).x)); q0 = sink(q0, uS[0].x, V * F, uS[0].y, lod, dist); }
   #endif
-  vec4 r0 = textureGrad(uRelief, vec3(q0, uS[0].x), ax, ay), r1 = textureGrad(uRelief, vec3(q1, uS[1].x), bx, by), r2 = textureGrad(uRelief, vec3(q2, uS[2].x), cx, cy);
+  // Where one of the three hides the others completely, only that one is looked up.
+  bool in0 = m < .42, in1 = m > .12 && m < .86, in2 = m > .52; vec4 r0 = vec4(.5), r1 = r0, r2 = r0; vec3 t0 = vec3(0), t1 = t0, t2 = t0;
+  if (in0) { r0 = textureGrad(uRelief, vec3(q0, uS[0].x), ax, ay); t0 = textureGrad(uTiles, vec3(q0, uS[0].x), ax, ay).rgb; }
+  if (in1) { r1 = textureGrad(uRelief, vec3(q1, uS[1].x), bx, by); t1 = textureGrad(uTiles, vec3(q1, uS[1].x), bx, by).rgb; }
+  if (in2) { r2 = textureGrad(uRelief, vec3(q2, uS[2].x), cx, cy); t2 = textureGrad(uTiles, vec3(q2, uS[2].x), cx, cy).rgb; }
   float a = smoothstep(.12, .42, m), b = smoothstep(.52, .86, m); a = smoothstep(.25, .75, a + (r1.a - r0.a) * .55 * (1. - abs(a * 2. - 1.)) ); b = smoothstep(.25, .75, b + (r2.a - r1.a) * .55 * (1. - abs(b * 2. - 1.)));
-  t = vec4(mix(mix(textureGrad(uTiles, vec3(q0, uS[0].x), ax, ay).rgb, textureGrad(uTiles, vec3(q1, uS[1].x), bx, by).rgb, a), textureGrad(uTiles, vec3(q2, uS[2].x), cx, cy).rgb, b), 1.);
+  t = vec4(mix(mix(t0, t1, a), t2, b), 1.);
   #ifndef UPRIGHT
   #ifndef ALONG_Z
   r2.xy = vec2(r2.y, 1. - r2.x);
@@ -398,7 +402,7 @@ void main(){
     float w = noise(vP.xz * .42 + 3.) * .62 + noise(vP.xz * 1.35 + 11.) * .38; pool = smoothstep(.52, .60, w + (.5 - high) * .30) * up; soak = uWet * up;
     #endif
     pool *= smoothstep(0., .5, uWet);
-    bend = waves(vP.xz) * .010; if (uRain > 0.) bend += rings(vP.xz) * .16 * uRain; 
+    if (pool > .002) { bend = waves(vP.xz) * .010; if (uRain > 0.) bend += rings(vP.xz) * .16 * uRain; }
     #ifdef PUDDLES
     const float deep_ = .74; // muddy rain water: seen from above it is as brown as the ground, not black
     #else
@@ -450,7 +454,12 @@ void main(){
   // A bulb that belongs to a light the game controls is grey glass until it is switched on; the others always burn.
   { int g = int(layer) - 1; vec3 l = g < 0 ? vec3(0) : uGlow[g]; float k = max(l.r, max(l.g, l.b));
     // A heating coil: dull red while it warms up, orange when it is hot, never white.
-    if (g >= 0 && vLook.a < .5) c = mix(vec3(.05, .045, .045) * (E + .1), vec3(2.5, .12 + .22 * k * k, .02 + .02 * k), min(1., k * 1.4)) * (.86 + .2 * noise(vP.xz * 34. + uTime * .6)); else c = g < 0 ? vec3(1.9, 1.05, .38) * 3.2 * vLook.a * mix(1., 1.2, noise(vec2(uTime * 7., vP.x * 3.))) : mix(vec3(.10, .11, .12) * (E + .15), l * 6. * vLook.a, clamp(k * 1.6, 0., 1.)); }
+    if (vLook.a < .25) {
+      // Burning coal. vUv.x: 0 on the underside of a lump, 1 on its top; vUv.y: which lump. It glows from below and through a few cracks, the top is black with a little ash, and the heat wanders through the bed.
+      vec2 p = vP.xz + vP.y * vec2(.6, -.8); float a0 = noise(p * 34.), a1 = noise(p * 61. + 3.), up = vUv.x + (a0 - .5) * .42, draught = .5 + .35 * noise(p * 6. + uTime * vec2(.25, -.18)) + .28 * sin(uTime * (.7 + 1.1 * vUv.y) + vUv.y * 40.) * vUv.y;
+      float heat = clamp((1. - smoothstep(.06, .74, up)) * (.42 + .75 * draught) * (.62 + .38 * smoothstep(.22, .62, a1)) + (1. - smoothstep(.015, .06, abs(a1 - .5))) * smoothstep(.95, .35, up) * .38 * draught, 0., 1.) * (g < 0 ? 1. : clamp(k * 1.1, 0., 1.15));
+      c = mix(vec3(.020, .018, .017), vec3(.20, .19, .18), smoothstep(.62, 1., up) * smoothstep(.42, .7, a0)) * min(E, vec3(.7)) + vec3(1., .055 + .27 * heat, .005 + .035 * heat * heat) * heat * heat * 1.7;
+    } else if (g >= 0 && vLook.a < .5) c = mix(vec3(.05, .045, .045) * (E + .1), vec3(2.5, .12 + .22 * k * k, .02 + .02 * k), min(1., k * 1.4)) * (.86 + .2 * noise(vP.xz * 34. + uTime * .6)); else c = g < 0 ? vec3(1.9, 1.05, .38) * 3.2 * vLook.a * mix(1., 1.2, noise(vec2(uTime * 7., vP.x * 3.))) : mix(vec3(.10, .11, .12) * (E + .15), l * 6. * vLook.a, clamp(k * 1.6, 0., 1.)); }
   #endif
   #ifdef SPARKLE
   // Loose snow crystals catch the light as the eye moves.
@@ -461,6 +470,7 @@ void main(){
 
 /** Plain colours for things too small to need a tile of their own. */
 const PLAIN: Record<string, [number, number, number]> = {
+  lacquer: [.012, .012, .014], cab: [.70, .40, .035], tyre: [.022, .022, .023], lens: [.62, .62, .58], tail: [.30, .012, .01],
   iron: [.035, .036, .045], brass: [.42, .27, .08], glass: [.10, .16, .16], white: [.8, .78, .72], black: [.012, .012, .014], red: [.42, .05, .035], green: [.05, .16, .09],
   blue: [.05, .1, .26], cream: [.66, .56, .38], wax: [.75, .68, .5], linen: [.62, .57, .47], ember: [.5, .12, .03], ash: [.12, .11, .11], paper: [.66, .58, .42], silver: [.4, .41, .42],
   pink: [.62, .16, .28], yellow: [.7, .45, .06], purple: [.22, .06, .28], copper: [.4, .16, .07], ironwork: [.09, .15, .18], skin: [.3, .15, .08], steel: [.2, .22, .25], rope: [.36, .26, .14], teal: [.05, .24, .24], orange: [.62, .2, .03], brown: [.12, .06, .03],
@@ -470,6 +480,7 @@ const PLAIN: Record<string, [number, number, number]> = {
 const MADE: Record<string, [grain: string, rough: number, metal: number]> = {
   iron: ["d-metal", .46, .75], brass: ["d-metal", .24, 1], copper: ["d-metal", .28, 1], silver: ["d-metal", .2, 1], pewter: ["d-metal", .36, 1], steel: ["d-metal", .3, 1], lead: ["d-metal", .55, .8], ironwork: ["d-metal", .44, .6],
   oak: ["d-wood", .4, 0], walnut: ["d-wood", .28, 0], brown: ["d-wood", .5, 0], bark: ["d-wood", .95, 0], linen: ["d-cloth", .95, 0], rope: ["d-cloth", .95, 0], felt: ["d-cloth", 1, 0], greatcoat: ["d-cloth", .95, 0], charcoal: ["d-cloth", .9, 0], navy: ["d-cloth", .85, 0], maroon: ["d-cloth", .8, 0], tan: ["d-cloth", .7, 0],
+  lacquer: ["", .08, 0], cab: ["", .13, 0], tyre: ["d-grain", .8, 0], lens: ["", .07, 0], tail: ["", .09, 0],
   glass: ["", .06, 0], bottle: ["", .07, 0], amber: ["", .1, 0], ink: ["", .1, 0], water: ["", .04, 0], ember: ["", 1, 0], steam: ["", 1, 0], enamel: ["d-grain", .2, 0], white: ["d-grain", .3, 0], cream: ["d-grain", .42, 0], wax: ["d-grain", .4, 0], paper: ["d-grain", .92, 0], ash: ["d-grain", 1, 0], soot: ["d-grain", 1, 0], moss: ["d-grain", 1, 0], clay: ["d-grain", .72, 0], slab: ["d-grain", .5, 0], flesh: ["d-grain", .5, 0], skin: ["d-grain", .5, 0], black: ["d-grain", .34, 0],
 };
 const MADE_OF = (n: string) => MADE[n] ?? (["d-grain", .4, 0] as [string, number, number]);
@@ -495,12 +506,12 @@ export function texturesReady(): Promise<void> {
 /** The light of a place, stacked: fixed light, changing lights three by three, then where each of the two comes from. */
 export type Lightmaps = { layers: THREE.Texture; max: number; glowMax: number[]; dir: boolean };
 
-/** "setts~wet" is the tile "setts" after rain; "linen~wind" is cloth that hangs in the wind; "glow@2" a bulb of the third light group, "coal@2" a coil that only glows red. */
+/** "setts~wet" is the tile "setts" after rain; "linen~wind" is cloth that hangs in the wind; "glow@2" a bulb of the third light group, "coal@2" a coil that only glows red, "ember" or "ember@2" burning coal. */
 function read(kind: string) {
   const wind = kind.endsWith("~wind"); if (wind) kind = kind.slice(0, -5); const wet = kind.endsWith("~wet"); if (wet) kind = kind.slice(0, -4);
-  const coal = kind.startsWith("coal@"), at = coal || kind.startsWith("glow@") ? Number(kind.slice(5)) : -1; if (at >= 0) kind = "glow";
+  const coal = kind.startsWith("coal@"), ember = kind.startsWith("ember"), at = /^(glow|coal|ember)@/.test(kind) ? Number(kind.split("@")[1]) : -1; if (at >= 0 || ember) kind = "glow";
   const [type, name] = kind.includes(":") ? (kind.split(":") as [string, string]) : ["tile", kind], shine = name === "glow", plain = type === "tile" && name in PLAIN;
-  return { kind, wet, wind, coal, at, type, name, shine, plain, mix: name.split("|") };
+  return { kind, wet, wind, coal, ember, at, type, name, shine, plain, mix: name.split("|") };
 }
 const bare = (n: string) => (n.endsWith("~wet") ? n.slice(0, -4) : n);
 const WOODEN = /^(door|shelf|tool|switch|fuse|crate|front|shop|arcade|frame|sign|clock|dresser|cab)/, WOVEN = /^(curtain|pup-curtain|carpet|rug|flag|garland|pennant|bunting|quilt|tapestry)/;
@@ -512,7 +523,7 @@ export function tilesOf(kinds: Iterable<string>): string[] {
 /** The painted pictures among them. */
 export function picsOf(kinds: Iterable<string>): string[] { const out = new Set<string>(); for (const k of kinds) { const q = read(k); if (q.type === "pic" || q.type === "cut") out.add(q.name); } return [...out].sort(); }
 
-const HARD = /^(door|safe|vault|strongbox|deposit|fuse|switch|knife|gate|shutter|taxi|van|generator|gauge|clock|frame|shop|win|sash|tool|front|flats|arcade)/, GLASSY = /^(win|sash|shop|door-shop|clock|gauge|taxi|van|frame|lock-screen|flats|arcade)/;
+const HARD = /^(door|safe|vault|strongbox|deposit|fuse|switch|knife|gate|shutter|number|van|generator|gauge|clock|frame|shop|win|sash|tool|front|flats|arcade)/, GLASSY = /^(win|sash|shop|door-shop|clock|gauge|van|frame|lock-screen|flats|arcade)/;
 
 /** Rooms behind windows, "room:warm|3x4" with three panes across and four up: how brightly lit, frost on the glass, and what kind of room (see ROOM in the shader). */
 const ROOMS: Record<string, [on: number, frost: number, sort: number]> = { warm: [1, 0, 0], dim: [0, 0, 0], "warm-frost": [1, 1, 0], "dim-frost": [0, 1, 0], bombay: [1, 0, .25], "bombay-dim": [0, 0, .25], out: [0, 0, .5], "out-frost": [0, 1, .5], shop: [1, 0, .75], burnt: [0, 0, 1] };
@@ -524,13 +535,13 @@ const ROOMS: Record<string, [on: number, frost: number, sort: number]> = { warm:
  *  shine: look.a = strength; made.x = light group + 1. */
 type Trait = { key: string; defines: Record<string, string | number>; look: number[]; made: number[]; /** Has gaps: a cut-out picture. */ hole: boolean; /** Moves in the wind. */ wind?: boolean; mix?: string[] };
 function trait(raw: string, lit: boolean, tiles: Tiles, pics: Pics, mirror: boolean): Trait {
-  const { type, name, plain, shine, mix, wet, wind, at, coal } = read(raw), rich = PIPE.live, d: Trait["defines"] = {}, b = (x: number) => Math.max(0, Math.min(255, Math.round(x * 255))), look = [0, 0, 0, 255], made = [0, 0, 0, 0]; let hole = false;
+  const { type, name, plain, shine, mix, wet, wind, at, coal, ember } = read(raw), rich = PIPE.live, d: Trait["defines"] = {}, b = (x: number) => Math.max(0, Math.min(255, Math.round(x * 255))), look = [0, 0, 0, 255], made = [0, 0, 0, 0]; let hole = false;
   const gloss = (rough: number, metal: number, wets: boolean) => { if (PIPE.direct || !(wets || metal > 0 || rough < .8)) return; d.GLOSS = ""; if (rich && !wets && rough < .47) d.POLISH = ""; };
   if (type === "mix") {
     const names = mix.slice(0, 3).map(bare), rough = SURFACES[names[0]]?.rough ?? 1, wets = wet || mix[3] === "p" || mix.some((n) => n.endsWith("~wet")); d.GROUND = ""; if (mix[3] === "p") d.PUDDLES = ""; if (mix[3] === "z") d.ALONG_Z = ""; if (mix[3] === "w") d.UPRIGHT = ""; if (mix[0] === "snow") d.SPARKLE = ""; if (wets) { d.WET = ""; if (mirror) d.MIRROR = ""; } if (rich && SURFACES[names[0]]?.sunk) d.DEEP = ""; if (lit) d.BROAD = ""; if (lit && mix[3] === "w") d.GRIMY = ""; gloss(rough, 0, wets);
     return { key: raw, defines: d, look, made, hole, mix: names };
   }
-  if (shine) { d.SHINE = ""; look[3] = coal ? 82 : 255; made[0] = at + 1; }
+  if (shine) { d.SHINE = ""; look[3] = ember ? 40 : coal ? 82 : 255; made[0] = at + 1; }
   else if (plain) { const c = PLAIN[name], [grain, rough, metal] = MADE_OF(name), g = SURFACES[grain]; d.PLAIN = ""; for (let i = 0; i < 3; i++) look[i] = b(Math.sqrt(c[i])); look[3] = b(rough); if (g) { made[0] = tiles.at.get(grain) ?? 0; made[2] = b(g.vary); made[3] = b(1 / g.size / 8); } made[1] = b(metal); gloss(rough, metal, false); }
   else if (type === "pic" || type === "cut") { hole = true; const view = name.startsWith("view-"), rough = GLASSY.test(name) ? .3 : .6; d.PIC = d.CUT = ""; look[3] = b(rough); made[0] = pics.at.get(name) ?? 0; made[2] = view ? 128 : name.startsWith("shop-") ? 192 : /-lit$/.test(name) || name === "door-inn" ? 255 : 0; if (type === "cut") { d.SWAY = /garland|curtain/.test(name) ? "2" : name === "gondola" ? "0" : "1"; made[3] = { 0: 0, 1: 255, 2: 128 }[d.SWAY] ?? 0; } else if (!PIPE.direct) { d.EMBOSS = "2.2"; d.GLOSS = ""; look[0] = HARD.test(name) ? 255 : 0; made[1] = view ? 255 : tiles.at.get(WOODEN.test(name) ? "d-wood" : WOVEN.test(name) ? "d-cloth" : "d-grain") ?? 255; } }
   else if (type === "room") { const [kind, grid] = name.split("|"), [on, frost, sort] = ROOMS[kind] ?? ROOMS.dim, [nx, ny] = (grid ?? "1x1").split("x").map(Number); d.ROOM = ""; look[0] = b(on); look[1] = b(frost); look[2] = b(sort); look[3] = b(.05); made[1] = nx * 16 + ny; if (!PIPE.direct) d.GLOSS = ""; }

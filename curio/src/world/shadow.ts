@@ -20,9 +20,14 @@ export function reach(l: Lamp, x: number, y: number, z: number): number {
   if (l.kind === "area") return (l.power * Math.max(0, c)) / (PI2 * r2); let k = 1; if (l.kind === "spot") { const half = ((l.angle ?? 70) * Math.PI) / 360, e = Math.cos(half), i = Math.cos(half * .4); k = THREE.MathUtils.smoothstep(c, e, Math.max(i, e + .01)); } return (l.power * k) / (4 * PI2 * r2);
 }
 
+/** What the walls leave of every lamp at one spot. It holds while somebody stands there; now and then it is looked up afresh, because doors open. */
+export class Walls {
+  private x = 1e9; private z = 0; private floor: Floor | null = null; private left = 0; readonly k: number[] = [];
+  at(p: THREE.Vector3, floor: Floor | null) { if (this.left-- > 0 && floor === this.floor && Math.abs(p.x - this.x) + Math.abs(p.z - this.z) < .12) return this.k; this.k.length = 0; this.x = p.x; this.z = p.z; this.floor = floor; this.left = 6 + Math.floor(Math.random() * 5); return this.k; }
+}
 /** How bright each lamp is on somebody at p right now, walls in between taken into account. level: brightness of a light group. */
-export function weigh(lamps: Lamp[], p: THREE.Vector3, floor: Floor | null, level: (g: string | undefined) => number, out: number[]): number[] {
-  out.length = lamps.length; lamps.forEach((l, i) => { let k = reach(l, p.x, p.y + 1, p.z) * level(l.group) * (l.color[0] * .3 + l.color[1] * .5 + l.color[2] * .2); if (k > .004 && floor && l.kind !== "sun") { const s = floor.sight(p.x, p.z, l.at[0], l.at[2], Math.min(2.2, (l.at[1] + p.y + 1) / 2), .02); if (s < .97) k *= .08; } out[i] = k; }); return out;
+export function weigh(lamps: Lamp[], p: THREE.Vector3, floor: Floor | null, level: (g: string | undefined) => number, out: number[], walls: Walls): number[] {
+  const W = walls.at(p, floor); out.length = lamps.length; lamps.forEach((l, i) => { let k = reach(l, p.x, p.y + 1, p.z) * level(l.group) * (l.color[0] * .3 + l.color[1] * .5 + l.color[2] * .2); if (k > .004 && floor && l.kind !== "sun") k *= W[i] ??= floor.sight(p.x, p.z, l.at[0], l.at[2], Math.min(2.2, (l.at[1] + p.y + 1) / 2), .02) < .97 ? .08 : 1; out[i] = k; }); return out;
 }
 
 const VERT = /* glsl */ `
@@ -83,7 +88,7 @@ export function depthMaterial(o: { skin?: boolean; pics?: THREE.Texture; sway?: 
 
 type Slot = { lamp: number; on: number; near: THREE.PerspectiveCamera; far: THREE.OrthographicCamera };
 export class Shadows {
-  readonly map: THREE.WebGLRenderTarget; private slots: Slot[]; private want: number[] = []; private wait = 0; lamps: Lamp[] = []; private groups: string[] = []; private power: number[] = []; private size: number;
+  readonly map: THREE.WebGLRenderTarget; private slots: Slot[]; private want: number[] = []; private wait = 0; lamps: Lamp[] = []; private groups: string[] = []; private power: number[] = []; private walls = new Walls(); private size: number;
   constructor(private r: THREE.WebGLRenderer, private mood: Mood, size = 1024) {
     this.size = size; this.map = new THREE.WebGLRenderTarget(size * SLOTS, size, { type: THREE.HalfFloatType, format: THREE.RGFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, stencilBuffer: false });
     const d = new THREE.DepthTexture(size * SLOTS, size, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; this.map.depthTexture = d;
@@ -95,7 +100,7 @@ export class Shadows {
   /** Draw the shadow pictures for this frame. at: the player; ahead: where the camera looks over the ground. */
   draw(scene: THREE.Scene, at: THREE.Vector3, ahead: THREE.Vector3, floor: Floor | null, level: (g: string | undefined) => number, dt: number, quick = false) {
     const u = this.mood.u; if (!this.lamps.length) { for (let i = 0; i < SLOTS; i++) u.uShadeK.value[i].x = 0; return; }
-    if ((this.wait -= dt) <= 0) { this.wait = .12; const w = weigh(this.lamps, at, floor, level, this.power); const held = this.slots.map((s) => s.lamp); this.want = w.map((k, i) => i).filter((i) => w[i] > .004).sort((a, b) => w[b] * (held.includes(b) ? 1.15 : 1) - w[a] * (held.includes(a) ? 1.15 : 1)); }
+    if ((this.wait -= dt) <= 0) { this.wait = .12; const w = weigh(this.lamps, at, floor, level, this.power, this.walls); const held = this.slots.map((s) => s.lamp); this.want = w.map((k, i) => i).filter((i) => w[i] > .004).sort((a, b) => w[b] * (held.includes(b) ? 1.15 : 1) - w[a] * (held.includes(a) ? 1.15 : 1)); }
     const best = this.want.slice(0, SLOTS), next = this.power[this.want[SLOTS]] ?? 0, r = this.r; let any = false;
     this.slots.forEach((s, i) => {
       const keep = best.includes(s.lamp); s.on = keep ? Math.min(1, s.on + dt * (quick ? 99 : 3)) : Math.max(0, s.on - dt * (quick ? 99 : 4)); if (s.on <= 0) { const free = best.find((b) => !this.slots.some((q) => q.lamp === b)); s.lamp = free ?? -1; const g = free === undefined ? undefined : this.lamps[free].group, at = g ? this.groups.indexOf(g) : -1; u.uShadeFix.value[i] = at < 0 ? 1 : 0; for (let k = 0; k < 3; k++) u.uShadeMask.value[i * 3 + k].set(at === k * 3 ? 1 : 0, at === k * 3 + 1 ? 1 : 0, at === k * 3 + 2 ? 1 : 0); }
