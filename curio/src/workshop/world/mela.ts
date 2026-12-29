@@ -3,6 +3,7 @@ import { sfx } from "@/game/audio/sound";
 import { speakingNow } from "@/game/audio/voice";
 import { Director, type View } from "@/world/director";
 import { Fireworks } from "@/world/fx";
+import { Torch } from "@/world/held";
 import { ease, POSES, wrap, type Person } from "@/world/person";
 import type { V2, V3 } from "@/world/place";
 import { fetchPlace, type Near, type Stage, type Thing } from "@/world/stage";
@@ -32,11 +33,11 @@ export class MelaWorld extends Director {
   private idle = 0; private led = false;
   /** Lights coming on just now: when each began. */ private waking: Record<string, number> = {};
   /** The first minute: the fair is still running, and then it isn't. */ private dusk = -1; private snapped = false; private turnAt = 0; private spin = 0; private angle = .55; private faced = 0;
-  private torch: THREE.Group; private beam = 0; private fill_ = 0; private riding = false; private ended = false; private aim: THREE.Vector3 | null = null; private readonly fireworks: Fireworks;
+  private torch: Torch; private beam = 0; private fill_ = 0; private riding = false; private ended = false; private aim: THREE.Vector3 | null = null; /** The switch whose lever the player has in hand, and for how long they still step into it. */ private hold = ""; private into = 0; private readonly shoulder = new THREE.Vector3(); private readonly grip = { at: new THREE.Vector3(), side: 1 as const }; private readonly fireworks: Fireworks;
   /** The opening screen is up; from above it is graded like the finale. */ private title = false; private high = false;
 
   constructor(stage: Stage) {
-    super(stage); this.torch = this.makeTorch(); stage.scene.add(this.torch); this.fireworks = new Fireworks(stage.mood); stage.scene.add(this.fireworks.mesh);
+    super(stage); this.torch = new Torch(stage.mood); stage.scene.add(this.torch.root); this.fireworks = new Fireworks(stage.mood); stage.scene.add(this.fireworks.mesh);
     stage.onNear = (n) => this.near(n); stage.onStep = (e) => { const p = stage.player; if (e.who === p || (p && Math.hypot(e.x - p.pos.x, e.z - p.pos.z) < 4 && Math.random() < .4)) this.footfall(e.who.speed); };
     stage.onHover = (t, x, y) => { const { w, h } = stage.size, W = useWalk.getState(); if (!t || this.busy) { if (W.hover) useWalk.setState({ hover: null }); return; } useWalk.setState({ hover: { label: t.label, kind: t.kind, x: (x / w) * 100, y: (y / h) * 100, use: () => undefined } }); };
     stage.input.onUse = () => this.use(true);
@@ -44,7 +45,7 @@ export class MelaWorld extends Director {
     this.subs.push(useWalk.subscribe((s, p) => { if (s.line !== p.line && s.line) this.line(s.line); if (s.pulled !== p.pulled && s.pulled) this.pull(); if (s.open !== p.open || s.tip !== p.tip || s.controls !== p.controls) this.lock(); if (!s.tip && p.tip && !s.open) { this.stage.eye.show(null); this.aim = null; this.idle = 0; } }));
     window.addEventListener("keydown", this.onKey); useWalk.setState({ open: false, simple: false, task: null, near: null, hover: null, line: null, tip: null, pulled: "", controls: false }); if (this.st.screen === "title") void this.opening(); else void this.show();
   }
-  dispose() { this.subs.forEach((f) => f()); window.removeEventListener("keydown", this.onKey); this.fireworks.dispose(); this.torch.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); useWalk.setState({ near: null, hover: null, tip: null }); super.dispose(); }
+  dispose() { this.subs.forEach((f) => f()); window.removeEventListener("keydown", this.onKey); this.fireworks.dispose(); this.torch.dispose(); useWalk.setState({ near: null, hover: null, tip: null }); super.dispose(); }
   private get st() { return useWorkshop.getState(); }
   private get id() { return JOB.stalls[this.st.stall].id; }
   private get info() { return this.stage.place!.file.info; }
@@ -72,7 +73,7 @@ export class MelaWorld extends Director {
 
   // ------------------------------------------------------------ setting out the fair
   private async show() {
-    this.title = this.high = false; this.station = ""; this.target = null; this.speaker = null; this.riding = this.ended = this.snapped = false; this.fireworks.on = false; this.waking = {}; this.actors.clear(); this.crowd = []; this.riders = []; useWalk.setState({ open: false, task: null, near: null, pulled: "" });
+    this.title = this.high = false; this.station = this.hold = ""; this.target = null; this.speaker = null; this.riding = this.ended = this.snapped = false; this.fireworks.on = false; this.waking = {}; this.thrown = []; this.actors.clear(); this.crowd = []; this.riders = []; useWalk.setState({ open: false, task: null, near: null, pulled: "" });
     if (this.stage.player) { this.stage.player.floor = this.stage.high; this.stage.player.pose = POSES.stand; }
     const st = this.st, opening = st.lit === 0 && st.stall === 0 && st.beat === 0; this.dusk = opening ? 0 : -1; this.spin = opening ? .2 : this.on(7) ? .15 : 0; this.faced = this.on(1) ? 1 : 0;
     try {
@@ -91,7 +92,7 @@ export class MelaWorld extends Director {
     const kids = s.tier === "low" ? 3 : 6; for (let i = 0; i < kids; i++) jobs.push(stand(`kid${i}`, i % 3 === 1 ? "bunty" : "pinky", `kid${i}`, { scale: .7 + (i % 3) * .04, tint: CLOTHES[(i + 2) % 8] }).then((p) => { p.radius = 0; p.soft = .2; }));
     const many = s.tier === "high" ? 15 : s.tier === "mid" ? 9 : 4; for (let i = 0; i < many; i++) jobs.push(stand(`crowd${i}`, i % 7 === 5 ? "bunty" : i % 2 ? "villager-f" : "villager", `crowd${i}`, { scale: .94 + ((i * 7) % 5) * .025, tint: CLOTHES[(i * 3) % 8] }).then((p) => { p.fade = 0; this.crowd.push({ p, shows: 1 + Math.floor(i / 2.2), strolls: i % 3 === 2, way: [], rest: 2 + i }); }));
     if (s.tier === "high") [[2, "villager-f"], [4, "villager"], [7, "villager-f"], [9, "pinky"]].forEach(([car, body], i) => jobs.push(s.add(`rider${i}`, body as string, 0, 0, 0, { tint: CLOTHES[(i + 3) % 8] }).then((p) => { p.pose = POSES.sit; p.radius = 0; this.riders.push({ p, car: car as number, side: i % 2 ? .28 : -.28 }); })));
-    await Promise.all(jobs); this.torch.visible = false; for (const g of LIGHTS) s.levels[g] = this.want(g); s.levels.strings = this.want("strings"); if (this.faced) this.turnPuppets(1); this.wheel(0); this.refresh(); void st;
+    await Promise.all(jobs); this.torch.drop(); for (const g of LIGHTS) s.levels[g] = this.want(g); s.levels.strings = this.want("strings"); if (this.faced) this.turnPuppets(1); this.wheel(0); this.refresh(); void st;
   }
   /** Where somebody waits while this stall is being mended. */
   private markOf(who: Who, stall = this.st.stall): string { const c = SETS[JOB.stalls[stall].id].cast[who]; if (c) return c; return { bua: "bua", pinky: "pinky", babu: "babu-p", chachi: "chachi", halwai: stall === 4 ? "halwai-f" : "halwai" }[who]; }
@@ -114,7 +115,7 @@ export class MelaWorld extends Director {
     if (b.kind === "say" && b.place === "ride") return this.ride();
     // Whoever is still on the way is here by the time anybody speaks.
     const opens = b.kind === "say" ? b.lines[0]?.who : null; for (const [who, a] of this.actors) { const left = Math.hypot(a.goal[0] - a.p.pos.x, a.goal[1] - a.p.pos.z); if (left > 1.1 && (first || who === opens || left > 3.2 || !a.way.length)) { if (!first) a.p.fade = 0; a.p.place(a.goal[0], a.goal[1], a.face ? Math.atan2(a.face.x - a.goal[0], a.face.z - a.goal[1]) : a.yaw); a.way = []; } }
-    const spot = this.station.slice(this.id.length), w = spot ? this.where(spot) : null; this.aim = w && b.kind !== "say" ? w.look : null; if (b.kind === "showdown") { const q = this.actors.get("babu")!.p; this.faceShot(q, this.stage.player!.pos, { close: true }); } else if (b.kind !== "say" && w) this.thingShot(w.look, { near: b.kind === "switch" ? 2.1 : 1.7, cut: first });
+    const spot = this.station.slice(this.id.length), w = spot ? this.where(spot) : null; this.aim = w && b.kind !== "say" ? w.look : null; this.hold = b.kind === "switch" ? LIGHTS[st.stall] : ""; if (b.kind === "showdown") { const q = this.actors.get("babu")!.p; this.faceShot(q, this.stage.player!.pos, { close: true }); } else if (b.kind !== "say" && w) this.thingShot(w.look, { near: b.kind === "switch" ? 2.1 : 1.7, cut: first });
     useWalk.setState({ open: true, task: null }); this.lock();
   }
   /** Babu comes over to look at his watch. */
@@ -154,10 +155,19 @@ export class MelaWorld extends Director {
   }
   /** The switch goes down. */
   private pull() {
-    const st = this.st, g = LIGHTS[st.stall], now = this.stage.time, S = SETS[this.id]; this.aim = null; this.after(.3, () => this.stage.eye.show({ from: v(S.wake.from), at: v(S.wake.at), fov: S.wake.fov ?? 52, time: 1.1, drift: .05 }));
+    const st = this.st, g = LIGHTS[st.stall], now = this.stage.time, S = SETS[this.id]; this.aim = null; this.after(.55, () => this.stage.eye.show({ from: v(S.wake.from), at: v(S.wake.at), fov: S.wake.fov ?? 52, time: 1.1, drift: .05 }));
     if (g === "mainbox") ["mainbox", "jalebi", "food", "strings", "gate", "puppets", "bangles", "torch"].forEach((k, i) => { this.waking[k] = now + .9 + i * .32; this.after(.9 + i * .32, () => sfx.tick()); });
-    else if (g !== "jalebi") this.waking[g] = now + .95; if (g === "wheel") this.turnAt = now + 2.4; this.stage.player?.play("reach");
+    else if (g !== "jalebi") this.waking[g] = now + .95; if (g === "wheel") this.turnAt = now + 2.4; const p = this.stage.player; if (p) p.nudge(Math.sin(p.yaw), Math.cos(p.yaw), 1.8); this.into = .7; this.after(.8, () => { this.hold = ""; });
     this.after(1.7, () => { for (const a of this.actors.values()) if (Math.hypot(a.p.pos.x - S.wake.at[0], a.p.pos.z - S.wake.at[2]) < 9) { const [fx, , fz] = S.wake.from, [tx, , tz] = S.wake.at, front = (a.p.pos.x - tx) * (fx - tx) + (a.p.pos.z - tz) * (fz - tz) > 1.2 * Math.hypot(fx - tx, fz - tz); if (front) a.p.turnTo(tx, tz); else a.p.turnTo(fx, fz); a.p.play(a.p.name === "babu" ? "shrug" : "wave"); } for (const c of this.crowd) if (c.p.fade > .5 && Math.random() < .6) c.p.play("wave"); if (g === "puppets") this.over(1.8, (k) => { this.faced = k; }); });
+  }
+  private thrown: number[] = [];
+  /** How high on a lever its red handle is, from where it turns. */
+  private handle(m: THREE.Object3D) { const known = m.userData.handle as number | undefined; if (known) return known; let top = 0; m.traverse((o) => { const g = (o as THREE.Mesh).geometry; if (!g) return; if (!g.boundingBox) g.computeBoundingBox(); top = Math.max(top, g.boundingBox!.max.y); }); return (m.userData.handle = (top || .47) * .8); }
+  /** Small things that move by themselves: the lever of every stall's switch (up when the stall has current, else leaning out), and the balloons in the wind. */
+  private stir(dt: number) {
+    const M = this.stage.place!.movers, c = this.stage.eye.cam.position, t = this.stage.time, b = M.balloons; if (b) b.rotation.set(Math.sin(t * .7 + 2) * .045, b.rotation.y, Math.sin(t * .9) * .05 + Math.sin(t * 1.7 + 1) * .02);
+    LIGHTS.forEach((g, i) => { const m = M[`lever-${g}`]; if (!m) return; const to = this.full || this.dusk >= 0 || this.on(i) ? 1 : 0, was = this.thrown[i] ?? to, k = (this.thrown[i] = was + Math.max(-dt * 3, Math.min(dt * 4.6, to - was))); m.rotation.order = "YXZ"; m.rotation.x = 1.152 * (1 - k * k); m.visible = (m.position.x - c.x) ** 2 + (m.position.z - c.z) ** 2 < 480; });
+    const p = this.stage.player, m = this.hold ? M[`lever-${this.hold}`] : null; if (p) { p.grip = null; if (m) { m.updateWorldMatrix(true, false); this.grip.at.set(0, this.handle(m), 0).applyMatrix4(m.matrixWorld); p.grip = this.grip; } if (this.into > 0) { this.into -= dt; if (m && p.joint("upperArmL", this.shoulder)) { const x = m.position.x - this.shoulder.x, z = m.position.z - this.shoulder.z, far = Math.hypot(x, z), high = m.position.y + this.handle(m) - this.shoulder.y, more = far - Math.sqrt(Math.max(.02, .5 * .5 - high * high)); if (more > .03) { const k = Math.min(1.3, Math.max(.5, more * 4)) / far; this.stage.led = { x: x * k, z: z * k }; } } } }
   }
   private turnPuppets(k: number) { const M = this.stage.place!.movers, t = this.stage.time; ["pup-king", "pup-queen", "pup-drummer"].forEach((n, i) => { const m = M[n]; if (!m) return; m.rotation.y = (this.info.movers[n].ry * Math.PI) / 180 + Math.PI * ease(0, 1, k) + k * Math.sin(t * 1.7 + i * 2) * .22; m.rotation.z = k * Math.sin(t * 2.3 + i) * .06; m.position.y = this.info.movers[n].at[1] + k * Math.abs(Math.sin(t * 2.3 + i * 1.3)) * .05; }); }
 
@@ -213,16 +223,15 @@ export class MelaWorld extends Director {
   }
 
   // ------------------------------------------------------------ the torch in the player's hand
-  private makeTorch() { const g = new THREE.Group(), m = (r0: number, r1: number, h: number, z: number, c: THREE.Color) => { const k = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, h, 14), new THREE.MeshBasicMaterial({ color: c })); k.rotation.x = Math.PI / 2; k.position.z = z; g.add(k); }; m(.021, .021, .15, 0, new THREE.Color(.24, .05, .05)); m(.021, .034, .05, .1, new THREE.Color(.42, .4, .36)); m(.03, .03, .004, .128, new THREE.Color(1.5, 1.25, .8)); g.visible = false; return g; }
   private shine(dt: number) {
     const p = this.stage.player!, st = this.st, T = this.stage.mood.u, L = this.stage.levels; const mine = (st.stall > 0 || st.lit > 0 || st.beat > 4) && !this.riding && !this.ended; let bright = (L.strings ?? 0) * .75; LIGHTS.forEach((g, i) => { const a = SETS[JOB.stalls[i].id].wake.at; bright = Math.max(bright, (L[g] ?? 0) * ease(12, 5, Math.hypot(p.pos.x - a[0], p.pos.z - a[2]))); });
-    const want = mine ? 1 - Math.min(1, bright) : 0; this.beam += ((want < .12 ? 0 : want) - this.beam) * Math.min(1, dt * 4); const k = this.beam; const held = k > .1; if (!this.riding) p.pose = held ? POSES.torch : POSES.stand; this.torch.visible = held && p.fade > .5;
+    const want = mine ? 1 - Math.min(1, bright) : 0; this.beam += ((want < .12 ? 0 : want) - this.beam) * Math.min(1, dt * 4); const k = this.beam; const held = k > .1; if (!this.riding) p.pose = held ? POSES.torch : POSES.stand; if (!held) this.torch.drop();
     // Before there is a torch, whoever speaks in the dark gets a little lamplight from where we stand.
     const near = !mine && !this.riding && !this.ended && this.speaker && this.dusk < 0 ? 1 - Math.min(1, bright + (L.torch ?? 0)) : 0; this.fill_ += (near - this.fill_) * Math.min(1, dt * 3);
     if (!held) { T.uTorchAt.value.w = 0; if (this.fill_ > .02 && this.speaker) { const c = this.stage.eye.cam.position; at1.set(this.speaker.pos.x, this.speaker.pos.y + 1.4, this.speaker.pos.z).sub(c).normalize(); T.uTorchAt.value.set(c.x, c.y + .25, c.z, 7); T.uTorchDir.value.copy(at1); T.uTorchColor.value.setRGB(.85 * this.fill_, .6 * this.fill_, .36 * this.fill_); T.uTorchCone.value.set(.72, .98); } return; }
     if (!p.joint("handR", at0)) at0.set(p.pos.x, p.pos.y + 1.1, p.pos.z); let yaw = p.yaw + THREE.MathUtils.clamp(wrap(this.stage.eye.yaw - p.yaw), -.8, .8), pitch = -.12 - this.stage.eye.pitch * .35; if (this.aim) { at1.copy(this.aim).sub(at0); yaw = Math.atan2(at1.x, at1.z); pitch = Math.atan2(at1.y, Math.hypot(at1.x, at1.z)); } else if (this.speaker) { yaw = Math.atan2(this.speaker.pos.x - at0.x, this.speaker.pos.z - at0.z); pitch = -.05; }
-    const now = this.torch.userData as { yaw?: number; pitch?: number }; now.yaw = (now.yaw ?? yaw) + wrap(yaw - (now.yaw ?? yaw)) * Math.min(1, dt * 9); now.pitch = (now.pitch ?? pitch) + (pitch - (now.pitch ?? pitch)) * Math.min(1, dt * 9); const c = Math.cos(now.pitch), d = T.uTorchDir.value; d.set(Math.sin(now.yaw) * c, Math.sin(now.pitch), Math.cos(now.yaw) * c); this.torch.position.copy(at0).addScaledVector(d, .06); this.torch.lookAt(at1.copy(this.torch.position).add(d));
-    const s = k * (this.speaker ? .5 : 1); T.uTorchAt.value.set(at0.x + d.x * .16, at0.y + d.y * .16, at0.z + d.z * .16, 15); T.uTorchColor.value.setRGB(1.5 * s, 1.16 * s, .68 * s); T.uTorchCone.value.set(.8, .97);
+    const now = this.torch.root.userData as { yaw?: number; pitch?: number }; now.yaw = (now.yaw ?? yaw) + wrap(yaw - (now.yaw ?? yaw)) * Math.min(1, dt * 9); now.pitch = (now.pitch ?? pitch) + (pitch - (now.pitch ?? pitch)) * Math.min(1, dt * 9); const c = Math.cos(now.pitch), d = T.uTorchDir.value; d.set(Math.sin(now.yaw) * c, Math.sin(now.pitch), Math.cos(now.yaw) * c); this.torch.hold(p, d, Math.min(1, k * 1.4), at0);
+    const s = k * (this.speaker ? .5 : 1); T.uTorchAt.value.set(at0.x, at0.y, at0.z, 15); T.uTorchColor.value.setRGB(1.5 * s, 1.16 * s, .68 * s); T.uTorchCone.value.set(.8, .97);
   }
 
   // ------------------------------------------------------------ prompts and keys
@@ -245,7 +254,7 @@ export class MelaWorld extends Director {
   }
 
   protected frame(dt: number) {
-    super.frame(dt); const s = this.stage, p = s.player; if (!s.place || !p || this.entering) return; if (this.title) { this.light(dt); this.walkers(dt); this.wheel(dt); this.fireworks.frame(dt); s.picture.flare(this.fireworks.light); this.haze(); return; } const W = useWalk.getState(); if (this.snapped && this.st.stall === 6) this.snapped = false; this.light(dt); this.walkers(dt); if (this.faced) this.turnPuppets(this.faced); this.wheel(dt); this.shine(dt); this.fireworks.frame(dt); s.picture.flare(this.fireworks.light); this.haze(); if (this.riding && W.open) this.view(dt); if (this.ended) this.over_(dt);
+    super.frame(dt); const s = this.stage, p = s.player; if (!s.place || !p || this.entering) return; if (this.title) { this.light(dt); this.walkers(dt); this.stir(dt); this.wheel(dt); this.fireworks.frame(dt); s.picture.flare(this.fireworks.light); this.haze(); return; } const W = useWalk.getState(); if (this.snapped && this.st.stall === 6) this.snapped = false; this.light(dt); this.walkers(dt); if (this.faced) this.turnPuppets(this.faced); this.stir(dt); this.wheel(dt); this.shine(dt); this.fireworks.frame(dt); s.picture.flare(this.fireworks.light); this.haze(); if (this.riding && W.open) this.view(dt); if (this.ended) this.over_(dt);
     const talk = speakingNow(), cam = s.eye.cam.position; for (const a of this.actors.values()) { const q = a.p, on = q === this.speaker && !!W.line; q.talking += ((on && talk ? 1 : 0) - q.talking) * Math.min(1, dt * 12); const d = Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z); q.look = this.riding ? null : this.speaker && this.speaker !== q && d < 5 ? this.speaker.headAt(this.heads[0]) : d < 4 ? p.headAt(this.heads[1]) : null; const hide = !this.riding && q !== this.speaker && s.eye.busy && Math.hypot(q.pos.x - cam.x, q.pos.z - cam.z) < .85; q.fade += ((hide ? 0 : 1) - q.fade) * Math.min(1, dt * 8); }
     if (this.riding) { const who = W.line?.who; for (const a of this.actors.values()) if (a.p.name === who) a.p.talking = talk ? 1 : 0; } p.look = this.speaker && W.line && !this.riding ? this.speaker.headAt(this.heads[2]) : null; s.glints.mesh.visible = !this.busy;
     // Stand still for a moment, and the way lights up.

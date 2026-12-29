@@ -95,8 +95,10 @@ export class Tiles {
 }
 
 /** The painted pictures of a place (doors, signs, cut-out plants), all drawn to one size, so one shader can paint any of them. */
+/** Whose street lies outside the windows (0 London, .5 the village, 1 Bombay), and its pictures by night and by day. */
+export type Outside = [whose: number, night: string, day?: string];
 export class Pics {
-  readonly at = new Map<string, number>(); private constructor(readonly layers: Layers) {}
+  readonly at = new Map<string, number>(); /** What this place sees through its windows. */ outside?: Outside; private constructor(readonly layers: Layers) {}
   static async make(r: THREE.WebGLRenderer, names: string[], small: boolean): Promise<Pics> {
     const P = new Pics(new Layers(small ? 320 : 512, small ? 400 : 640, Math.max(1, names.length), { srgb: true, mips: true, aniso: 8, clamp: true })), none = new THREE.DataTexture(new Uint8Array([128, 128, 128, 0]), 1, 1); none.needsUpdate = true; const got = await Promise.all(names.map((n) => picture(`tex/${n}`)));
     if (!names.length) P.layers.put(r, 0, none); names.forEach((n, i) => { const t = got[i]; P.at.set(n, i); if (t) { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; } P.layers.put(r, i, t ?? none, "holes"); done(t); }); none.dispose(); return P;

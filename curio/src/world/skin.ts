@@ -24,7 +24,7 @@ export const skinLight = (): SkinLight => ({
 export const shut: { value: THREE.Texture | null } = { value: null };
 
 /** All of the above in one row of numbers, as the shader below reads it: one parcel for each body instead of a dozen letters, every time it is drawn. */
-const OWN_F = /* glsl */ `uniform vec4 uOwn[16];
+export const OWN_F = /* glsl */ `uniform vec4 uOwn[16];
 #define uCube(i) uOwn[i].xyz
 #define uFade uOwn[0].w
 #define uGhost uOwn[1].w

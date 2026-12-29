@@ -10,7 +10,7 @@ Unreal Engine can't run inside a web page, so its best-known features are rebuil
 | --- | --- | --- |
 | Lumen, global illumination | Light is path-traced in Blender (Cycles) and stored with its direction, so relief and highlights react to it. People stand in a grid of light probes | `kit.py`, `paint.ts`, `skin.ts` |
 | Virtual Shadow Maps | Live soft shadows of people from the two strongest lamps near them, or from the moon or sun | `shadow.ts` |
-| Nanite | Bevelled edges on everything built, doors and windows modelled instead of painted, simpler trees far away | `kit.py`, `fronts.py`, `plants.py` |
+| Nanite | Bevelled edges on everything built. Doors, windows, machines, clothes, puppets and goods are models where flat paintings stood. Simpler trees far away | `kit.py`, `fronts.py`, `machines.py`, `wares.py`, `players.py`, `plants.py` |
 | PBR materials, normal maps, ORM, parallax | About 50 materials made by program: colour and height. The card turns height into slope, hollows and roughness | `forge.py`, `tiles.ts` |
 | Subsurface scattering | Skin that lets light through at the edge of a shadow, hair with two highlights, cloth with a soft rim | `skin.ts` |
 | Volumetric fog, light shafts | Light in the air, halos round lamps and moonbeams, worked out at a quarter of the size | `film.ts`, `glsl.ts` |
@@ -67,9 +67,20 @@ What makes the whole thing cheap enough, without a visible difference (each was 
 
 ## The next place comes early
 
-A place is 3.4 MB on a phone and 5 MB on a computer. `Stage.ahead(name)` fetches the next one while the student still plays, at low
+A place is 2 to 5 MB on a phone and 3 to 6 MB on a computer, the fair 9 and 13 MB. `Stage.ahead(name)` fetches the next one while the student still plays, at low
 priority and packed; it is only unpacked in the dark between two places. The first two chapters call it, the fair is one single place. When a place
 still takes longer than a second, a quiet sign says "On the way" (`onWait`, `.waiting-mark`).
+
+## Memory
+
+A place, its people and their pictures take 460 MB of graphics memory in the village and 840 MB in the fair at 1920×1080, and about
+250 MB on a phone. Computers with less than 8 GB load surfaces and people at half the size (`PIPE.fine`), which brings the fair down to
+440 MB at 1366×768.
+
+Leaving a chapter gives all of it back. three.js alone doesn't do that: whatever several worlds share (pictures, bodies, place files)
+remembers every renderer it was drawn with, and so keeps closed worlds alive. `Stage.dispose()` therefore lets go of all shared things
+through `leaveBodies()`, `leaveTextures()` and `leaveTools()`, then gives up the drawing context (`forceContextLoss`). Before that, six
+visits filled 1.4 GB. Anything new that lives outside a `Stage` needs a place in one of these functions.
 
 ## People
 
@@ -77,9 +88,13 @@ still takes longer than a second, a quiet sign says "On the way" (`onWait`, `.wa
   pixel with a live shadow. Skin, hair and cloth each answer light in their own way.
 - **See-through people** (someone between the camera and the player, or a person the story fades out) are painted last, in
   two steps: `frontOf()` notes their nearest surface, then the skin is blended over the picture once. No dots, and their
-  far side never shows. Below half strength they leave the depth picture and stop throwing a shadow.
+  far side never shows. Below half strength they leave the depth picture and stop throwing a shadow. In a story shot a person in
+  the way leaves the picture altogether, and after a camera cut from its first frame (`Stage.unveil`). Anyone left half there
+  looked like Griffin.
 - **Griffin** is glass on high: the frame paints the room without him first (half size, only the part he covers, `behind()`),
   then bends that picture through him. On mid and low he keeps the pale outline.
+- **Hands.** `Person.grip` closes a hand round a point in the world that may move, such as the lever of a switch. What people carry is in
+  `held.ts`: a tin torch that is lit like the hand it lies in, and that both the player in the fair and the night guard point where they look.
 - **Eyelids.** The painter only painted open eyes. `lids.py` finds each eye, fills it with the skin round about and notes when the edge
   of the lid comes past every spot on its way down. All 23 faces share one small picture (`people/lids.webp`, places in `lids.ts`).
   Eyes that lie too close to a brow or behind glasses are measured by hand in `BY_EYE`. The same outline says where the eye is wet
@@ -97,9 +112,26 @@ With 4 samples a pixel, light and slopes read at the pixel's centre can fall out
 sparks. All of them are `centroid` now. `calm()` widens a highlight where the slope turns within one pixel, so distant
 cobbles and tiles don't glitter. `film()` lets colours grow quieter in the dark, the way eyes do, so brick at night is brown.
 
+The card averages the four samples of a pixel as light, before the picture is developed. A lamp that covers a quarter of a
+pixel would then come out nearly white, and its edge would show steps. `edge()` in `film.ts` reads the four neighbours, works
+out what share of the pixel the lamp covers and mixes that share again in developed light. It starts where something is
+brighter than paper white, so textures stay as they are.
+
 There is no blending of one frame into the next here, so random noise in anything painted straight into the picture shows as
 dots. Shadows, reflections and see-through people use one fixed, dense pattern instead (32 looks at a shadow, 32 even steps
 along a reflection). Noise stays in the half-size passes that are blurred afterwards, and in the film grain.
+
+## What the windows show
+
+Rooms behind lit windows are worked out in the shader (`ROOM` in `paint.ts`): walls, a lamp, a shelf and curtains that shift as you walk
+past. From inside, a window shows our own streets. `views.py` photographs them with the game's own engine through a long lens: the
+London terrace by night and by day, the flats of Bombay, the cottages in the snow. The sky in these pictures is see-through, and lamps
+keep the light they have above white, so they glow again behind the glass. The shader hangs the picture at its true distance, adds
+mist, and puts something in front of it: a wet street that mirrors the lamps, snow, or a garden wall with rain running down the panes,
+each bead with the street upside down in it. `OUTSIDE` in `looks.ts` says which room looks out on which street. Behind the open
+window of the inn's bedroom and the tall one of the study hang two more such pictures, taken from a single spot in our village: the
+lane with its thatched cottage, and the church. A smooth pane mirrors a lamp small and sharp; only drops and frost catch a broad
+gleam (`gleam` in `paint.ts`).
 
 ## The picture fills the window
 
@@ -171,7 +203,8 @@ against Blender). People get the probe light without the two strongest lamps, an
 ## Materials
 
 `forge.py` (numpy) writes `tex/<name>.webp` (colour without painted light) and `tex/<name>-h.webp` (height), 1024
-points wide, and half that size in `tex/s/` for phones. Size in metres, depth, roughness and metal live in one table:
+points wide, and half that size in `tex/s/` for phones. Plaster is laid on with `sweeps()`, broad pulls of a trowel; patterned paper
+and cloth come from one clean repeat of the painted tile (`printed()`), so no motif breaks at an edge. Size in metres, depth, roughness and metal live in one table:
 `SURFACES` in `tiles.ts`. Names can carry more:
 
 - `name~wet`, `name~wind` (cloth; the corner weight says how loose it hangs)

@@ -10,11 +10,14 @@ shell(s, W, D, H, "concrete", "concrete~wet", "concrete", skirt=False, holes={})
 bulb(s, 0, 2.15, .2, "bulb", 120, 1.5, .8); bulb(s, -2.9, 2.2, -1.6, "bulb", 40, .9, .75)
 with on_wall(s, W, D, "back"):
     s.box(.2, .9, .03, 4.4, 1.45, .06, "timber")
-    for x in (-.85, 1.25): s.picture("pic:fuse-box", x, .98, .12, 1.45, 1.27); s.box(x, .98, .06, 1.42, 1.24, .115, "pewter", skip="f")
-    s.lamp(.2, 1.5, .55, RED, 16, .3, group="live"); s.spot("fuses", (.2, 1.35), (.2, 1.6, .1)); s.spot("fuses-2", (-.85, 1.35), (-.85, 1.6, .1))
-    pipe(s, [(-.85, 2.25, .1), (-.85, 2.72, .1), (4.1, 2.72, .1)], .045, "iron"); pipe(s, [(1.25, 2.25, .1), (1.25, 2.6, .1), (-4.1, 2.6, .1)], .045, "iron")
+    for x, n in ((-.85, "12"), (1.25, "34")):
+        s.picture(f"pic:fuse-box-{n}", x, .98, .06, 1.45, 1.27); s.block(x - .15, .26, 1.95, .5, h=2.3)
+        with s.props(): s.lathe(x + .232, 2.25, .15, [(.036, 0), (.036, .012), (.030, .016)], 18, "brass"); s.lathe(x + .232, 2.264, .15, blown([(.028, 0), (.029, .016), (.018, .034), (0, .040)], 2), 18, "glow@2")          # the red lamp on its roof: this box is alive
+        s.lamp(x + .232, 2.32, .19, RED, 3, .04, group="live", glow=.42)
+    s.lamp(.43, 1.55, .62, RED, 12, .3, group="live", glow=0); s.spot("fuses", (.2, 1.35), (.2, 1.6, .1)); s.spot("fuses-2", (-.62, 1.35), (-.62, 1.6, .1))
+    pipe(s, [(-.88, 2.25, .12), (-.88, 2.72, .12), (4.1, 2.72, .12)], .045, "iron"); pipe(s, [(1.22, 2.25, .12), (1.22, 2.6, .12), (-4.1, 2.6, .12)], .045, "iron")
     pipe(s, [(-4.1, .4, .14), (-2.6, .4, .14), (-2.6, 2.9, .14)], .075, "copper"); pipe(s, [(-3.1, 0, .16), (-3.1, 2.95, .16)], .09, "ironwork")
-    s.picture("pic:gauge", -3.1, 1.35, .3, .5, .49); s.box(-3.1, 1.37, .2, .42, .44, .18, "iron", skip="f"); s.spot("gauge", (-3.1, 1.2), (-3.1, 1.6, .3))
+    s.picture("pic:gauge", -3.1, 1.35, .3, .5, .49); s.spot("gauge", (-3.1, 1.2), (-3.1, 1.6, .3))
 with on_wall(s, W, D, "right"):                    # what the cameras see
     with s.at(.2, 0, .45): table(s, 0, 0, 2.2, .75, .76, mat="iron", top="timber")
     for i, (x, y) in enumerate(((-.62, .76), (.02, .76), (.66, .76), (-.3, 1.27), (.34, 1.27))):

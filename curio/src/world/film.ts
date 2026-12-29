@@ -118,10 +118,17 @@ ${FILM}
 uniform sampler2D tHdr, tBloom, tStreak, tSoft; uniform vec4 uMix, uLens; uniform float uTime, uAspect; // mix: glow, streak, soft focus, sharpen; lens: corners, grain, fringe, -
 vec3 tap(vec2 uv){ return textureLod(tHdr, uv, 0.).rgb; }
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+// The samples of a pixel were averaged as light, before the picture is developed: where a lamp touches a pixel at all, the whole pixel comes out
+// white, and the lamp gets an edge of steps. The neighbours tell what share of the pixel it covers; that share is mixed again as the eye sees it.
+vec3 edge(vec2 uv, vec2 px, out vec3 n){
+  vec3 c = tap(uv), a = tap(uv + vec2(px.x, 0.)), b = tap(uv - vec2(px.x, 0.)), e = tap(uv + vec2(0., px.y)), f = tap(uv - vec2(0., px.y)); n = (a + b + e + f) * .25; const vec3 W = vec3(.3, .55, .15); float E = uExposure * uLook.x, m = dot(c, W) * E;
+  vec4 q = vec4(dot(a, W), dot(b, W), dot(e, W), dot(f, W)) * E; float hi = max(m, max(max(q.x, q.y), max(q.z, q.w))), lo = min(m, min(min(q.x, q.y), min(q.z, q.w)));
+  if (hi > .9 && hi > lo * 1.2 && m > 1e-4) { float t = mix(lo / (lo + .3), hi / (hi + .3), (m - lo) / (hi - lo)); c *= mix(1., .3 * t / (1. - t) / m, smoothstep(.9, 2.2, hi)); }
+  return c; }
 void main(){
-  vec2 uv = vUv, d = uv - .5, px = 1. / vec2(textureSize(tHdr, 0)); float r2 = dot(d, d) * 2.; vec3 c = tap(uv);
-  if (uMix.w > 0.) { vec3 n = (tap(uv + vec2(px.x, 0.)) + tap(uv - vec2(px.x, 0.)) + tap(uv + vec2(0., px.y)) + tap(uv - vec2(0., px.y))) * .25; c = max(c + (c - n) * uMix.w / (1. + 2. * max(n.r, max(n.g, n.b))), c * .4); }
-  if (uLens.z > 0. && r2 > .12) { vec2 o = d * uLens.z * (r2 - .12); c.r = mix(c.r, tap(uv + o).r, .85); c.b = mix(c.b, tap(uv - o).b, .85); }
+  vec2 uv = vUv, d = uv - .5, px = 1. / vec2(textureSize(tHdr, 0)); float r2 = dot(d, d) * 2.; vec3 n, no, c = edge(uv, px, n);
+  if (uMix.w > 0.) c = max(c + (c - n) * uMix.w / (1. + 2. * max(n.r, max(n.g, n.b))), c * .4);
+  if (uLens.z > 0. && r2 > .12) { vec2 o = d * uLens.z * (r2 - .12); c.r = mix(c.r, edge(uv + o, px, no).r, .85); c.b = mix(c.b, edge(uv - o, px, no).b, .85); }
   if (uMix.z > 0.) { vec4 s = textureLod(tSoft, uv, 0.); c = mix(c, s.rgb, s.a * uMix.z); }
   c = mix(c, textureLod(tBloom, uv, 0.).rgb, uMix.x); vec3 k = textureLod(tStreak, uv, 0.).rgb; c += mix(k, vec3(.55, .75, 1.15) * dot(k, vec3(.3, .5, .2)), .35) * uMix.y;
   c *= 1. - uLens.x * smoothstep(.10, .95, r2);

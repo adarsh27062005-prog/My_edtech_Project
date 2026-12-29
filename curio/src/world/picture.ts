@@ -10,6 +10,7 @@ import type { Person } from "./person";
 import type { PlaceInfo, V3 } from "./place";
 import { LAYER, Shadows, Still, type Lamp } from "./shadow";
 import type { Lit } from "./skin";
+import { through, type Pane } from "./squares";
 
 // One frame, from start to finish: shadows of people, the world upside down for puddles, a quick depth picture
 // for contact shading and light in the air, then the world itself in linear light, then the film (film.ts).
@@ -57,7 +58,7 @@ export type Shot = { cam: THREE.PerspectiveCamera; dt: number; /** Where the pla
 
 const HALF = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1), INK = new THREE.Color(0x0b0d14);
 type Full = Grade & { fill: V3; fog: V3 };
-const FRUSTUM = new THREE.Frustum(), M4 = new THREE.Matrix4(), BALL = new THREE.Sphere(), DIR = new THREE.Vector3();
+const M4 = new THREE.Matrix4(), DIR = new THREE.Vector3();
 
 export class Picture {
   readonly film: Film | null; readonly shadows: Shadows | null; private around: Around | null; private still: Still | null; readonly meter: Meter; level = 0; private levels: Level[]; private w = 2; private h = 2; private ratio = 1; private inner = 1;
@@ -134,9 +135,15 @@ export class Picture {
 
   // ------------------------------------------------------------ wet ground
   private pool: THREE.WebGLRenderTarget | null = null; private under = new THREE.PerspectiveCamera();
-  /** Puddles on dry ground only need their mirror while one of them is in view. */
-  private pooled(cam: THREE.PerspectiveCamera) {
-    const P = this.info?.puddles; if (!P) return true; FRUSTUM.setFromProjectionMatrix(M4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); return P.some(([x, z, r]) => { BALL.center.set(x, 0, z); BALL.radius = r * 1.5; return BALL.center.distanceTo(cam.position) < 34 && FRUSTUM.intersectsSphere(BALL); });
+  /** Which parts of the picture show wet ground. Puddles on dry ground only need their mirror where one of them is in view, and only that much of it. */
+  private pooled(cam: THREE.PerspectiveCamera): Pane[] | null {
+    const P = this.info?.puddles; if (!P) return [[-1, -1, 1, 1]]; const m = M4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, out: Pane[] = [], rain = this.mood.u.uRain.value > 0 ? .2 : 0, more = this.strain ? .4 : 0 /* the mirror may be a few pictures old */;
+    for (const [x, z, r] of P) {
+      if (Math.hypot(x - cam.position.x, cam.position.y, z - cam.position.z) > 34) continue; let x0 = 9, y0 = 9, x1 = -9, y1 = -9, behind = 0;
+      for (let i = 0; i < 8; i++) { const a = x + Math.cos(i * Math.PI / 4) * r * 2.5, b = z + Math.sin(i * Math.PI / 4) * r * 2, w = m[3] * a + m[11] * b + m[15]; if (w < .2) { behind++; continue; } const p = (m[0] * a + m[8] * b + m[12]) / w, q = (m[1] * a + m[9] * b + m[13]) / w; x0 = Math.min(x0, p); x1 = Math.max(x1, p); y0 = Math.min(y0, q); y1 = Math.max(y1, q); }
+      if (behind === 8) continue; if (behind) { x0 = y0 = -1; x1 = 1; } /* waves bend what they mirror, and damp earth blurs it: a little more on every side */ x0 = Math.max(-1, x0 - .1 - rain - more); x1 = Math.min(1, x1 + .1 + rain + more); y0 = Math.max(-1, y0 - .18 - rain - more); y1 = Math.min(1, y1 + .18 + rain + more); if (x1 > x0 && y1 > y0) out.push([x0, -y1, x1, -y0]); // the mirror's picture is upside down
+    }
+    return out.length ? out : null;
   }
   /** Puddles are small: only somebody whose image can fall on one is drawn upside down. It lies on the ground, from their feet towards the eye. */
   private twins(eye: THREE.Vector3, who: Person[]) {
@@ -147,13 +154,14 @@ export class Picture {
   }
   /** Before the picture itself: the same scene from below the ground, for puddles and wet stone to look up. Prints and rain are left out. */
   private reflect(cam: THREE.PerspectiveCamera, wet: number, who: Person[]) {
-    const u = this.mood.u; u.uWet.value = wet; if (!wet || !this.pooled(cam)) { this.mirrored = false; return; } const way = cam.getWorldDirection(DIR); if (this.mirrored && this.frames % (1 << this.strain) && this.seenFrom.distanceTo(cam.position) < .35 && this.seenTo.dot(way) > .985) return; /* it remembers from where it was taken */ this.mirrored = true; this.seenFrom.copy(cam.position); this.seenTo.copy(way); this.twins(cam.position, who); if (this.strain) for (const q of who) if (q.pos.distanceTo(cam.position) > 8) q.twin = false; const tw = Math.min(this.tier === "high" ? 900 : 512, Math.round(this.w * .6)), th = Math.max(2, Math.round((tw * this.h) / this.w));
+    const u = this.mood.u; u.uWet.value = wet; const wetAt = wet ? this.pooled(cam) : null; if (!wetAt) { this.mirrored = false; return; } const way = cam.getWorldDirection(DIR); if (this.mirrored && this.frames % (1 << this.strain) && this.seenFrom.distanceTo(cam.position) < .35 && this.seenTo.dot(way) > .985) return; /* it remembers from where it was taken */ this.mirrored = true; this.seenFrom.copy(cam.position); this.seenTo.copy(way); this.twins(cam.position, who); if (this.strain) for (const q of who) if (q.pos.distanceTo(cam.position) > 8) q.twin = false; const tw = Math.min(this.tier === "high" ? 900 : 512, Math.round(this.w * .6)), th = Math.max(2, Math.round((tw * this.h) / this.w));
     if (!this.pool) this.pool = new THREE.WebGLRenderTarget(tw, th, { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, stencilBuffer: false }); else if (this.pool.width !== tw || this.pool.height !== th) this.pool.setSize(tw, th);
     const v = this.under, p = cam.position, d = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
     v.position.set(p.x, -p.y, p.z); v.up.set(-up.x, up.y, -up.z); v.lookAt(p.x + d.x, -p.y - d.y, p.z + d.z); v.near = cam.near; v.far = cam.far; v.updateMatrixWorld(); v.projectionMatrix.copy(cam.projectionMatrix); u.uPoolAt.value.copy(HALF).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
     // Cut away what lies under the ground: bend the near plane onto it.
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.01).applyMatrix4(v.matrixWorldInverse), c = new THREE.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant), e = v.projectionMatrix.elements, q = new THREE.Vector4((Math.sign(c.x) + e[8]) / e[0], (Math.sign(c.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); c.multiplyScalar(2 / c.dot(q)); e[2] = c.x; e[6] = c.y; e[10] = c.z + 1; e[14] = c.w; v.projectionMatrixInverse.copy(v.projectionMatrix).invert();
-    const r = this.r; u.uWet.value = 0; u.uPool.value = null; r.setClearColor(INK, 1); r.setRenderTarget(this.pool); r.render(this.scene, v); r.setRenderTarget(null); u.uWet.value = wet; u.uPool.value = this.pool.texture;
+    const r = this.r; u.uWet.value = 0; u.uPool.value = null; r.setClearColor(INK, 1); const T = this.pool, X = wetAt.reduce((a, p) => [Math.min(a[0], p[0]), Math.min(a[1], p[1]), Math.max(a[2], p[2]), Math.max(a[3], p[3])]), px = Math.floor((X[0] * .5 + .5) * tw), py = Math.floor((X[1] * .5 + .5) * th); T.scissorTest = true; T.scissor.set(px, py, Math.ceil((X[2] * .5 + .5) * tw) - px, Math.ceil((X[3] * .5 + .5) * th) - py); through(wetAt);
+    r.setRenderTarget(T); r.render(this.scene, v); r.setRenderTarget(null); u.uWet.value = wet; u.uPool.value = this.pool.texture;
   }
 
   private mirrored = false; private seenFrom = new THREE.Vector3(); private seenTo = new THREE.Vector3();

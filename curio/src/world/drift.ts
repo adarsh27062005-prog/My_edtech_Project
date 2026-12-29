@@ -90,8 +90,9 @@ const KINDS = {
   moths: {
     many: 1, add: false,
     move: /* glsl */ `float t = uTime * (1. + own.x * .8) + own.z * 60., R = .10 + .44 * own.y * own.y; vec3 c = seed.xyz + vec3(sin(t * 2.1 + sin(t * 1.3) * 1.7), sin(t * 1.7 + 2. * sin(t * .9)) * .7 - .15, cos(t * 1.9 + sin(t * 1.1) * 1.9)) * R + vec3(sin(t * 13.), sin(t * 17. + 1.), cos(t * 11.)) * .014;
-      float d = distance(c, cameraPosition), s = .0050 + .0045 * own.x, fine = max(s, point(d) * 1.6); if (d > 24.) AWAY vL = min(uHere + lamplight(c), 5.) * mix(vec3(.62, .52, .38), vec3(.86, .80, .68), own.x); vM = vec3((s * s) / (fine * fine) * (1. - smoothstep(14., 24., d)), own.z, d); lay(c, vec3(sin(t * 3.), .3, cos(t * 2.)), fine * (.35 + .65 * abs(sin(uTime * (34. + 9. * own.x) + own.z * 9.))), fine);`,
-    paint: "float a = smoothstep(1., .45, length(vQ)) * vM.x; if (a < .01) discard; gl_FragColor = vec4(finish(vL, vM.z, vP.y), a);",
+      float d = distance(c, cameraPosition), s = .0050 + .0045 * own.x, fine = max(s, point(d) * 1.6); if (d > 24.) AWAY vL = min(uHere + lamplight(c), 5.) * mix(vec3(.62, .52, .38), vec3(.86, .80, .68), own.x); vM = vec3((s * s) / (fine * fine) * (1. - smoothstep(14., 24., d)) * smoothstep(.4, 1.1, d), own.z, d); /* one right before the lens would be a white blob */ lay(c, vec3(sin(t * 3.), .3, cos(t * 2.)), fine * (.35 + .65 * abs(sin(uTime * (34. + 9. * own.x) + own.z * 9.))), fine);`,
+    // Two pairs of wings, a body between them, a darker spot on each upper wing.
+    paint: "vec2 w = vec2(abs(vQ.x), vQ.y); float up = length((w - vec2(.50, .20)) / vec2(.50, .62)), low = length((w - vec2(.34, -.46)) / vec2(.36, .44)), body = length(vQ / vec2(.15, .82)), a = max(smoothstep(1., .72, min(up, low)), smoothstep(1., .6, body)) * vM.x; if (a < .01) discard; vec3 c = vL * mix(1., .5, max(smoothstep(1., .5, body), smoothstep(.17, .08, length(w - vec2(.52, .30))))) * (.82 + .18 * w.x); gl_FragColor = vec4(finish(c, vM.z, vP.y), a);",
   },
   // They glow only where it is dark, and each keeps its own time.
   fireflies: {

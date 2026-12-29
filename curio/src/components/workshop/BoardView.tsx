@@ -361,8 +361,10 @@ export default function BoardView({
         {parts.map(([g, p]) => {
           const [x, y] = centre(g);
           const text = tagOf(p);
+          // In the last column there is no room beside a part: its label moves down beside the lead, so it stays on the board. A rheostat's slider is there, so it goes left.
+          const edge = isDown(g) && p.kind !== "bulb" && x > W - PAD_X - 1, left = p.kind === "rheostat";
           return text ? (
-            <text key={g} x={isDown(g) ? x + (p.kind !== "bulb" ? 43 : x > W - PAD_X - 1 ? -64 : 64) : x} y={isDown(g) ? y + 6 : y + (p.kind === "bulb" ? 50 : 36)} textAnchor="middle" fontSize="18" fontWeight="600" fill="#ffe9bd" stroke="#3a1d0c" strokeWidth="4" paintOrder="stroke">
+            <text key={g} x={edge ? (left ? x - 22 : W - 8) : isDown(g) ? x + (p.kind !== "bulb" ? 43 : x > W - PAD_X - 1 ? -64 : 64) : x} y={edge ? y + 45 : isDown(g) ? y + 6 : y + (p.kind === "bulb" ? 50 : 36)} textAnchor={edge ? "end" : "middle"} fontSize={edge ? 16 : 18} fontWeight="600" fill="#ffe9bd" stroke="#3a1d0c" strokeWidth="4" paintOrder="stroke">
               {text}
             </text>
           ) : null;

@@ -4,6 +4,8 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from rooms import *
+from machines import squash
+import wares
 TILE.update(floor=1.35)
 
 s = Set("store", 51); s.probe_step = .85
@@ -123,15 +125,14 @@ def parcel(x, y, z, w, h, d, ry=0, mat="tan"):
     with s.at(x, y, z, ry): s.box(0, 0, 0, w, h, d, mat); s.box(0, 0, 0, .025, h + .006, d + .008, "cream"); s.box(0, 0, 0, w + .008, h + .006, .025, "cream"); [s.beam((0, h + .012, 0), (k * .07, h + .03, .03), .02, .012, "cream") for k in (-1, 1)]
 
 
-def shoe(x, y, z, ry=0, mat="black", k=1.0):
-    with s.at(x, y, z, ry), s.props(): s.box(0, 0, .0, .085 * k, .018, .27 * k, "ink"); soft(s, 0, .015, .035 * k, .092 * k, .085 * k, .22 * k, mat, 2.6, nu=10, nv=5); soft(s, 0, .02, -.075 * k, .086 * k, .115 * k, .13 * k, mat, 3, nu=10, nv=5); s.lathe(0, .132 * k, -.08 * k, [(.036 * k, 0), (.026 * k, .001), (0, -.02)], 8, "ink")
+def pair(x, y, z, ry=0, mat="leather-black", high=False):
+    """Two shoes side by side, one a little ahead."""
+    with s.at(x, y, z, ry), s.props():
+        for k in (-1, 1):
+            with s.at(k * .058, 0, .008 * k, r.uniform(-5, 5) + 4 * k): wares.shoe(s, mat, high, -k)
 
 
-def pair(x, y, z, ry=0, mat="black"):
-    with s.at(x, y, z, ry): shoe(-.065, 0, 0, 5, mat); shoe(.065, 0, .02, -6, mat)
-
-
-def wide_hat(x, y, z, mat="ink", ry=0, rx=0, rz=0): hat(s, x, y, z, ry, rx, rz, mat, .165, .125)
+def wide_hat(x, y, z, mat="charcoal", ry=0, rx=0, rz=0): hat(s, x, y, z, ry, rx, rz, mat, .165, .125)
 
 
 def jar(x, y, z, h=.3, sweet="pink", rad=.085):
@@ -169,7 +170,7 @@ with on_wall(s, W, D, "left"):                                          # x runs
             if kind.startswith("coats"):
                 s.quad((-w / 2, 0, .01), (w / 2, 0, .01), (w / 2, 2.35, .01), (-w / 2, 2.35, .01), "panel"); [s.box(k * (w / 2 - .02), 0, .25, .05, 2.35, .5, "oak", skip="b") for k in (-1, 1)]; s.box(0, 2.3, .27, w + .06, .08, .56, "oak"); s.box(0, 0, .25, w, .14, .5, "oak", skip="tb"); s.quad((-w / 2, .14, .5), (w / 2, .14, .5), (w / 2, .14, 0), (-w / 2, .14, 0), "floor")
                 s.tube((-w / 2, 2.12, .26), (w / 2, 2.12, .26), .018, seg=8, mat="brass")
-                for i, x_ in enumerate((-.6, .6)): s.picture("pic:rail-coats", x_ + .02, .28, .34, 1.2, 1.86, flip=bool(i)); s.picture("pic:rail-coats", x_ - .03, .3, .2, 1.16, 1.82, flip=not i)
+                s.picture("pic:rail-coats", 0, .26, .26, w - .14, 1.86)
                 cartons(-w / 2 + .1, w / 2 - .1, 2.38, .7, .26)
             else:
                 rows = [.5, .98, 1.46, 1.94] if kind == "cloth" else [.34, .74, 1.14, 1.54, 1.94]
@@ -201,17 +202,17 @@ from contextlib import contextmanager
 counter = contextmanager(counter)
 with counter(-3.75, .35, 5.6, -1) as y:                                 # here x runs from the front to the back, z out into the hall
     parcel(-2.35, y, -.02, .56, .4, .5, 4); parcel(-2.4, y + .4, 0, .5, .2, .42, -5); parcel(-2.32, y + .6, -.03, .36, .22, .34, 9); parcel(-1.75, y, -.1, .36, .16, .3, -12, "cream"); parcel(-1.72, y + .16, -.1, .32, .12, .26, 6)
-    sheet(s, "flat-boxes", -1.15, y + .003, .08, .66, .54, 6); pair(-.58, y, .12, 160, "black"); pair(-.22, y, .14, 172, "walnut"); pair(.12, y, .1, 190, "ink"); pair(.45, y, .14, 178, "brown")
+    sheet(s, "flat-boxes", -1.15, y + .003, .08, .66, .54, 6); pair(-.58, y, .12, 14, "leather-black"); pair(-.22, y, .14, -6, "leather-brown", True); pair(.12, y, .1, 9, "leather-black", True); pair(.45, y, .14, -12, "leather-tan")
     # the hat tree
     with s.at(1.0, y, -.02):
         s.lathe(0, 0, 0, [(.14, 0), (.14, .015), (.03, .04), (.018, .07), (.018, .86), (.03, .88), (0, .92)], 10, "oak")
         for a, t in ((20, .5), (140, .56), (260, .46), (80, .84), (320, .8)):
-            q = math.radians(a); s.beam((0, t, 0), (.2 * math.cos(q), t + .1, .2 * math.sin(q)), .018, .018, "oak"); wide_hat(.2 * math.cos(q), t + .1, .2 * math.sin(q), r.choice(["ink", "felt", "walnut", "charcoal"]), a, 10, 8)
-    wide_hat(1.5, y, .1, "ink", 20); wide_hat(1.86, y, -.05, "walnut", 80); sheet(s, "flat-gloves", 1.75, y + .003, .22, .36, .28, -8); sheet(s, "flat-coat", 2.3, y + .003, .05, .72, .62, 12)
+            q = math.radians(a); s.beam((0, t, 0), (.2 * math.cos(q), t + .1, .2 * math.sin(q)), .018, .018, "oak"); wide_hat(.2 * math.cos(q), t + .1, .2 * math.sin(q), r.choice(["navy", "felt", "greatcoat", "charcoal"]), a, 10, 8)
+    wide_hat(1.5, y, .1, "charcoal", 20); wide_hat(1.86, y, -.05, "felt", 80); sheet(s, "flat-gloves", 1.75, y + .003, .22, .36, .28, -8); sheet(s, "flat-coat", 2.3, y + .003, .05, .72, .62, 12)
 s.spot("clothes", (-2.75, .25), (-3.75, 1.12, .1))
 # parcels piled on the floor, one with shoes on top
 for a in ((-2.75, 0, 3.75, .82, .56, .62, 8), (-2.72, .56, 3.72, .62, .3, .5, -6), (-2.95, 0, 4.55, .6, .5, .56, -10), (-1.98, 0, 4.4, .5, .34, .44, 24)): parcel(*a)
-pair(-2.7, .86, 3.72, 40, "walnut"); s.block(-2.75, 3.95, .95, 1.4, h=.95); s.block(-1.98, 4.4, .55, .5, 24, .4)
+pair(-2.7, .86, 3.72, 40, "leather-brown"); s.block(-2.75, 3.95, .95, 1.4, h=.95); s.block(-1.98, 4.4, .55, .5, 24, .4)
 for a in ((-3.2, 0, -2.95, .55, .46, .5, 6), (-3.2, .46, -2.95, .46, .24, .4, -8), (-3.22, .7, -2.96, .36, .2, .3, 12)): parcel(*a)
 s.block(-3.2, -2.95, .65, .6, h=.9)
 
@@ -322,7 +323,9 @@ with on_wall(s, W, D, "front"):
         fronts.pane(s, x - 1.8, .6, x + 1.8, 3.2, -.29, "out", (4, 2)); s.box(x, .52, -.05, 3.7, .08, .6, "floor")
         for i in range(5): s.box(x - 1.77 + i * .885, .6, -.25, .06, 2.6, .05, "oak", skip="b")
         s.box(x, 2.5, -.25, 3.6, .06, .05, "oak", skip="b"); [s.lamp(x, 1.9, .1, c, p, kind="area", area=(3.0, 2.0), aim=(0, -.3, 1), group=g) for g, c, p in (("day", DAY, 150), ("moon", MOON, 60))]; [s.lamp(x, 1.9, .8, c, p, kind="area", area=(3.0, 2.0), aim=(0, 0, -1), group=g) for g, c, p in (("day", DAY, 34), ("moon", MOON, 20))]
-        for i, n_ in enumerate(("stand-coat", "stand-dress", "stand-coat")): w_ = .72 if n_ == "stand-coat" else .86; s.picture(f"cut:{n_}", x - 1.05 + i * 1.05, .6, -.02, w_, w_ / (.458 if n_ == "stand-coat" else .552), flip=True)
+        for i, n_ in enumerate(("stand-coat", "stand-dress", "stand-coat")):          # they look out at the street
+            w_ = .72 if n_ == "stand-coat" else .86
+            with s.at(x - 1.05 + i * 1.05, .6, -.03, 180), squash(s, 1, 1, .60 if n_ == "stand-dress" else .9): s.picture(f"cut:{n_}", 0, 0, 0, w_, w_ / (.458 if n_ == "stand-coat" else .552))
 for x, z in ((-1.9, .2), (1.9, .55)):                                    # two islands in the open hall
     pass
 with s.at(0, 0, 0):
@@ -345,10 +348,10 @@ for z in (-1.2, 2.6):                                                    # two g
         s.tube((0, 4.72, z), (0, H + .2, z), .018, seg=6, mat="brass"); s.lathe(0, 4.5, z, [(0, 0), (.05, .03), (.08, .1), (.04, .2), (.02, .3)], 12, "brass")
         for i in range(5):
             a = i * math.tau / 5 + .3; X, Z = .62 * math.cos(a), .62 * math.sin(a); s.beam((0, 4.6, z), (X * .6, 4.5, z + Z * .6), .02, .02, "brass", ends=False); s.beam((X * .6, 4.5, z + Z * .6), (X, 4.62, z + Z), .02, .02, "brass", ends=False)
-            s.lathe(X, 4.62, z + Z, [(.03, 0), (.045, .02), (.07, .09), (.085, .16), (.07, .22), (.05, .25)], 10, "glow")
+            s.lathe(X, 4.62, z + Z, blown([(.03, 0), (.045, .02), (.07, .09), (.085, .16), (.07, .22), (.05, .25)], 2), 20, "glow")
     s.lamp(0, 4.35, z, WARM, 170, size=.4, group="lamps", glow=3.0)
 s.fx("dust", 0, 1.8, 0)
-with s.mover("clothes", .1, .014, -2.7, 25, ghost=True): sheet(s, "flat-coat", 0, 0, 0, 1.05, .96); hat(s, .75, 0, .35, 20, 0, 0, "ink", .165, .125)      # shown only when he throws them off
+with s.mover("clothes", .1, .014, -2.7, 25, ghost=True): sheet(s, "flat-coat", 0, 0, 0, 1.05, .96); hat(s, .75, 0, .35, 20, 0, 0, "charcoal", .165, .125)      # shown only when he throws them off
 
 s.data["bounds"] = [(-W / 2 + .02, D / 2 - .02), (W / 2 - .02, D / 2 - .02), (W / 2 - .02, -D / 2 + .02), (.78, -D / 2 + .02), (.78, KZ0 - .02), (KX - .02, KZ0 - .02), (KX - .02, KZ1 + .02), (-KX + .02, KZ1 + .02), (-KX + .02, KZ0 - .02), (-.78, KZ0 - .02), (-.78, -D / 2 + .02), (-W / 2 + .02, -D / 2 + .02)]
 s.data["ceiling"] = 3.5; s.data["camera"] = {"dist": 3.2, "fov": 56, "pitch": .13}

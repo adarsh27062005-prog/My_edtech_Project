@@ -104,7 +104,7 @@ const MANNERS: Record<string, Manner> = {
   pinky: { arms: 1.3, bounce: 1.35 }, bunty: { arms: 1.25, bounce: 1.25 }, boy: { arms: 1.25, bounce: 1.3 }, wren: { arms: 1.1, bounce: 1.12 }, griffin: { stride: 1.04, stoop: .03 },
 };
 /** Where a hand should be, seen from the chest (x = out to that side, y = up from the hips, z = forward). */
-export type Reach = { at: V3; elbow?: V3; twist?: number };
+export type Reach = { at: V3; elbow?: V3; twist?: number; /** Fingers closed round something. */ fist?: number };
 export type Pose = { sit?: number; crouch?: number; lean?: number; left?: Reach | null; right?: Reach | null; sway?: number; hunch?: number };
 export type Gesture = "none" | "talk" | "point" | "shrug" | "think" | "wave" | "show" | "reach";
 
@@ -120,7 +120,7 @@ export const POSES: Record<string, Pose> = {
   arms: { left: { at: [-.11, .27, .19], elbow: [1, -.7, .1], twist: .3 }, right: { at: [-.09, .24, .23], elbow: [1, -.7, .1], twist: .3 } },
   lean: { lean: .3, left: { at: [.2, .12, .34], elbow: [1, -.2, -.6] }, right: { at: [.2, .12, .34], elbow: [1, -.2, -.6] } },
   /** A torch held out in the right hand. */
-  torch: { right: { at: [.17, .19, .36], elbow: [.7, -.9, -.45] } },
+  torch: { right: { at: [.17, .19, .36], elbow: [.7, -.9, -.45], fist: 1 } },
   /** Bent low, going quietly. */
   sneak: { crouch: .42, lean: .18, hunch: .1 },
   sit: { sit: 1, left: { at: [.12, .05, .33], elbow: [.8, -.6, -.5] }, right: { at: [.12, .05, .33], elbow: [.8, -.6, -.5] } },
@@ -138,7 +138,7 @@ export class Person {
   look: THREE.Vector3 | null = null; pose: Pose = POSES.stand; talking = 0; fade = 1; /** Thinned out while they stand between the camera and the player. */ veil = 1; /** Kept out of walls as it walks. */ bound = false;
   onStep: ((e: StepEvent) => void) | null = null;
   /** How high the ground is where they stand. */ floor: ((x: number, z: number) => number) | null = null;
-  speed = 0; readonly light = skinLight(); private own = new Float32Array(64); private keys = new Keys(); readonly scale: number; radius = .3; /** Nobody walks through them, but they step aside: how much room they take. */ soft = 0; height = 1.74; private spread = 0; private belly = 0;
+  speed = 0; readonly light = skinLight(); private own = new Float32Array(64); /** The light on them just now, for what they carry. */ get parcel() { return this.own; } private keys = new Keys(); readonly scale: number; radius = .3; /** Nobody walks through them, but they step aside: how much room they take. */ soft = 0; height = 1.74; private spread = 0; private belly = 0;
   private rest!: Rest; private frame!: Frame; /** Bones the pose turns by itself; the others follow whatever they hang on. */ private driven: boolean[] = []; private hipsAt = new THREE.Vector3(); private chains: Record<string, number[]> = {}; private id: Record<string, number> = {}; private W: Record<string, THREE.Quaternion> = {}; private restQ: Record<string, THREE.Quaternion> = {};
   private meshes: THREE.SkinnedMesh[] = []; private toLight = { value: new THREE.Vector3(.4, 1, .3) }; private shade = { value: .4 };
   /** Speed the way they are heading, the heading itself, and a slow shuffle that needs no turning. */ private v = 0; private course = 0; private slip = { x: 0, z: 0 }; private wall = { x: 0, z: 0 }; private yawV = 0; private face = 0; private push = 0;
@@ -153,7 +153,7 @@ export class Person {
   /** Where they glance when nothing else holds their eye: an angle over the ground, or null. */ glance: number | null = null;
   private skirt: { a: number; n: THREE.Vector3; out: Spring; side: Spring; low: Spring; la: number; lb: number; ra: number; rb: number; ya: number; yb: number }[] = [];
   private strands: { names: string[]; p: THREE.Vector3[]; q: THREE.Vector3[]; len: number[]; front: number }[] = [];
-  private armW = [0, 0]; private armAt = [new THREE.Vector3(), new THREE.Vector3()]; private armTwist = [0, 0]; private gesture: Gesture = "none"; private gestureT = 0; private poseNow = { sit: 0, crouch: 0, lean: 0, hunch: 0 };
+  private armW = [0, 0]; private armAt = [new THREE.Vector3(), new THREE.Vector3()]; private armTwist = [0, 0]; /** Something in the world a hand holds: where it is just now (1 = the left hand, -1 = the right). */ grip: { at: THREE.Vector3; side: 1 | -1 } | null = null; private gripW = [0, 0]; private fist = [0, 0]; private gripAt = [new THREE.Vector3(), new THREE.Vector3()]; private gesture: Gesture = "none"; private gestureT = 0; private poseNow = { sit: 0, crouch: 0, lean: 0, hunch: 0 };
   private blinkAt = 1; private mouth = 0;
 
   /** Whether they stop light and stand in the depth picture: not while they are thinned out or unseen. */ private solid = { value: 1 };
@@ -404,14 +404,19 @@ export class Person {
       // free swing: the elbow follows the shoulder a little late
       const aj = i ? this.armJ.x : this.armJ.step(this.hopAt < 0 ? 0 : !this.airborne ? -.75 : this.hopV > 0 ? .5 : .2, 190, 18, dt), across = i === this.leadLeg ? -.85 : .75, hang = this.armS[i].step(clamp(-this.push * .028, -.3, .3) * (1 - .55 * run), 52, 6.5, dt), wide = this.spread, amp = Math.min(1.1, .4 + .6 * this.k) * M.arms, swing = lerp(-.02 + now * .31 * amp, lerp(-.24 + now * .56, -.16 + now * 1.02, sprint), run) + hang + .045 + chestX * .55 + still * .02 * Math.sin(t * .7 + i) + aj * (1 - this.leap * fl) + across * this.leap * fl, out = lerp(.13, lerp(.2, .36, sprint) + .14 * Math.max(0, -now), run) + shrug * .2 + (N.sit ? .1 : 0) + wide - sd * roll * .5 + fl * lerp(.5, .34, this.leap);
       const bend = lerp(.2 + .05 * w + .13 * amp * (w + late), lerp(1.5 + .26 * late, 1.62 + .5 * late, sprint), run) + Math.max(0, hang) * .5 + fl * lerp(1.15, .8, this.leap); a.set(Math.sin(out) * sd, -Math.cos(out) * Math.cos(swing), Math.cos(out) * Math.sin(swing)); const inward = lerp(.12, .30 + .16 * now, run) * sd * clamp(1 - wide * 5, .2, 1); b.set(Math.sin((out - wide) * .55 + wide * 1.15) * sd - inward * Math.sin(bend), -Math.cos(swing + bend), Math.sin(swing + bend)).normalize(); a.applyQuaternion(chest); b.applyQuaternion(chest);
-      const aw = this.armW[i];
+      const aw = this.armW[i], bow = (v: THREE.Vector3, ex: number, ey: number, ez: number, k: number) => {
+        let len = clamp(v.length(), .12, (la + lb) * .995); v.normalize(); const el = new THREE.Vector3(ex * sd, ey, ez).applyQuaternion(chest); el.addScaledVector(v, -el.dot(v)).normalize(); len = Math.max(len, Math.abs(la - lb) + .01);
+        const ca = clamp((la * la + len * len - lb * lb) / (2 * la * len), -1, 1), sa = Math.sqrt(1 - ca * ca), u1 = v.clone().multiplyScalar(ca).addScaledVector(el, sa), u2 = v.multiplyScalar(len).addScaledVector(u1, -la).normalize(); a.lerp(u1, k).normalize(); b.lerp(u2, k).normalize();
+      };
       if (aw > .003) {
         // reach: the wrist goes to a point measured from the hips' height, in front of the chest
-        const c0 = R.at[id.hips], tgt = new THREE.Vector3(this.armAt[i].x, c0.y + this.armAt[i].y - R.at[id.chest].y, this.armAt[i].z).applyQuaternion(chest).add(this.jointAt("chest", d.clone())); const v = tgt.sub(h); let len = clamp(v.length(), .12, (la + lb) * .995); v.normalize(); const el = new THREE.Vector3((want?.elbow?.[0] ?? 1) * sd, want?.elbow?.[1] ?? -.8, want?.elbow?.[2] ?? -.3).applyQuaternion(chest); el.addScaledVector(v, -el.dot(v)).normalize(); len = Math.max(len, Math.abs(la - lb) + .01);
-        const ca = clamp((la * la + len * len - lb * lb) / (2 * la * len), -1, 1), sa = Math.sqrt(1 - ca * ca), u1 = v.clone().multiplyScalar(ca).addScaledVector(el, sa), u2 = v.multiplyScalar(len).addScaledVector(u1, -la).normalize(); const s1 = ease(0, 1, aw); a.lerp(u1, s1).normalize(); b.lerp(u2, s1).normalize();
+        const c0 = R.at[id.hips], tgt = new THREE.Vector3(this.armAt[i].x, c0.y + this.armAt[i].y - R.at[id.chest].y, this.armAt[i].z).applyQuaternion(chest).add(this.jointAt("chest", d.clone())); bow(tgt.sub(h), want?.elbow?.[0] ?? 1, want?.elbow?.[1] ?? -.8, want?.elbow?.[2] ?? -.3, ease(0, 1, aw));
       }
+      // a hand on something in the world: the palm goes there, as far as the arm reaches
+      const palm = (id["fingers" + S] === undefined ? .07 : R.off[id["fingers" + S]].length()) + .012, G3 = this.gripAt[i], held = this.grip?.side === sd ? this.grip.at : null; if (held) { const co = Math.cos(this.yaw) / this.scale, si = Math.sin(this.yaw) / this.scale, o = this.root.position, gx = held.x - o.x, gz = held.z - o.z; G3.set(gx * co - gz * si, (held.y - o.y) / this.scale, gx * si + gz * co); }
+      const span = held ? G3.distanceTo(h) : 9, gw = (this.gripW[i] = damp(this.gripW[i], held && G3.z > .05 && span < (la + lb + palm) * 1.4 ? 1 : 0, 7, dt)); if (gw > .003) { const v = G3.clone().sub(h); bow(v.multiplyScalar(Math.max(.1, 1 - palm / Math.max(.01, v.length()))), .5, -1, -.1, ease(0, 1, gw)); }
       const hinge = new THREE.Vector3().crossVectors(a, b).negate(); const cx = X.clone().applyQuaternion(chest); if (hinge.length() < .12) hinge.copy(cx); else { hinge.normalize(); if (hinge.dot(cx) < -.2) hinge.lerp(cx, .4); } const mild = cx.clone().lerp(hinge, .75).normalize();
-      this.set("upperArm" + S, limb(a, mild, q).multiply(this.restQ["upperArm" + S])); this.set("foreArm" + S, limb(b, mild, q).multiply(this.restQ["foreArm" + S])); this.inherit("hand" + S, q.setFromAxisAngle(d.copy(R.off[id["hand" + S]]).normalize(), this.armTwist[i] * aw * sd).multiply(q2.setFromAxisAngle(X, -.08 - .10 * w + late * .1 * (1 - run)))); if (id["fingers" + S] !== undefined) this.inherit("fingers" + S, q.setFromEuler(e.set(-.10, 0, -sd * lerp(lerp(.32, .75, run * w), .42, aw))));
+      this.set("upperArm" + S, limb(a, mild, q).multiply(this.restQ["upperArm" + S])); this.set("foreArm" + S, limb(b, mild, q).multiply(this.restQ["foreArm" + S])); this.inherit("hand" + S, q.setFromAxisAngle(d.copy(R.off[id["hand" + S]]).normalize(), this.armTwist[i] * aw * (1 - gw) * sd).multiply(q2.setFromAxisAngle(X, -.08 - .10 * w + late * .1 * (1 - run)))); if (id["fingers" + S] !== undefined) this.inherit("fingers" + S, q.setFromEuler(e.set(-.10, 0, -sd * lerp(lerp(lerp(.32, .75, run * w), .42, aw), 1.2, Math.max(gw, (this.fist[i] = damp(this.fist[i], want?.fist ?? 0, 7, dt)))))));
     });
     this.cloth(dt, w, run, this.push, v * this.yawV); this.hair(dt);
     // ---------------- face

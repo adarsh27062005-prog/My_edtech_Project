@@ -7,13 +7,14 @@ import { Floor } from "./floor";
 import { PIPE } from "./glsl";
 import { Input } from "./input";
 import { join, leaveTextures, Mood, picsOf, sky, texture, texturesReady, tilesOf, worldMaterial, type Joined, type Lightmaps } from "./paint";
-import { LOOKS } from "./looks";
+import { LOOKS, OUTSIDE } from "./looks";
 import { ease, leaveBodies, Person, wrap, type StepEvent } from "./person";
 import { gauge, Picture, type Tier } from "./picture";
 import { loadPlace, peek, probeLight, type PlaceFile, type V2 } from "./place";
 import { dressing, Plants } from "./plants";
 import { depthMaterial, firstMaterial, LAYER } from "./shadow";
 import { skyOf, type Sky } from "./sky";
+import { Cut, watch } from "./squares";
 import { early, leaveTools, lightLayers, Pics, tileFiles, Tiles, type Layers } from "./tiles";
 
 // One stage runs all three chapters: it holds the place, the people in it, the camera and the clock.
@@ -42,7 +43,7 @@ export class Stage {
 
   constructor(private host: HTMLElement) {
     const low = this.tier === "low", r = (this.renderer = new THREE.WebGLRenderer({ antialias: low, stencil: low, depth: low, powerPreference: "high-performance", alpha: false })); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; this.picture = new Picture(r, this.scene, this.mood, this.tier, this.beat);
-    const c = r.domElement; c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none"; host.append(c); this.input = new Input(c); this.eye.cam.layers.enable(1); this.prints.mesh.layers.set(1); this.glints.mesh.layers.set(1); this.puffs.mesh.layers.set(1); this.prints.floor = this.high; this.scene.add(this.prints.mesh, this.glints.mesh, this.puffs.mesh); this.scene.matrixWorldAutoUpdate = true;
+    const c = r.domElement; c.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none"; host.append(c); this.input = new Input(c); this.eye.cam.layers.enable(1); this.prints.mesh.layers.set(1); this.glints.mesh.layers.set(1); this.puffs.mesh.layers.set(1); this.prints.floor = this.high; this.scene.add(this.prints.mesh, this.glints.mesh, this.puffs.mesh); this.scene.matrixWorldAutoUpdate = true; this.scene.onBeforeRender = (_r, _s, cam) => watch(cam);
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(host); this.resize();
     this.input.onLook = (x, y) => this.eye.turn(x, y); this.input.onZoom = (k) => this.eye.zoom(k); this.input.onTap = (x, y, d) => this.tap(x, y, d); this.input.onHover = (x, y) => { this.hover = [x, y]; }; this.input.onJump = () => { if (!this.eye.busy && this.player?.jump()) this.onJump?.(); };
     this.last = performance.now(); const loop = (now: number) => { this.raf = requestAnimationFrame(loop); if (!this.beat.due(now)) return; const took = Math.min(.1, (now - this.last) / 1000); this.last = now; if (this.paused || document.hidden) return;
@@ -66,7 +67,7 @@ export class Stage {
   // ------------------------------------------------------------ places
   /** The pictures a place is painted and lit with, and how large this machine wants its surfaces. */
   private async needs(name: string, f: Pick<PlaceFile, "info" | "light">, kinds: string[]) {
-    const n = Math.ceil(f.light.glow.length / 3), grown = await dressing(f); return { tiles: [...new Set([...tilesOf(kinds), ...grown.tiles])], size: PIPE.fine ? 1024 : 512, pics: [...new Set([...picsOf(kinds), ...grown.pics])], lights: [`${name}-light`, ...Array.from({ length: n }, (_, i) => `${name}-glow${i}`), ...(f.light.dir ? [`${name}-dir`, ...(n ? [`${name}-gdir`] : [])] : [])] };
+    const n = Math.ceil(f.light.glow.length / 3), grown = await dressing(f); return { tiles: [...new Set([...tilesOf(kinds), ...grown.tiles])], size: PIPE.fine ? 1024 : 512, pics: [...new Set([...picsOf(kinds), ...grown.pics, ...(kinds.some((k) => k.startsWith("room:out")) ? (OUTSIDE[name] ?? []).slice(1) as string[] : [])])], lights: [`${name}-light`, ...Array.from({ length: n }, (_, i) => `${name}-glow${i}`), ...(f.light.dir ? [`${name}-dir`, ...(n ? [`${name}-gdir`] : [])] : [])] };
   }
   private fetched = new Set<string>();
   /** Fetch a place before anybody goes there, with what the line has to spare: going in then takes a moment and not a download. */
@@ -83,15 +84,15 @@ export class Stage {
   /** Open a place. Its people and things are the chapter's business. */
   async open(name: string, opts: { snow?: boolean; rain?: boolean } = {}) {
     const f = await fetchPlace(name), info = f.info, rich = this.tier === "high", low = this.tier === "low", need = await this.needs(name, f, f.parts.flatMap((p) => p.materials)); if (this.gone) return;
-    const [tiles, pictures, lights] = await Promise.all([Tiles.make(this.renderer, need.tiles, need.size), Pics.make(this.renderer, need.pics, low), lightLayers(this.renderer, need.lights, rich ? f.light.size : Math.min(1024, f.light.size))]), L: Lightmaps = { layers: lights.texture, max: f.light.max, glowMax: f.light.glow, dir: !!f.light.dir }; if (this.gone) return;
+    const [tiles, pictures, lights] = await Promise.all([Tiles.make(this.renderer, need.tiles, need.size), Pics.make(this.renderer, need.pics, low), lightLayers(this.renderer, need.lights, rich ? f.light.size : Math.min(1024, f.light.size))]), L: Lightmaps = { layers: lights.texture, max: f.light.max, glowMax: f.light.glow, dir: !!f.light.dir }; pictures.outside = OUTSIDE[name]; if (this.gone) return;
     const group = new THREE.Group(), sway = { value: 0 }, movers: Record<string, THREE.Object3D> = {}, all = new THREE.Box3();
     // One material for each kind of paint and one for each kind of depth, shared by every part of the place.
     const paints = new Map<string, THREE.ShaderMaterial>(), firsts = [firstMaterial()], darks = [depthMaterial(), depthMaterial({ pics: pictures.layers.texture, sway }), depthMaterial({ wind: true, sway })];
     for (const p of f.parts) {
-      const m = p.name.startsWith("mover:") ? info.movers[p.name.slice(6)] : null, box = new THREE.Group(), { traits, plain } = join(p, tiles, pictures, !low), mesh = new THREE.Mesh(p.geometry, traits.map((t) => { const k = `${p.lit} ${t.key}`; let w = paints.get(k); if (!w) paints.set(k, (w = worldMaterial(t, this.mood, L, p.lit, sway, tiles, pictures))); return w; })); mesh.layers.enable(LAYER.look); mesh.frustumCulled = !!m; box.add(mesh);
+      const m = p.name.startsWith("mover:") ? info.movers[p.name.slice(6)] : null, box = new THREE.Group(), { traits, plain, field, runs, bare } = join(p, tiles, pictures, !low), mesh = new Cut(p.geometry, traits.map((t) => { const k = `${p.lit} ${t.key}`; let w = paints.get(k); if (!w) paints.set(k, (w = worldMaterial(t, this.mood, L, p.lit, sway, tiles, pictures))); return w; }), field, runs); mesh.layers.enable(LAYER.look); mesh.frustumCulled = !!m; box.add(mesh);
       if (!low) {
         // The same shape twice more without paint: first of all in the picture, so nothing hidden is painted, and for depth pictures.
-        const first = new THREE.Mesh(plain, firsts), dark = new THREE.Mesh(plain, darks); first.renderOrder = -20; first.layers.set(1); dark.layers.set(LAYER.depth); dark.layers.enable(m?.ghost ? LAYER.caster : LAYER.still); first.frustumCulled = dark.frustumCulled = !!m; box.add(first, dark);
+        const first = new Cut(plain, firsts, field, bare), dark = new Cut(plain, darks, field, bare); first.renderOrder = -20; first.layers.set(1); dark.layers.set(LAYER.depth); dark.layers.enable(m?.ghost ? LAYER.caster : LAYER.still); first.frustumCulled = dark.frustumCulled = !!m; box.add(first, dark);
       }
       if (m) { box.position.set(...m.at); box.rotation.y = (m.ry * Math.PI) / 180; movers[p.name.slice(6)] = box; } else { if (!p.geometry.boundingBox) p.geometry.computeBoundingBox(); all.union(p.geometry.boundingBox!); } group.add(box);
     }
@@ -131,12 +132,17 @@ export class Stage {
       q.pos.x += (ux + uz * side * turn) * k; q.pos.z += (uz - ux * side * turn) * k; F.settle(q.pos, .22);
     }
   }
-  /** The view turns freely, so friends end up in front of the lens: let the player be seen through them. In a talk, anyone before the one it looks at steps out of the picture. */
+  private cuts = 0;
+  /**
+   * The view turns freely, so friends end up in front of the lens: let the player be seen through them. In a talk, anyone before the one it looks at steps out of the picture.
+   * They are there or they are out of the way, nothing between: somebody half there looks like the man this story is about. After a cut it holds from the first picture.
+   */
   private unveil(dt: number) {
+    const jump = this.cuts !== this.eye.cuts; this.cuts = this.eye.cuts;
     const p = this.player!, c = this.eye.cam.position, dx = p.pos.x - c.x, dz = p.pos.z - c.z, L2 = dx * dx + dz * dz || 1, on = !this.hidden && !this.eye.busy, aim = this.eye.aim, ax = aim ? aim.x - c.x : 0, az = aim ? aim.z - c.z : 0, A = Math.hypot(ax, az); for (const q of this.people.values()) {
-      let want = 1; if (aim && A > .3 && A < 5) { const x = q.pos.x - c.x, z = q.pos.z - c.z, t = (x * ax + z * az) / (A * A), tall = q.pos.y + q.height * q.scale + .1; if (Math.hypot(q.pos.x - aim.x, q.pos.z - aim.z) > .4) { if (t > 0 && t < .92 && c.y + (aim.y - c.y) * t < tall) want = ease(.18, .32, Math.abs(x * az - z * ax) / A); if (c.y < tall) want = Math.min(want, ease(.45, .72, Math.hypot(x, z))); } }
-      if (on) { const x = q.pos.x - c.x, z = q.pos.z - c.z, t = (x * dx + z * dz) / L2; if (t > -.1 && t < .88 && c.y + (p.pos.y + 1.3 - c.y) * t < q.pos.y + q.height * q.scale + .1) want = .16 + .84 * ease(.26, .48, Math.abs(x * dz - z * dx) / Math.sqrt(L2)); if (c.y < q.pos.y + q.height * q.scale + .12) want = Math.min(want, .16 + .84 * ease(.34, .68, Math.hypot(x, z))); /* beside the lens a face would fill the picture */ }
-      q.veil += (want - q.veil) * Math.min(1, dt * (want < q.veil ? 9 : 5));
+      let open = 1; if (aim && A > .3 && A < 5) { const x = q.pos.x - c.x, z = q.pos.z - c.z, t = (x * ax + z * az) / (A * A), tall = q.pos.y + q.height * q.scale + .1; if (Math.hypot(q.pos.x - aim.x, q.pos.z - aim.z) > .4) { if (t > 0 && t < .92 && c.y + (aim.y - c.y) * t < tall) open = ease(.18, .32, Math.abs(x * az - z * ax) / A); if (c.y < tall) open = Math.min(open, ease(.45, .72, Math.hypot(x, z))); } }
+      if (on) { const x = q.pos.x - c.x, z = q.pos.z - c.z, t = (x * dx + z * dz) / L2; if (t > -.1 && t < .88 && c.y + (p.pos.y + 1.3 - c.y) * t < q.pos.y + q.height * q.scale + .1) open = Math.min(open, ease(.26, .48, Math.abs(x * dz - z * dx) / Math.sqrt(L2))); if (c.y < q.pos.y + q.height * q.scale + .12) open = Math.min(open, ease(.34, .68, Math.hypot(x, z))); /* beside the lens a face would fill the picture */ }
+      const want = open > (jump ? .5 : q.veil > .5 ? .35 : .65) ? 1 : on ? .16 : 0; q.veil = jump ? want : q.veil + (want - q.veil) * Math.min(1, dt * (want < q.veil ? 9 : 5) * (on ? 1 : 1.7));
     }
   }
   remove(id: string) { this.people.get(id)?.dispose(); this.people.delete(id); }

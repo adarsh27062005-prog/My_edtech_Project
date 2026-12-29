@@ -1,5 +1,6 @@
 import type { Grade } from "./film";
 import type { V3 } from "./place";
+import type { Outside } from "./tiles";
 
 // How each place is photographed: exposure, colour grade, glow, mist. Numbers are tuned by eye against the
 // painted portraits, so people in the talk box and people in the world belong together.
@@ -29,3 +30,7 @@ export const LOOKS: Record<string, Look> = {
   // chapter 3: the fair. Moonlight and a few oil lamps while the power is off; bulbs in every colour when it is back.
   mela: { grade: { exposure: 1.86, gain: [.88, .97, 1.16], contrast: .19, lift: [0, .002, .010], air: .7 }, then: { exposure: .98, gain: [1, .985, 1.02], contrast: .18, lift: [.001, .002, .007], air: .6, fill: [.030, .036, .060] }, high: { exposure: 1.16, gain: [1.02, .985, 1.02], contrast: .24, bloom: .11, streak: .16, air: .16, fill: [.018, .024, .050], fog: [.013, .019, .052] }, fill: [.030, .040, .070], moths: true, flies: { many: 70, box: [[-34, .3, -36], [34, 2.6, 34]] }, leaves: { many: 12, tint: [[.30, .20, .06], [.16, .20, .06]] } },
 };
+
+/** What the rooms see through their windows (pictures taken by art-source/3d/views.py). */
+const ROW: Outside = [0, "view-row", "view-row-day"], LANE: Outside = [.5, "view-lane"], FLATS: Outside = [1, "view-flats"];
+export const OUTSIDE: Record<string, Outside> = { "drury-lane": [0, "view-row"], store: ROW, "inn-bar": LANE, "inn-room": LANE, study: LANE, jaffers: LANE, den: FLATS, hall: FLATS };

@@ -5,19 +5,43 @@ from rooms import *
 BULB = (1, .62, .27); TUBE = (.72, .9, 1.0); RED = (1, .07, .03); GREEN = (.25, 1, .4); NIGHT = (.34, .48, .95)
 
 
+def pear(r):
+    """The glass of a bulb whose widest part has the radius r: a round belly that runs into a neck."""
+    return [(r * math.cos(a), r * (1.15 + 1.15 * math.sin(a))) for a in (math.radians(-90 + 13 * i) for i in range(9))] + [(r * q, r * h) for q, h in blown([(.90, 1.68), (.74, 2.06), (.52, 2.48), (.40, 2.80), (.36, 3.1)], 2)]
+
+
 def bulb(s, x, y, z, group=None, power=26, glow=.9, cord=0., color=BULB, r=.042, light=True):
     """A bare bulb. y = its middle. cord = how far up its wire runs."""
     with s.props():
-        s.lathe(x, y - r * 1.25, z, [(0, 0), (r * .7, r * .35), (r, r * 1.2), (r * .72, r * 2.1), (r * .4, r * 2.7), (r * .36, r * 3.1)], 10, "glow"); s.lathe(x, y + r * 1.6, z, [(r * .5, 0), (r * .55, r * .3), (r * .45, r * 1.5), (.008, r * 1.8)], 8, "brass")
+        s.lathe(x, y - r * 1.25, z, pear(r), 22, "glow"); s.lathe(x, y + r * 1.6, z, [(r * .44, 0), (r * .5, r * .12), (r * .5, r * 1.3), (r * .4, r * 1.5), (.008, r * 1.8)], 16, "brass")
         if cord: s.tube((x, y + r * 3.2, z), (x, y + cord, z), .008, seg=5, mat="black", caps="")
     if light: s.lamp(x, y - .02, z, color, power, .05, group=group, glow=glow)
     elif glow: s.fx("glow", x, y, z, size=glow, color=[round(c, 3) for c in color], **({"group": group} if group else {}))
 
 
+LETTERS = {  # strokes of a letter one unit high round its middle
+    "A": [[(-.36, -.5), (0, .5), (.36, -.5)], [(-.23, -.14), (.23, -.14)]],
+    "B": [[(-.30, -.5), (-.30, .5), (.06, .5), (.22, .44), (.28, .27), (.22, .10), (.06, .03), (-.30, .03)], [(.06, .03), (.27, -.05), (.34, -.24), (.27, -.43), (.06, -.5), (-.30, -.5)]],
+    "C": [[(.40 * math.cos(a), .5 * math.sin(a)) for a in (math.radians(48 + 22 * i) for i in range(13))]],
+    "1": [[(-.18, .30), (.05, .5), (.05, -.5)]],
+    "2": [[(-.28, .26), (-.20, .43), (0, .5), (.20, .43), (.28, .25), (.22, .06), (-.30, -.5), (.31, -.5)]],
+    "3": [[(-.26, .39), (-.08, .5), (.14, .46), (.25, .29), (.16, .11), (-.05, .04)], [(-.05, .04), (.20, -.05), (.30, -.24), (.18, -.44), (-.06, -.5), (-.30, -.38)]],
+    "4": [[(.13, -.5), (.13, .5), (-.33, -.20), (.35, -.20)]],
+}
+
+
+def letter(s, ch, x, y, z, h, mat="black", w=.13):
+    """A raised letter or number on a plate that faces +z. h = its height, w = the width of a stroke as a share of it."""
+    with s.props():
+        for line in LETTERS[ch]:
+            for a, b in zip(line, line[1:]): up = abs(a[0] - b[0]) < 1e-6; s.beam((x + a[0] * h, y + a[1] * h, z), (x + b[0] * h, y + b[1] * h, z), w * h if up else .012, .012 if up else w * h, mat, ends=False)
+            for p in line: s.tube((x + p[0] * h, y + p[1] * h, z - .006), (x + p[0] * h, y + p[1] * h, z + .006), w * h * .5, seg=12, mat=mat, caps="b")
+
+
 def cage(s, x, y, z=.0, group=None, power=60, glow=1.3, color=BULB):
     """A workshop lamp in a wire cage on a wall facing +z. y = its top."""
     with s.props():
-        s.box(x, y - .04, z + .05, .12, .14, .1, "iron"); s.lathe(x, y - .1, z + .13, [(.075, 0), (.08, .02), (.05, .07), (.02, .09)], 10, "iron"); s.lathe(x, y - .34, z + .13, [(0, 0), (.045, .03), (.055, .12), (.05, .24)], 10, "glow")
+        s.box(x, y - .04, z + .05, .12, .14, .1, "iron"); s.lathe(x, y - .1, z + .13, [(.075, 0), (.08, .02), (.05, .07), (.02, .09)], 18, "iron"); s.lathe(x, y - .34, z + .13, blown([(0, 0), (.045, .025), (.055, .12), (.05, .24)], 3), 20, "glow")
         for i in range(6): a = i / 6 * math.tau; c, k = math.cos(a) * .072, math.sin(a) * .072; s.beam((x + c, y - .1, z + .13 + k), (x + c * .75, y - .36, z + .13 + k * .75), .009, .009, "iron")
         s.lathe(x, y - .24, z + .13, [(.072, 0), (.078, .008), (.072, .016)], 12, "iron"); s.lathe(x, y - .375, z + .13, [(0, 0), (.055, .012), (.05, .02)], 10, "iron")
     s.lamp(x, y - .24, z + .24, color, power, .08, group=group, glow=glow)
@@ -27,7 +51,7 @@ def sconce(s, x, y, z=0., group=None, power=34, glow=1.1):
     """A brass wall light with a cloth shade."""
     with s.props():
         s.lathe(x, y - .16, z + .02, [(.02, 0), (.05, .03), (.055, .1), (.02, .16)], 10, "brass"); s.beam((x, y - .1, z + .03), (x, y - .1, z + .15), .018, .018, "brass"); s.beam((x, y - .1, z + .15), (x, y + .02, z + .15), .018, .018, "brass")
-        s.lathe(x, y, z + .15, [(.1, 0), (.062, .16), (.055, .16), (.092, 0)], 14, "glow")
+        s.lathe(x, y, z + .15, [(.1, 0), (.062, .16), (.055, .16), (.092, 0)], 26, "glow")
     s.lamp(x, y + .02, z + .3, BULB, power, .07, group=group, glow=glow)
 
 

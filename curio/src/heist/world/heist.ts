@@ -6,6 +6,7 @@ import { SETS, TIPS, type Station } from "./staging";
 import { useWalk } from "./state";
 import { Director, type View } from "@/world/director";
 import { headlamps } from "@/world/fx";
+import { Torch } from "@/world/held";
 import { ease, POSES, type Person } from "@/world/person";
 import { fetchPlace, type Near, type Stage, type Thing } from "@/world/stage";
 import type { V2, V3 } from "@/world/place";
@@ -36,13 +37,13 @@ export class HeistWorld extends Director {
   private room = -1; private beat = -1; private station = ""; private target: Station | null = null;
   private subs: (() => void)[] = [];
   private party: Party[] = [];
-  private guard: Person | null = null; private round = 0; private exposure = 0; private caughtTimes = 0; private catching = false; private sneaking = false;
+  private guard: Person | null = null; /** What the guard holds, and where its light begins. */ private lamp: Torch; private readonly lens = new THREE.Vector3(); private round = 0; private exposure = 0; private caughtTimes = 0; private catching = false; private sneaking = false;
   private beams: Record<string, THREE.Mesh[]> = {}; private graph: THREE.Group | null = null; private cutting = false; private point: V2 = [0, 0];
   private idle = 0; private led = false; private siren = 0; private nearThing: Thing | null = null; private lastNear = ""; private speaker: Person | null = null; private riding = false; /** The lamps of the taxi, out of sight until it drives. */ private lamps: THREE.Group | null = null;
   /** The opening screen is up: nobody walks. */ private title = false; /** The place has been played in: open it afresh for the next room. */ private used = false;
 
   constructor(stage: Stage) {
-    super(stage);
+    super(stage); this.lamp = new Torch(stage.mood); stage.scene.add(this.lamp.root);
     stage.onNear = (n) => this.near(n); stage.onStep = (e) => { const p = stage.player; if (e.who === p || (p && Math.hypot(e.x - p.pos.x, e.z - p.pos.z) < 5 && Math.random() < .5)) this.footfall(e.who.speed); };
     stage.onHover = (t, x, y) => { const { w, h } = stage.size, W = useWalk.getState(); if (!t || W.open || W.tip) { if (W.hover) useWalk.setState({ hover: null }); return; } useWalk.setState({ hover: { label: t.label, kind: t.kind, x: (x / w) * 100, y: (y / h) * 100, use: () => undefined } }); };
     stage.input.onUse = () => this.use(true);
@@ -51,7 +52,7 @@ export class HeistWorld extends Director {
     const land = stage.onHop; stage.onHop = (w, what, hard) => { land?.(w, what, hard); if (what === "down") this.noise = .7; };
     window.addEventListener("keydown", this.onKey); useWalk.setState({ open: false, simple: false, task: null, near: null, hover: null, line: null, tip: null, seen: null, toast: null, controls: false }); if (useHeist.getState().screen === "room") void this.show(); else void this.opening();
   }
-  dispose() { this.subs.forEach((f) => f()); window.removeEventListener("keydown", this.onKey); this.dropGraph(); useWalk.setState({ near: null, hover: null, seen: null, tip: null, toast: null }); super.dispose(); }
+  dispose() { this.subs.forEach((f) => f()); window.removeEventListener("keydown", this.onKey); this.dropGraph(); this.lamp.dispose(); useWalk.setState({ near: null, hover: null, seen: null, tip: null, toast: null }); super.dispose(); }
   protected get surface() { return this.stage.underfoot === "wet" ? "wet" as const : this.room === 4 ? "wood" as const : "stone" as const; }
   /** Past the guard they go bent low and slowly; running or jumping makes a noise. */
   private creep(on: boolean) { this.sneaking = this.stage.quiet = on; this.noise = 0; const p = this.stage.player; if (p) p.pose = on ? POSES.sneak : POSES.stand; }
@@ -207,10 +208,10 @@ export class HeistWorld extends Director {
 
   // ------------------------------------------------------------ the guard in the garden
   private patrol(dt: number) {
-    const g = this.guard, p = this.stage.player, way = this.here.patrol, T = this.stage.mood.u; if (!g || !way || !p) { T.uTorchAt.value.w = 0; return; }
+    const g = this.guard, p = this.stage.player, way = this.here.patrol, T = this.stage.mood.u; if (!g || !way || !p) { T.uTorchAt.value.w = 0; this.lamp.drop(); return; }
     const easy = Math.min(this.caughtTimes, 4), t = this.stage.time; g.want.x = g.want.z = 0;
     if (!this.catching && easy < 4) { const w = way[this.round % way.length], dx = w[0] - g.pos.x, dz = w[1] - g.pos.z, d = Math.hypot(dx, dz); if (d < .25) this.round++; else { const s = .95 - easy * .12; g.want.x = (dx / d) * s; g.want.z = (dz / d) * s; } }
-    const swing = this.catching ? 0 : Math.sin(t * .9) * .42, yaw = g.yaw + swing, dir = new THREE.Vector3(Math.sin(yaw), -.2, Math.cos(yaw)).normalize(), reach = 7.2 - easy * .8; T.uTorchAt.value.set(g.pos.x + Math.sin(yaw) * .35, g.pos.y + 1.15, g.pos.z + Math.cos(yaw) * .35, reach); T.uTorchDir.value.copy(dir); T.uTorchColor.value.setRGB(1.5, 1.2, .72); T.uTorchCone.value.set(.86, .97);
+    const swing = this.catching ? 0 : Math.sin(t * .9) * .42, yaw = g.yaw + swing, dir = new THREE.Vector3(Math.sin(yaw), -.2, Math.cos(yaw)).normalize(), reach = 7.2 - easy * .8; g.pose = POSES.torch; const o = this.lens; if (!this.lamp.hold(g, dir, 1, o)) o.set(g.pos.x + Math.sin(yaw) * .35, g.pos.y + 1.15, g.pos.z + Math.cos(yaw) * .35); T.uTorchAt.value.set(o.x, o.y, o.z, reach); T.uTorchDir.value.copy(dir); T.uTorchColor.value.setRGB(1.5, 1.2, .72); T.uTorchCone.value.set(.86, .97);
     if (!this.sneaking || this.busy) return; const dx = p.pos.x - g.pos.x, dz = p.pos.z - g.pos.z, d = Math.hypot(dx, dz), inYard = p.pos.z < -.5, cos = (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / (d || 1), clear = this.stage.place!.floor.sight(g.pos.x, g.pos.z, p.pos.x, p.pos.z, .7, .05) > .96;
     const lit = inYard && clear && ((cos > .87 && d < reach * .8) || d < .95), loud = inYard && ((p.speed > 2.2 && d < 4.2) || (this.noise > 0 && d < 5)); this.noise = Math.max(0, this.noise - dt); this.exposure = Math.max(0, Math.min(1, this.exposure + dt * (lit ? (d < 2.6 ? 2.4 : 1.35) : loud ? .8 : -.55))); const shown = Math.round(this.exposure * 20) / 20; if (useWalk.getState().seen !== shown) useWalk.setState({ seen: shown }); if (this.exposure >= 1) this.caught();
   }

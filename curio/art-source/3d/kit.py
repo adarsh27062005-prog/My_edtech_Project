@@ -26,6 +26,15 @@ def bare(name):
 
 
 # Metres covered by one repeat of a painted tile, and its average colour for bounced light.
+
+def blown(points, n=4):
+    """A profile without corners through these points (radius, height), n pieces between each two: glass, for lathe()."""
+    P = [points[0]] + list(points) + [points[-1]]; out = []
+    for a, b, c, d in zip(P, P[1:], P[2:], P[3:]):
+        for i in range(n):
+            t = i / n; out.append(tuple(max(0, .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3)) if k == 0 else .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3) for k in (0, 1)))
+    return out + [tuple(points[-1])]
+
 class Sizes(dict):
     """Metres one painted tile covers."""
     def get(self, k, d=None): return dict.get(self, bare(k) if isinstance(k, str) else k, d)
@@ -196,9 +205,9 @@ class Set:
 
     def picture(self, name, x, y, z, w, h, depth=0, side="timber", ry=0, flip=False):
         """A painted cut-out (window, door, sign) standing up from its bottom middle, optionally as thick as `depth`.
-        Where fronts.py has a model of it, the model stands there instead."""
-        import fronts
-        made = fronts.MODELS.get(name[4:]) if name.startswith("pic:") else None
+        Where fronts.py, machines.py or wares.py has a model of it, the model stands there instead."""
+        import fronts, machines, wares
+        made = fronts.MODELS.get(name[4:]) if name.startswith(("pic:", "cut:")) else None
         if made:
             with self.at(x, y, z + depth, ry), self.mirror(flip): made(self, w, h, name[4:])
             if depth:
@@ -332,7 +341,7 @@ class Set:
 def to_blender(p): return (p[0], -p[2], p[1])
 
 
-COLOR = {"ember": (.05, .03, .02), "lacquer": (.012, .012, .014), "cab": (.70, .40, .035), "tyre": (.022, .022, .023), "lens": (.62, .62, .58), "tail": (.30, .012, .01), "fairground": (.330, .170, .061), "canvas": (.6, .52, .38), "print": (.42, .1, .07), "plank": (.12, .27, .27), "stone": (.52, .46, .36), "floor": (.36, .22, .11), "slate": (.22, .3, .42), "trodden": (.72, .78, .9), "plaster": (.72, .62, .44), "timber": (.13, .09, .06), "road": (.36, .3, .26), "thatch": (.42, .32, .16), "brick": (.42, .16, .1), "ashlar": (.42, .4, .34), "snow": (.82, .87, .95), "hedge": (.2, .28, .26), "iron": (0.035, 0.036, 0.045), "panel": (0.18, 0.09, 0.03), "flag": (0.34, 0.3, 0.23), "quilt": (0.25, 0.19, 0.16), "lime": (0.55, 0.54, 0.51), "damask": (0.05, 0.06, 0.03), "marble": (0.32, 0.29, 0.23), "velvet": (0.09, 0.01, 0.02), "leather": (0.11, 0.06, 0.03), "stock": (0.19, 0.13, 0.06), "setts": (0.08, 0.1, 0.14), "paving": (0.18, 0.19, 0.19), "charred": (0.08, 0.05, 0.03), "brass": (0.42, 0.27, 0.08), "glass": (0.1, 0.16, 0.16), "white": (0.8, 0.78, 0.72), "black": (0.012, 0.012, 0.014), "red": (0.42, 0.05, 0.035), "green": (0.05, 0.16, 0.09), "blue": (0.05, 0.1, 0.26), "cream": (0.66, 0.56, 0.38), "wax": (0.75, 0.68, 0.5), "linen": (0.62, 0.57, 0.47), "ember": (0.5, 0.12, 0.03), "ash": (0.12, 0.11, 0.11), "paper": (0.66, 0.58, 0.42), "silver": (0.4, 0.41, 0.42), "pink": (0.62, 0.16, 0.28), "yellow": (0.7, 0.45, 0.06), "purple": (0.22, 0.06, 0.28), "copper": (0.40, 0.16, 0.07), "ironwork": (0.09, 0.15, 0.18), "skin": (0.3, 0.15, 0.08), "steel": (0.2, 0.22, 0.25), "rope": (0.36, 0.26, 0.14), "teal": (0.05, 0.24, 0.24), "orange": (0.62, 0.2, 0.03), "brown": (0.12, 0.06, 0.03), "lead": (0.04, 0.042, 0.05), "oak": (0.17, 0.085, 0.036), "walnut": (0.085, 0.042, 0.022), "soot": (0.018, 0.016, 0.016), "bark": (0.1, 0.065, 0.04), "bottle": (0.035, 0.075, 0.03), "amber": (0.2, 0.085, 0.015), "pewter": (0.23, 0.25, 0.28), "enamel": (0.42, 0.33, 0.16), "maroon": (0.16, 0.022, 0.03), "navy": (0.03, 0.045, 0.11), "tan": (0.36, 0.24, 0.12), "ink": (0.015, 0.018, 0.05), "felt": (0.13, 0.08, 0.045), "greatcoat": (0.085, 0.085, 0.07), "charcoal": (0.05, 0.05, 0.055), "flesh": (0.52, 0.27, 0.17), "slab": (0.3, 0.3, 0.29), "water": (0.05, 0.09, 0.13), "moss": (0.09, 0.13, 0.04), "mud": (.16, .11, .07), "steam": (.24, .28, .30), "portland": (.24, .22, .18), "sootbrick": (.03, .024, .022), "concrete": (.21, .21, .2), "stucco": (.67, .58, .42), "steelplate": (.04, .065, .086), "leaves": (.048, .083, .025), "asphalt": (.081, .073, .062), "tin": (.21, .19, .16), "tarp": (.017, .075, .2), "bamboo": (.42, .22, .06), "culm": (.535, .379, .124), "turf": (.103, .100, .036), "lane": (.428, .286, .149), "qanat": (.416, .235, .158), "stripe": (.589, .329, .219), "clay": (.34, .135, .06)}
+COLOR = {"gown": (.045, .115, .25), "hide": (.36, .2, .1), "antler": (.44, .32, .19), "biscuit": (.6, .34, .11), "cloth-red": (.42, .045, .03), "cloth-purple": (.16, .045, .24), "cloth-gold": (.58, .35, .07), "cloth-teal": (.05, .22, .22), "cloth-orange": (.56, .18, .03), "cloth-green": (.045, .2, .06), "cloth-pink": (.5, .05, .17), "doll": (.56, .3, .115), "ash-hair": (.36, .35, .33), "ginger": (.36, .115, .025), "leather-black": (.020, .017, .016), "leather-brown": (.10, .043, .018), "leather-tan": (.24, .115, .045), "ribbon": (.014, .013, .015), "gloss-red": (.52, .035, .025), "gloss-yellow": (.8, .47, .03), "gloss-blue": (.03, .12, .46), "gloss-green": (.03, .28, .09), "gloss-pink": (.7, .09, .25), "gloss-orange": (.78, .2, .02), "gloss-purple": (.2, .035, .34), "paint-green": (.055, .165, .1), "paint-cream": (.66, .55, .36), "paint-blue": (.035, .125, .29), "rust": (.155, .062, .032), "syrup": (.72, .235, .02), "ember": (.05, .03, .02), "lacquer": (.012, .012, .014), "cab": (.70, .40, .035), "tyre": (.022, .022, .023), "lens": (.62, .62, .58), "tail": (.30, .012, .01), "fairground": (.330, .170, .061), "canvas": (.6, .52, .38), "print": (.42, .1, .07), "plank": (.12, .27, .27), "stone": (.52, .46, .36), "floor": (.36, .22, .11), "slate": (.22, .3, .42), "trodden": (.72, .78, .9), "plaster": (.72, .62, .44), "timber": (.13, .09, .06), "road": (.36, .3, .26), "thatch": (.42, .32, .16), "brick": (.42, .16, .1), "ashlar": (.42, .4, .34), "snow": (.82, .87, .95), "hedge": (.2, .28, .26), "iron": (0.035, 0.036, 0.045), "panel": (0.18, 0.09, 0.03), "flag": (0.34, 0.3, 0.23), "quilt": (0.25, 0.19, 0.16), "lime": (0.55, 0.54, 0.51), "damask": (0.05, 0.06, 0.03), "marble": (0.32, 0.29, 0.23), "velvet": (0.09, 0.01, 0.02), "leather": (0.11, 0.06, 0.03), "stock": (0.19, 0.13, 0.06), "setts": (0.08, 0.1, 0.14), "paving": (0.18, 0.19, 0.19), "charred": (0.08, 0.05, 0.03), "brass": (0.42, 0.27, 0.08), "glass": (0.1, 0.16, 0.16), "white": (0.8, 0.78, 0.72), "black": (0.012, 0.012, 0.014), "red": (0.42, 0.05, 0.035), "green": (0.05, 0.16, 0.09), "blue": (0.05, 0.1, 0.26), "cream": (0.66, 0.56, 0.38), "wax": (0.75, 0.68, 0.5), "linen": (0.62, 0.57, 0.47), "ember": (0.5, 0.12, 0.03), "ash": (0.12, 0.11, 0.11), "paper": (0.66, 0.58, 0.42), "silver": (0.4, 0.41, 0.42), "pink": (0.62, 0.16, 0.28), "yellow": (0.7, 0.45, 0.06), "purple": (0.22, 0.06, 0.28), "copper": (0.40, 0.16, 0.07), "ironwork": (0.09, 0.15, 0.18), "skin": (0.3, 0.15, 0.08), "steel": (0.2, 0.22, 0.25), "rope": (0.36, 0.26, 0.14), "teal": (0.05, 0.24, 0.24), "orange": (0.62, 0.2, 0.03), "brown": (0.12, 0.06, 0.03), "lead": (0.04, 0.042, 0.05), "oak": (0.17, 0.085, 0.036), "walnut": (0.085, 0.042, 0.022), "soot": (0.018, 0.016, 0.016), "bark": (0.1, 0.065, 0.04), "bottle": (0.035, 0.075, 0.03), "amber": (0.2, 0.085, 0.015), "pewter": (0.23, 0.25, 0.28), "enamel": (0.42, 0.33, 0.16), "maroon": (0.16, 0.022, 0.03), "navy": (0.03, 0.045, 0.11), "tan": (0.36, 0.24, 0.12), "ink": (0.015, 0.018, 0.05), "felt": (0.13, 0.08, 0.045), "greatcoat": (0.085, 0.085, 0.07), "charcoal": (0.05, 0.05, 0.055), "flesh": (0.52, 0.27, 0.17), "slab": (0.3, 0.3, 0.29), "water": (0.05, 0.09, 0.13), "moss": (0.09, 0.13, 0.04), "mud": (.16, .11, .07), "steam": (.24, .28, .30), "portland": (.24, .22, .18), "sootbrick": (.03, .024, .022), "concrete": (.21, .21, .2), "stucco": (.67, .58, .42), "steelplate": (.04, .065, .086), "leaves": (.048, .083, .025), "asphalt": (.081, .073, .062), "tin": (.21, .19, .16), "tarp": (.017, .075, .2), "bamboo": (.42, .22, .06), "culm": (.535, .379, .124), "turf": (.103, .100, .036), "lane": (.428, .286, .149), "qanat": (.416, .235, .158), "stripe": (.589, .329, .219), "clay": (.34, .135, .06)}
 
 
 # Three ways to lean, a third of a turn apart: comparing the light they catch with that of the flat surface tells where the
@@ -456,6 +465,7 @@ def round_edges(ob, poly, finest=1300):
         for e in edges:
             fs = e.link_faces
             if len(fs) != 2 or not e.is_convex or skip[fs[0].material_index] or skip[fs[1].material_index]: continue
+            if d[2] < .32 and fs[0].smooth and fs[1].smooth: continue                                       # a curl, a finger: shaded round already
             t = fs[0].normal.angle(fs[1].normal, 0)
             if not lim < t < 2.97: continue
             w = size * min(WORN.get(names[f.material_index].split("~")[0], 1) for f in fs); w = round(min(w, d[0] * .24), 4)
@@ -493,7 +503,8 @@ def catcher(things, solid, lift=.004):
     """Corners of small things are often buried in their neighbours, and light baked there comes out black.
     So the light is caught by copies of each thing, its faces drawn in a little, more and much from their corners; a corner
     that lies inside something all the same does not count. All copies are one object: `things` = [(object, where it stands), ...],
-    and the copies' corners follow each other in that order, once for each step of DRAWN. Gives the object and what each corner counts."""
+    and the copies' corners follow each other in that order, once for each step of DRAWN. Gives the object and what each corner counts.
+    No ray may see the copies: they lie on top of each other, and would take the light from one another."""
     from mathutils.bvhtree import BVHTree
     P, D, N, F, at = [], [], [], [], 0
     for o, M in things:
@@ -511,7 +522,7 @@ def catcher(things, solid, lift=.004):
             hit = tree.ray_cast(p, d, 3.0); W[i, j] = share if hit[0] is None or (hit[1].dot(d) < 0 and hit[3] > .012) else .004
     c = bpy.data.meshes.new("catch"); c.from_pydata(np.concatenate(V).tolist(), [], [tuple(q + at * i for q in f) for i in range(len(DRAWN)) for f in F]); c.materials.append(material("probe"))
     c.polygons.foreach_set("use_smooth", np.ones(len(F) * len(DRAWN), bool)); c.normals_split_custom_set(np.concatenate([N] * len(DRAWN)).tolist())
-    q = bpy.data.objects.new("catch", c); bpy.context.scene.collection.objects.link(q); q.hide_render = True
+    q = bpy.data.objects.new("catch", c); bpy.context.scene.collection.objects.link(q); q.hide_render = True; q.visible_shadow = q.visible_diffuse = q.visible_glossy = q.visible_transmission = q.visible_volume_scatter = False
     print(f"light on small things: {(W[0] < .01).mean() * 100:.1f} % of corners lie in something, {(W.max(0) < .01).mean() * 100:.1f} % wholly"); return q, W / W.sum(0)
 
 
@@ -677,6 +688,7 @@ def build(s: Set, light=1024, samples=256, sky=(.2, .28, .5), sky_power=1.0, moo
             corners(feelers, key, 128); feelers.hide_render = True; probes.hide_render = False
             for o in plants: o.hide_render = False
             shine([g])
+        probes.hide_render = True
         if catch: hand_out({key: corners(catch, key, n)}); catch.hide_render = True
         print(f"light '{key}' in {time.time() - t0:.0f}s")
     # Then where the light comes from: once for the fixed lights, once for all the changing ones together.

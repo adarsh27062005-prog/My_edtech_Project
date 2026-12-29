@@ -4,10 +4,22 @@ bay windows, porches, fir branches, palms and shelves stick out of them. This ma
 made of, up to head height and a good way over it, and puts it into the place's file. pack.py does it after every bake.
     python solid.py [place ...]        put the map into files that are already there
 """
-import gzip, json, struct, sys
+import gzip, io, json, struct, sys, time
 from pathlib import Path
 import numpy as np
 OUT = Path(__file__).parent.parent.parent / "public" / "game" / "3d"
+
+
+def keep(path, what, **how):
+    """Write bytes or a picture. The running app may hold the old file for a moment, so try again instead of leaving half a place behind."""
+    if not isinstance(what, bytes): b = io.BytesIO(); what.save(b, path.suffix[1:], **how); what = b.getvalue()
+    for i in range(80):
+        try: return path.write_bytes(what)
+        except OSError:
+            if i == 79: raise
+            time.sleep(.25)
+
+
 CELL, UP, LAYERS, EDGE = .125, .25, 19, 4.6          # metres to a cell, metres to a layer, how many layers, how far outside the walls the camera can get
 NEAR, MUCH = .2, .05                                  # this many square metres of surface within this many metres of the lens are too much
 
@@ -25,7 +37,7 @@ def shapes(raw, k):
     for p in head["parts"]:
         if p["name"].startswith("mover:"): continue
         v = (np.array(p["lo"])[:, None] + steps(b, p["pos"], 3, p["n"]) / 65535 * np.array(p["span"])[:, None]).T; i = steps(b, p["index"], 1, p["tris"] * 3, True)[0].reshape(-1, 3); keep = np.ones(len(i), bool)
-        for m, a, n, _ in p["groups"]:
+        for m, a, n, *_ in p["groups"]:
             if m.startswith("pic:view-") or m.startswith("glow@"): keep[a // 3:(a + n) // 3] = False
         out.append(v[i[keep]])
     kinds = {}
@@ -58,7 +70,7 @@ def add(name):
     if "solid" in head: body = body[:head["solid"]["at"]]
     lo, nx, nz, full = survey(head, T); bits = np.packbits(full.reshape(LAYERS, -1), axis=1).tobytes()
     head["solid"] = {"x": round(float(lo[0]), 3), "z": round(float(lo[1]), 3), "nx": int(nx), "nz": int(nz), "ny": LAYERS, "cell": CELL, "up": UP, "at": len(body)}
-    h = json.dumps(head, separators=(",", ":")).encode(); h += b" " * (-len(h) % 4); was = f.stat().st_size; f.write_bytes(gzip.compress(raw[:4] + struct.pack("<I", len(h)) + h + body + bits, 9))
+    h = json.dumps(head, separators=(",", ":")).encode(); h += b" " * (-len(h) % 4); was = f.stat().st_size; keep(f, gzip.compress(raw[:4] + struct.pack("<I", len(h)) + h + body + bits, 9))
     print(f"{name}: {nx} x {nz} x {LAYERS}, {100 * full.mean():.1f} % solid, file {was // 1024} -> {f.stat().st_size // 1024} KB", flush=True)
 
 

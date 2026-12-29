@@ -11,6 +11,7 @@ boards, straw and cracks are placed and worn by rules, in the colours of the til
 Writes public/game/3d/tex/<name>.webp and <name>-h.webp (1024 px), and half-size copies in tex/s for phones.
 Sizes in metres and depths are in src/world/tiles.ts.
 """
+import math
 import sys
 from pathlib import Path
 import numpy as np
@@ -119,6 +120,18 @@ def strokes(r, n, long, wide, a0=0, spread=3.14, colours=((255, 255, 255),), hei
                 if Q.max() < -20 or (Q.min(0) > N + 20).any() or (Q.max(0) < -20).any(): continue
                 q = np.round(Q * 16).astype(np.int32)[None]; w = max(1, int(round(wide * N * (.7 + r.u() * .6)))); cv2.polylines(col, q, False, tuple(float(k) for k in c), w, cv2.LINE_8, 4); cv2.polylines(h, q, False, float(z), w, cv2.LINE_8, 4); cv2.polylines(m, q, False, 255, w, cv2.LINE_8, 4)
     return col, h, m.astype(np.float32) / 255
+
+
+def sweeps(r, n=120, long=(.07, .17), wide=(.030, .062), streak=.30):
+    """How plaster is laid on: broad pulls of a steel trowel, one over the other, each a little tilted, with faint streaks along its way and a thin
+    ridge where the edge of the blade ran. Spread 1 round 0."""
+    h = np.zeros((N, N), np.float32)
+    for _ in range(n):
+        cx, cy, a = r.u(), r.u(), r.u() * math.tau; bend = .16 + r.u() * .34; L = long[0] + (long[1] - long[0]) * r.u(); w = wide[0] + (wide[1] - wide[0]) * r.u(); lean = (.35 + .65 * r.u()) * (1 if r.u() < .5 else -1); line = np.convolve(r.u(26) - .5, [.25, .5, .25], "same") * 2; high = (r.u() - .5) * .9
+        dx, dy = (U - cx + .5) % 1 - .5, (V - cy + .5) % 1 - .5; u, v = dx * math.cos(a) + dy * math.sin(a), dy * math.cos(a) - dx * math.sin(a); m = (np.abs(u) < L * 1.3) & (np.abs(v) < w * 1.4 + L * L / bend)
+        u, v = u[m], v[m] + bend; q = (np.hypot(u, v) - bend) / w; t = np.arctan2(u, v) * bend / L; over = step(1.06, .97, np.abs(q)) * step(1.05, .72, np.abs(t + q * .12))
+        z = high + q * lean + np.interp(q, np.linspace(-1, 1, 26), line) * streak + ridge(q - .97, .05) * .9 + ridge(q + .97, .05) * .35; h[m] = mix(h[m], z, over * .9)
+    h = soft(h, 1.3); h -= h.mean(); return h / (h.std() + 1e-9)
 
 
 def old(name):
@@ -298,19 +311,19 @@ def qanat(r):
     for y0, y1, col in ((0, .10, blue), (.095, .112, milk), (.322, .340, milk), (1.655, 1.675, milk), (1.675, 1.86, milk)): sew(np.maximum(y0 - Y, Y - y1), col, .04)
     e = np.abs(((X + .35) % .0875) - .04375); sew(np.maximum(1.675 - Y, (Y - 1.675) - .165 * (1 - e / .04375)), red, .05); sew(1.86 - Y, wine); sew(np.maximum(1.855 - Y, Y - 1.878), gold, .04)
     q = np.hypot(((X + .35) % .175) - .0875, Y - 1.985); a = np.arctan2(Y - 1.985, ((X + .35) % .175) - .0875); sew(q - .058 * (.74 + .26 * np.abs(np.cos(a * 4))), gold, .06); sew(q - .018, milk, .04)
-    t, w = weave(420), r.noise(2, 13, 1.3, 1, .10); sun, dust = r.noise(1, 6, 1.4), step(.42, .0, Y + r.noise(6, 60, 1.0) * .05); c = mix(c, c.mean(-1, keepdims=True) * rgb(1.04, 1, .92), np.clip(.10 + sun * .05, 0, .3)); c = tone(c, (t - .6) * .14 + w * .025 + r.noise(150, 512, .1) * .02); c = mix(c, rgb(142, 112, 78), dust * .38)
-    return c, .30 + np.tanh(w * .8) * .16 + np.clip(h, -.1, .4) * .55 + t * .06
+    t, w = weave(420), r.noise(2, 13, 1.3, 1, .10); sun, dust = r.noise(1, 6, 1.4), step(.42, .0, Y + r.noise(6, 60, 1.0) * .05); c = mix(c, c.mean(-1, keepdims=True) * rgb(1.04, 1, .92), np.clip(.10 + sun * .05, 0, .3)); c = tone(c, (t - .6) * .06 + w * .025 + r.noise(150, 512, .1) * .02); c = mix(c, rgb(142, 112, 78), dust * .38)
+    return c, .30 + np.tanh(w * .8) * .16 + np.clip(h, -.1, .4) * .55 + t * .02
 
 
 @tile("stripe")
 def stripe(r):
     """Awning cloth in broad stripes, sewn from strips."""
-    x = U * 6; j = x.astype(int) % 2; e = np.minimum(x % 1, 1 - x % 1) / 6; w, k = wrinkles(r), weave(360); c = np.where((j == 0)[..., None], rgb(176, 40, 36), rgb(230, 214, 178)).astype(np.float32); c = tone(c, (k - .6) * .13 + r.noise(2, 14, 1.2) * .035 - ridge(e, .0022) * .30 + r.noise(200, 512, .1) * .02); c = mix(c, rgb(150, 124, 92), step(1.0, 2.4, r.noise(2, 30, 1.1)) * .35)
-    return c, .3 + w * .55 + k * .06 - ridge(e, .0028) * .10
+    x = U * 6; j = x.astype(int) % 2; e = np.minimum(x % 1, 1 - x % 1) / 6; w, k = wrinkles(r), weave(360); c = np.where((j == 0)[..., None], rgb(176, 40, 36), rgb(230, 214, 178)).astype(np.float32); c = tone(c, (k - .6) * .055 + r.noise(2, 14, 1.2) * .035 - ridge(e, .0022) * .30 + r.noise(200, 512, .1) * .02); c = mix(c, rgb(150, 124, 92), step(1.0, 2.4, r.noise(2, 30, 1.1)) * .35)
+    return c, .3 + w * .55 + k * .016 - ridge(e, .0028) * .10
 
 
 def render(r, base, lump, grain, trowel, crack, stain, dark, wide=.9):
-    g, f, s = r.noise(2, 9, 1.3), r.noise(12, 90, .9), r.noise(140, 500, .15); a = r.noise(2, 5, 1.2); arc = r.noise(26, 120, .6, 1, .22); arc = look(arc, U + a * .03, V + r.noise(2, 5, 1.2) * .03); cr = cracks(r, crack, .5, wide, .32) if crack else np.zeros((N, N), np.float32)
+    g, f, s = r.noise(2, 9, 1.3), r.noise(12, 90, .9), r.noise(140, 500, .15); arc = sweeps(r); cr = cracks(r, crack, .5, wide, .32) if crack else np.zeros((N, N), np.float32)
     h = .6 + g * lump + f * lump * .5 + s * grain + arc * trowel - cr * .4; st = step(.5, 2.2, r.noise(2, 26, 1.15)); c = tone(flat(base), g * .025 + f * .022 + arc * .012 + s * grain * .7 - cr * .42); return mix(c, rgb(*dark), st * stain), h
 
 
@@ -427,7 +440,9 @@ def tin(r):
 
 
 # ------------------------------------------------------------------ cloth and leather
-def weave(k, r=None): a, b = np.sin(U * np.pi * k), np.sin(V * np.pi * k); up = ((U * k).astype(int) + (V * k).astype(int)) % 2; return np.where(up, np.abs(a) * (.6 + .4 * np.abs(b)), np.abs(b) * (.6 + .4 * np.abs(a)))
+def weave(k):
+    """Threads over and under, about k across. Each gets the same number of pixels: otherwise the odd thick ones line up into a false grid."""
+    k = k if N / k > 8 else N / max(4, round(N / k)); a, b = np.sin(U * np.pi * k), np.sin(V * np.pi * k); up = ((U * k).astype(int) + (V * k).astype(int)) % 2; return np.where(up, np.abs(a) * (.6 + .4 * np.abs(b)), np.abs(b) * (.6 + .4 * np.abs(a)))
 def wrinkles(r, k=1.0):
     """Cloth that hangs and pulls: a few long folds the same way, softer ones across."""
     a = r.noise(1, 4, 1.6); x = U + V; long = look(r.noise(2, 11, 1.1, 1, .22), U + V + a * .03, V + a * .05); cross = look(r.noise(1, 7, 1.3, .4, 1), U, V + U + a * .04); return (np.tanh(long * .8) * .20 + np.tanh(cross) * .12 + a * .05 + .5) * k
@@ -435,24 +450,30 @@ def wrinkles(r, k=1.0):
 
 @tile("canvas")
 def canvas(r):
-    w, k, s = wrinkles(r), weave(340), r.noise(200, 512, .1); c = tone(flat((212, 194, 154)), (k - .6) * .12 + s * .025 + r.noise(2, 12, 1.2) * .03); h = .3 + w * .55 + k * .06; stain = step(.9, 2.2, r.noise(2, 24, 1.1)); c = mix(c, rgb(166, 140, 98), stain * .4)
+    w, k, s = wrinkles(r), weave(340), r.noise(200, 512, .1); c = tone(flat((212, 194, 154)), (k - .6) * .055 + s * .025 + r.noise(2, 12, 1.2) * .03); h = .3 + w * .55 + k * .016; stain = step(.9, 2.2, r.noise(2, 24, 1.1)); c = mix(c, rgb(166, 140, 98), stain * .4)
     for x, y, a, b in ((.22, .30, .075, .062), (.74, .72, .06, .08)):
         dx, dy = np.abs((U - x + .5) % 1 - .5 + r.noise(4, 12, 1) * .0015), np.abs((V - y + .5) % 1 - .5 + r.noise(4, 12, 1) * .0015); d = np.maximum(dx - a, dy - b); on = step(.001, -.001, d); c = mix(c, tone(c, np.full((N, N), -.10, np.float32)) * rgb(1, .97, .90), on); run = np.where(dx - a > dy - b, V, U); st = step(.0055, .0045, np.abs(d + .004)) * (np.abs(run * 110 % 1 - .5) < .17); c = mix(c, rgb(96, 74, 52), st * .85); h = h + on * .08 + ridge(d, .002) * -.10 + st * .06
     return c, h
 
 
 @tile("tarp")
-def tarp(r): w, k = wrinkles(r, 1.1), weave(300); g = r.noise(2, 20, 1.1); c = tone(flat((36, 88, 164)), (k - .6) * .16 + g * .05); c = mix(c, rgb(132, 164, 200), step(1.0, 2.6, r.noise(4, 130, .8) + w * 1.2 - .5) * .35); return c, .25 + w * .65 + k * .05
+def tarp(r): w, k = wrinkles(r, 1.1), weave(300); g = r.noise(2, 20, 1.1); c = tone(flat((36, 88, 164)), (k - .6) * .07 + g * .05); c = mix(c, rgb(132, 164, 200), step(1.0, 2.6, r.noise(4, 130, .8) + w * 1.2 - .5) * .35); return c, .25 + w * .65 + k * .014
 
 
-def kept(name, raise_, k, w=.16):
+def printed(a, x0, y0, w, h, nx, ny, band=30):
+    """A pattern printed from one clean repeat of the painting (x0, y0, w, h in pixels), nx by ny times over the tile, so no motif breaks at an edge."""
+    x, y = (U * nx % 1) * w, (V * ny % 1) * h; f, g = step(w - band, w, x)[..., None], step(h - band, h, y)[..., None]
+    at = lambda i, j: np.stack([look(a[..., k], (x0 + x - i * w) / N, (y0 + y - j * h) / N) for k in range(3)], -1); return mix(mix(at(0, 0), at(1, 0), f), mix(at(0, 1), at(1, 1), f), g)
+
+
+def kept(name, raise_, k, w=.16, repeat=None):
     """A painted pattern stays; the cloth or paper it is on gets its own weave, and the pattern may stand out a little."""
     def make(r):
-        p = even(old(name), 60); g = p @ rgb(.3, .5, .2); t = weave(k); f = r.noise(180, 512, .1); a = np.clip((g - np.percentile(g, 25)) / (np.percentile(g, 85) - np.percentile(g, 25) + 1), 0, 1); return tone(p, (t - .6) * w + f * .02), .45 + soft(a, 1.0) * raise_ + t * .12 + f * .01
+        p = old(name); p = even(printed(soft(p, .6), *repeat) if repeat else p, 60); g = p @ rgb(.3, .5, .2); t = weave(k); f = r.noise(180, 512, .1); a = np.clip((g - np.percentile(g, 25)) / (np.percentile(g, 85) - np.percentile(g, 25) + 1), 0, 1); return tone(p, (t - .6) * w + f * .02), .45 + soft(a, 1.0) * raise_ + t * .06 + f * .01
     return make
 
 
-MADE["damask"] = kept("damask", .32, 420, .06); MADE["print"] = kept("print", .02, 330, .16)
+MADE["damask"] = kept("damask", .32, 420, .05, (440, 300, 401, 646, 3, 2)); MADE["print"] = kept("print", .02, 330, .07)
 
 
 @tile("velvet")

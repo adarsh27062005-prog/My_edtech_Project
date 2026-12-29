@@ -10,6 +10,8 @@ import gzip, json, struct, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
+import squares
+from solid import keep
 HERE = Path(__file__).parent
 WORK = HERE.parent.parent.parent / "tools/scratch/3d/places"
 OUT = HERE.parent.parent / "public/game/3d"
@@ -80,6 +82,33 @@ def ground(Z, spots):
     return out
 
 
+WOODS = {"oak": 1, "walnut": 1, "brown": 1, "bark": 1, "antler": 1, "doll": 1, "timber": 0}   # which way the grain runs in the picture: 0 across, 1 up
+
+
+def grain(g, hair=()):
+    """Wood is cut along its grain: on a long, narrow face it runs the long way, round a pole it runs along the pole. Turns the paint of every wooden face where it doesn't (hair: colours that are no wood here)."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    kind = np.array([-1 if str(m) in hair else WOODS.get(str(m).split("~")[0], -1) for m in g["mats"]]); of = kind[g["mat"]]; tri = g["tri"][of >= 0]; of = of[of >= 0]; uv = g["uv_paint"].copy()
+    if not len(tri): return uv, 0
+    # how paint lies on each triangle: the thin strips of rounded edges, where it is squeezed, have no say
+    P = g["pos"]; e1, e2 = P[tri[:, 1]] - P[tri[:, 0]], P[tri[:, 2]] - P[tri[:, 0]]; d1, d2 = uv[tri[:, 1]] - uv[tri[:, 0]], uv[tri[:, 2]] - uv[tri[:, 0]]; det = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]; det = np.where(np.abs(det) < 1e-12, 1e-12, det)[:, None]
+    U, W = (np.linalg.norm(q, axis=1) for q in ((e1 * d2[:, 1:] - e2 * d1[:, 1:]) / det, (e2 * d1[:, :1] - e1 * d2[:, :1]) / det)); even = (np.maximum(U, W) < 2.2) & (np.minimum(U, W) > .6) & (np.maximum(U, W) < 1.4 * np.minimum(U, W))
+    # a face, or everything round one pole: corners that agree in place and paint belong together
+    if not even.any(): return uv, 0
+    tri, of = tri[even], of[even]; _, inv = np.unique(np.concatenate([np.round(P * 2000), np.round(uv * 2000)], 1).astype(np.int64), axis=0, return_inverse=True); t = inv.ravel()[tri]; n = int(t.max()) + 1
+    _, lab = connected_components(coo_matrix((np.ones(len(t) * 2), (np.r_[t[:, 0], t[:, 1]], np.r_[t[:, 1], t[:, 2]])), shape=(n, n)), directed=False); who = lab[t[:, 0]]; N = int(lab.max()) + 1
+    lo = np.full((N, 2), 1e9); hi = -lo
+    for k in range(3): np.minimum.at(lo, who, uv[tri[:, k]]); np.maximum.at(hi, who, uv[tri[:, k]])
+    span = hi - lo; run = np.zeros(N, int); run[who] = of; i = np.arange(N); a, b = span[i, run], span[i, 1 - run]        # how long along the grain, how long across it
+    bend = np.zeros((N, 2))                                                                                              # how much a face curves along each side of its paint
+    for j, k in ((0, 1), (1, 2), (2, 0)):
+        d = np.abs(uv[tri[:, j]] - uv[tri[:, k]]); q = np.linalg.norm(g["nor"][tri[:, j]] - g["nor"][tri[:, k]], axis=1)
+        for s in (0, 1): w = d[:, s] > 4 * d[:, 1 - s]; np.add.at(bend[:, s], who[w], q[w])
+    curved = bend.sum(1) > .5; pole = curved & (bend[i, run] > 3 * bend[i, 1 - run]); right = curved & (bend[i, 1 - run] > 3 * bend[i, run]); slim = (b > 1.3 * a) & ((run == 1) | (a * 1.6 < .4)); turn = (pole | slim) & ~right & np.isin(i, who)
+    c = np.unique(tri[turn[who]]); uv[c] = uv[c][:, ::-1]; return uv, int(turn.sum())
+
+
 def pack(name):
     d = WORK / name; Z = np.load(d / "mesh.npz"); data = json.loads((d / "place.json").read_text()); sown = data.pop("sown", [])
     groups = list(data["groups"]); buf = bytearray(); head = {"place": data, "parts": []}
@@ -95,20 +124,20 @@ def pack(name):
     size = Z["light/base"].shape[0]; who = patches(Z["big/uv_light"], Z["big/tri"], size); base = soften(Z["light/base"].astype(np.float32), who); m = float(np.clip(np.percentile(base.max(-1), 99.93), .5, 6)); head["light"] = {"max": round(m, 4), "size": base.shape[0], "glow": []}
     enc = lambda a, k: (np.sqrt(np.clip(a / k, 0, 1)) * 255 + .5).astype(np.uint8)
     OUT.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(enc(base, m)).save(OUT / f"{name}-light.webp", quality=90, method=6)
+    keep(OUT / f"{name}-light.webp", Image.fromarray(enc(base, m)), quality=90, method=6)
     G = [soften(Z["light/" + g].astype(np.float32), who).mean(-1) for g in groups]; gm = [float(np.clip(np.percentile(g, 99.93), .3, 6)) for g in G]; head["light"]["glow"] = [round(x, 4) for x in gm]
     for i in range(0, len(G), 3):
         ch = [enc(G[k], gm[k]) if k < len(G) else np.zeros(base.shape[:2], np.uint8) for k in range(i, i + 3)]
-        Image.fromarray(np.stack(ch, -1)).save(OUT / f"{name}-glow{i // 3}.webp", quality=90, method=6)
+        keep(OUT / f"{name}-glow{i // 3}.webp", Image.fromarray(np.stack(ch, -1)), quality=90, method=6)
     aims = [k for k in ("dir", "gdir") if f"light/{k}0" in Z.files]; head["light"]["dir"] = "dir" in aims; small = patches(Z["big/uv_light"], Z["big/tri"], size // 2)
     for k in aims:
         E = np.stack([Z[f"light/{k}{i}"].astype(np.float32) @ LUM for i in range(4)], -1); g = np.sqrt(calm(E[..., 0], np.sqrt(E[..., 0]), small, 2, 1.6, .06)); E = calm(E, g, small, 4, 2.4, .035)
-        q = fill(toward([E[..., i] for i in range(4)]), small); Image.fromarray((np.concatenate([q[..., i] for i in range(3)], 0) * 255 + .5).astype(np.uint8)).save(OUT / f"{name}-{k}.webp", quality=82, method=6)
+        q = fill(toward([E[..., i] for i in range(4)]), small); keep(OUT / f"{name}-{k}.webp", Image.fromarray((np.concatenate([q[..., i] for i in range(3)], 0) * 255 + .5).astype(np.uint8)), quality=82, method=6)
     # ---- geometry
     parts = sorted({k.split("/")[0] for k in Z.files} - {"light", "probes", "plants"}); tris = 0
     for p in parts:
         g = {k.split("/")[1]: Z[k] for k in Z.files if k.startswith(p + "/")}
-        lit = p == "big"; pos, nor, uv = g["pos"], g["nor"], g["uv_paint"]; blend = g.get("blend")
+        lit = p == "big"; pos, nor, (uv, _) = g["pos"], g["nor"], grain(g, ("brown",) if name == "drury-lane" else ()); blend = g.get("blend")
         long = np.linalg.norm(nor, axis=1, keepdims=True); nor = np.where(long > .05, nor / np.maximum(long, 1e-6), np.array([0, 1, 0], nor.dtype))   # a face squashed to a line has no direction; one such corner would black out the picture
         if not lit:
             # Corners that meet in one point and face the same way share their light, broad faces counting most.
@@ -131,7 +160,8 @@ def pack(name):
             for k in aims: cols.append((toward([g[f"lit_{k}{i}"] @ LUM for i in range(4)]) * 255 + .5).astype(np.int64))
         if blend is not None: cols.append(np.round(blend * 255).astype(np.int64)[:, None])
         K = np.concatenate(cols, 1); _, first, inv = np.unique(K, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); n = len(first)
-        tri = inv[g["tri"]]; order = np.argsort(g["mat"], kind="stable"); tri = tri[order]; mats = g["mat"][order]
+        tri = inv[g["tri"]]; whole = p.startswith("mover:"); sq, box = (np.zeros(len(tri), np.int64), None) if whole else squares.squares(pos, g["tri"]); order = np.lexsort((sq, g["mat"])); tri, mats, sq = tri[order], g["mat"][order], sq[order]
+        cut = np.flatnonzero(np.diff(mats) | np.diff(sq)) + 1; tri = squares.tidy(tri, np.diff(np.concatenate([[0], cut, [len(tri)]])))
         # number the corners in the order they are used: friendlier to the graphics card and to gzip
         seen = np.full(n, -1, np.int64); _, fi = np.unique(tri.ravel(), return_index=True); used = tri.ravel()[np.sort(fi)]; seen[used] = np.arange(len(used)); tri = seen[tri]; first = first[used]; n = len(used)
         c = [x[first] for x in cols]; part = {"name": p, "n": n, "lo": [round(float(x), 4) for x in lo], "span": [round(float(x), 4) for x in span], "lit": lit}
@@ -145,7 +175,8 @@ def pack(name):
         part["index"] = put24(tri.ravel()); part["tris"] = len(tri); part["groups"] = []
         for k in range(len(g["mats"])):
             w = np.nonzero(mats == k)[0]
-            if len(w): part["groups"].append([str(g["mats"][k]), int(w[0]) * 3, len(w) * 3, boxes[k]])
+            if len(w): part["groups"].append([str(g["mats"][k]), int(w[0]) * 3, len(w) * 3, boxes[k], *([] if whole else [np.bincount(sq[w], minlength=len(box)).tolist()])])
+        if not whole: part["squares"] = [round(float(x), 2) for x in box.ravel()]          # and how many triangles each material has in each square
         tris += len(tri); head["parts"].append(part)
     # ---- light for people: six directions per spot on the floor
     P = data["probes"]; nx, nz = P["nx"], P["nz"]; pb = Z["probes/lit_base"].reshape(nz, nx, 6, 3); pg = np.stack([Z["probes/lit_" + g].reshape(nz, nx, 6, 3).mean(-1) for g in groups], -1) if groups else np.zeros((nz, nx, 6, 0))
@@ -167,7 +198,7 @@ def pack(name):
         P3 = np.array([(q[1], g[0], q[2]) for q, g in got], np.float32)[order]; a, b = P3.min(0), P3.max(0); r3 = np.maximum(b - a, 1e-3); soft_ = np.sqrt(np.maximum(base, 0)); import cv2; near = cv2.GaussianBlur(soft_, (0, 0), 1.2) ** 2; rr, cc = np.array(rows)[order], np.array(cols_)[order]
         head["tufts"] = {"n": len(order), "lo": a.round(4).tolist(), "span": r3.round(4).tolist(), "at": put16(np.round((P3 - a) / r3 * 65535).T), "turn": put(np.array([(q[4], min(255, int(q[5] / 2 * 255))) for q, _ in got], np.uint8)[order]), "base": put(enc(near[rr, cc], m)), **({"glow": put(np.stack([enc(g[rr, cc], gm[i]) for i, g in enumerate(G)], -1))} if groups else {})}; data["tufts"] = [{"kind": k, "n": sum(q[0] == k for q, _ in got)} for k in kinds]
     h = json.dumps(head, separators=(",", ":")).encode(); h += b" " * (-len(h) % 4)
-    raw = b"CURO" + struct.pack("<I", len(h)) + h + bytes(buf); (OUT / f"{name}.place").write_bytes(gzip.compress(raw, 9))
+    raw = b"CURO" + struct.pack("<I", len(h)) + h + bytes(buf); keep(OUT / f"{name}.place", gzip.compress(raw, 9))
     kb = lambda f: round((OUT / f).stat().st_size / 1024)
     print(f"{name}: {tris} triangles, {kb(name + '.place')} KB geometry, {kb(name + '-light.webp')} KB light" + "".join(f", {kb(f'{name}-glow{i // 3}.webp')} KB glow" for i in range(0, len(groups), 3)) + "".join(f", {kb(f'{name}-{k}.webp')} KB {k}" for k in aims))
 

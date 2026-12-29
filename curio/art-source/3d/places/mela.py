@@ -2,8 +2,10 @@
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import players
 from bombay import *
 from fronts import hoop
+from machines import SHEAVE, balloons, belt, generator, gondola, knife_switch, motor, sheave, van
 
 s = Set("mela", 91); s.probe_step = 1.25
 WARMW = (1, .68, .34)
@@ -33,7 +35,7 @@ with s.props():
 # ------------------------------------------------ what a fair is made of
 def pole(x, z, h, r=.05, y=0, mat="culm", tie=()):
     """A bamboo pole; tie: heights where rope is wound round it."""
-    s.tube((x, y, z), (x, h, z), r, r * .82, 8, mat, caps="b")
+    s.tube((x, y, z), (x, h, z), r, r * .82, 12, mat, caps="b")
     with s.props():
         for t in tie: k = r * (1 - .18 * t / h); s.tube((x, t - .045, z), (x, t + .045, z), k + .011, seg=8, mat="rope", caps="")
 
@@ -72,16 +74,16 @@ def fairy(a, b, sag, group, n, power=0, size=.42, hues=HUES, mat="black", lit=1)
 def hung(x, y, z, group, power, glow=1.5, cord=.4, r=.055):
     """A bare bulb of a stall: grey glass until its stall wakes."""
     with s.props():
-        s.lathe(x, y - r * 1.25, z, [(0, 0), (r * .7, r * .35), (r, r * 1.2), (r * .72, r * 2.1), (r * .4, r * 2.7), (r * .36, r * 3.1)], 10, G(group)); s.lathe(x, y + r * 1.6, z, [(r * .5, 0), (r * .55, r * .3), (r * .45, r * 1.5), (.008, r * 1.8)], 8, "brass"); s.tube((x, y + r * 3.2, z), (x, y + cord, z), .008, seg=5, mat="black", caps="")
-        s.lathe(x, y + r * 1.4, z, [(.17, 0), (.15, .03), (.05, .1), (.03, .12)], 14, "enamel"); s.lathe(x, y + r * 1.4 - .004, z, [(.03, .11), (.05, .09), (.15, .02), (.17, 0)], 14, "white")
+        s.lathe(x, y - r * 1.25, z, pear(r), 20, G(group)); s.lathe(x, y + r * 1.6, z, [(r * .44, 0), (r * .5, r * .12), (r * .5, r * 1.3), (r * .4, r * 1.5), (.008, r * 1.8)], 14, "brass"); s.tube((x, y + r * 3.2, z), (x, y + cord, z), .008, seg=5, mat="black", caps="")
+        s.lathe(x, y + r * 1.4, z, [(.17, 0), (.166, .012), (.13, .042), (.06, .09), (.035, .12)], 28, "enamel"); s.lathe(x, y + r * 1.4 - .004, z, [(.03, .11), (.056, .082), (.127, .036), (.163, .008), (.17, 0)], 28, "white")
     s.lamp(x, y - .06, z, BULB, power, .07, group=group, glow=glow)
 
 
-def knife(x, y, z, h=.62, ry=0, post=True):
-    """The stall's own switch on its board, the thing that is pulled at the end."""
+def knife(x, y, z, group, h=.62, ry=0, post=True):
+    """The stall's own switch, the thing that is pulled at the end. Its lever stands up when the lamps of this group are on."""
     with s.at(x, 0, z, ry):
         if post: s.box(0, 0, -.06, .12, y + h + .1, .1, "timber")
-        s.box(0, y, -.02, h * .49, h * .68, .05, "timber"); s.face([(-h * .244, y, .012), (h * .244, y, .012), (h * .244, y + h, .012), (-h * .244, y + h, .012)], "pic:knife-switch", uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+        with s.at(0, y, .03 if post else 0): knife_switch(s, h, f"lever-{group}")
 
 
 def oil(x, y, z, power=16, hang=0.): lantern(s, x, y, z, power, (1, .5, .17), .085, .8, hang)
@@ -110,7 +112,7 @@ def stall(w, d, roof, front, group, h=2.35, shelf=None, back="qanat", counter=Tr
         for i in range(m): s.picture("pic:" + front, -w / 2 + .04 + cw * (i + .5), .88 - cw / ar if cw / ar < .87 else .01, Z1 + .075, cw, min(.87, cw / ar))
         for k in (-1, 1): s.box(k * (w / 2 - .06), .0, Z1 - .3, .04, .84, .66, "print")
     if shelf:
-        for (nm, y, ar) in shelf: sw = min(w - .5, .62 * ar); s.box(0, y - .03, Z0 + .22, w - .3, .035, .3, "plank"); s.picture("cut:" + nm, -(w - .5) / 4 if w > 2.8 else 0, y - .04, Z0 + .3, sw * .92, sw * .92 / ar)
+        for (nm, y, ar) in shelf: sw = min(w - .5, .62 * ar); s.box(0, y - .03, Z0 + .22, w - .3, .035, .3, "plank"); s.picture("pic:" + nm, -(w - .5) / 4 if w > 2.8 else 0, y + .005, Z0 + .08, sw * .92, sw * .92 / ar)
     if garland:
         for k in (-1, 1): gw = w * .5; s.picture("cut:garland", k * w * .25, top(w * .25, E) - gw / 2.47 + .05, E + .11, gw, gw / 2.47)
     for i in range(bulbs): hung((i - (bulbs - 1) / 2) * w * .42, h - .2, .35, group, power / bulbs)
@@ -273,7 +275,7 @@ with s.at(-14.2, 0, 9.6, 90):
     with s.props(): s.box(1.45, .49, -.55, .22, .2, .16, "black"); s.box(1.45, .52, -.465, .17, .12, .01, "white"); s.box(1.72, .49, -.62, .22, .2, .16, "walnut"); s.box(1.72, .52, -.535, .17, .12, .01, "white")
     stool(s, -1.55, .75, .46, .17); oil(-1.95, 1.75, 1.15, 26, .4)
     s.lathe(-1.85, 0, -.85, [(.27, 0), (.27, .05), (.1, .06), (.1, .34), (.27, .35), (.27, .4), (0, .4)], 14, "timber"); s.lathe(-1.85, .06, -.85, [(.21, 0), (.21, .28)], 14, "copper")
-    knife(2.32, 1.02, 1.52); s.round(2.32, 1.5, .14, 2)
+    knife(2.32, 1.02, 1.52, "torch"); s.round(2.32, 1.5, .14, 2)
     s.person("bua", -.55, -.75, (0, 3), talk=(-.35, 1.35)); s.person("pinky", 1.75, 2.2, (0, 1), talk=(.9, 2.4))
     s.spot("board", (.1, 1.1), (.1, .95, .1)); s.spot("sw-torch", (2.32, 2.3), (2.32, 1.35, 1.55)); s.spot("tools", (-1.55, 1.35), (-.95, 1.7, -1.3)); s.spot("wires", (1.75, .9), (1.15, 1.4, -1.2))
     s.start("start", 1.3, 4.6, (0, 0))
@@ -286,13 +288,10 @@ with s.at(-15.6, 0, -.6, 90):
     s.box(0, H - .5, .86, W, .52, .1, "plank"); s.box(0, 0, -D / 2, W, H, .08, "timber"); s.box(0, H, .05, W + .3, .08, D + .4, "timber")
     s.picture("pic:gate-top", 0, H + .08, .95, 3.7, 3.7 / 2.25); s.box(0, H + .08, .9, 3.2, .3, .06, "timber")
     cloth(lambda u, v: ((u - .5) * (W - .2), 1.19 + (H - 1.3) * v, -D / 2 + .1 + .035 * math.sin(u * 38)), 40, 2, "velvet")
-    for k in (-1, 1): s.picture("cut:pup-curtain", k * 1.02, 1.19, .8, 1.06, 1.68, flip=k > 0)
+    for k in (-1, 1): s.picture("cut:pup-curtain", k * 1.32, 1.19, .8, 1.06, 1.68, flip=k > 0)          # drawn back far enough to show all three puppets
     [s.picture("cut:garland", k * 1.06, H - .86, 1.02, 2.12, .858, flip=k > 0) for k in (-1, 1)]; s.beam((-W / 2 + .3, H - .62, .1), (W / 2 - .3, H - .62, .1), .04, .04, "timber")
-    for nm, x, h, ar in (("king", -.72, 1.02, .523), ("queen", .04, 1.0, .706), ("drummer", .76, .98, .422)):
-        with s.mover("pup-" + nm, x, 1.27, .28, 180, ghost=True, open=180):   # they turn to face the children
-            w = h * ar; s.face([(-w / 2, 0, .02), (w / 2, 0, .02), (w / 2, h, .02), (-w / 2, h, .02)], f"pic:pup-{nm}", uvs=[(0, 0), (1, 0), (1, 1), (0, 1)]); s.face([(w / 2, 0, -.02), (-w / 2, 0, -.02), (-w / 2, h, -.02), (w / 2, h, -.02)], f"pic:pup-{nm}-back", uvs=[(1, 0), (0, 0), (0, 1), (1, 1)])
-            for k in (-1, 0, 1): s.beam((k * w * .36, h * (.42 if k else .98), 0), (k * .06, 1.52, 0), .006, .006, "linen", ends=False)
-            s.beam((-.13, 1.52, 0), (.13, 1.52, 0), .025, .025, "timber")
+    for nm, x in (("king", -.59), ("queen", .01), ("drummer", .61)):
+        with s.mover("pup-" + nm, x, 1.27, .28, 180, ghost=True, open=180): players.on_strings(s, nm)          # they turn to face the children
     s.lamp(0, 2.45, .75, BULB, 120, .1, kind="spot", area=120, aim=(0, -.45, -.8), group="puppets"); s.lamp(0, 2.75, 1.6, BULB, 90, .15, group="puppets", glow=0); hung(-1.55, 2.62, 1.12, "puppets", 60, 1.3, .3); hung(1.55, 2.62, 1.12, "puppets", 60, 1.3, .3)
     for k in (-1, 1): s.beam((k * 1.55, 3.0, .9), (k * 1.55, 2.93, 1.15), .03, .03, "iron")
     fairy((-1.9, H + .2, 1.02), (0, H + 1.72, 1.02), -.1, "puppets", 9, size=.36); fairy((0, H + 1.72, 1.02), (1.9, H + .2, 1.02), -.1, "puppets", 9, size=.36)
@@ -302,7 +301,7 @@ with s.at(-15.6, 0, -.6, 90):
         s.box(3.0, .83, .55, .2, .15, .14, "black"); s.box(3.0, .85, .625, .15, .1, .01, "white"); s.box(3.35, .83, .5, .2, .15, .14, "walnut"); s.box(3.35, .85, .575, .15, .1, .01, "white"); s.tube((2.86, .9, .75), (3.44, .9, .75), .045, seg=12, mat="copper"); s.beam((2.84, .99, .75), (3.46, .99, .75), .015, .015, "brass")
         for x in (2.84, 3.46): s.box(x, .83, .75, .03, .17, .12, "oak")
     oil(3.72, 1.7, .3, 22, .35); pole(3.72, .3, 2.1, .04); s.beam((3.72, 2.02, .3), (3.72, 2.02, .1), .04, .04, "timber")
-    knife(-3.0, 1.02, .75); s.round(-3.0, .72, .14, 2); wire(s, (-3.0, 1.75, .7), (-2.2, 2.9, .5), .1)
+    knife(-3.0, 1.02, .75, "puppets"); s.round(-3.0, .72, .14, 2); wire(s, (-3.0, 1.75, .7), (-2.2, 2.9, .5), .1)
     for x, z in ((-1.35, 4.1), (1.35, 4.1), (-1.2, 5.5), (1.35, 5.5)): s.box(x, .36, z, 1.9, .06, .32, "plank"); [s.box(x + k * .75, 0, z, .07, .36, .26, "timber") for k in (-1, 1)]; s.block(x, z, 1.9, .34, h=.45)
     rug(s, 0, 2.55, 3.8, 1.9, 0, "carpet")
     kids = [(-1.8, 4.1), (-1.0, 4.1), (1.0, 4.1), (1.85, 4.1), (-1.5, 5.5), (1.1, 5.5)]
@@ -313,7 +312,7 @@ with s.at(-15.6, 0, -.6, 90):
 # ------------------------------------------------ 2. Chachi's bangles
 with s.at(-12.6, 0, -11.2, 58):
     stall(4.0, 2.4, "print", "front-magenta", "bangles", power=230, bulbs=2, trim="stripe")
-    for x in (-1.0, 1.0): s.picture("pic:bangles", x, .92, -1.0, 1.42, 1.38); s.box(x, .92, -1.05, 1.4, 1.36, .08, "timber")
+    for x in (-1.0, 1.0): s.picture("pic:bangles", x, .92, -1.0, 1.42, 1.38)
     with s.props():
         for i in range(16):                               # bangles on the counter and on rods
             x = -1.7 + i * .225; m = ("red", "green", "yellow", "pink", "blue", "teal", "orange")[i % 7]
@@ -322,7 +321,7 @@ with s.at(-12.6, 0, -11.2, 58):
             s.tube((x - .3, 1.28, .82), (x + .3, 1.28, .82), .02, seg=7, mat="brass")
             for k in (-1, 1): s.tube((x + k * .3, .88, .82), (x + k * .3, 1.28, .82), .014, seg=6, mat="brass")
             for i in range(13): s.tube((x - .26 + i * .042, 1.262, .82), (x - .26 + i * .042 + .014, 1.262, .82), .062, seg=12, mat=("red", "green", "yellow", "pink", "blue")[i // 3 % 5], caps="")
-    knife(2.5, 1.02, 1.2); s.round(2.5, 1.2, .14, 2); oil(-1.7, 1.86, 1.35, 22, .3)
+    knife(2.5, 1.02, 1.2, "bangles"); s.round(2.5, 1.2, .14, 2); oil(-1.7, 1.86, 1.35, 22, .3)
     s.person("chachi", .1, .1, (.4, 3), talk=(.1, 2.35)); s.person("bua-b", -1.35, 2.35, (.2, 2.9)); s.person("babu-b", 1.65, 2.9, (0, 1.6)); s.person("pinky-b", -1.0, 3.3, (.2, 2.4))
     s.spot("sw-bangles", (2.5, 2.0), (2.5, 1.35, 1.24)); s.spot("rack", (1.1, 1.95), (1.0, 1.6, -.9))
     # the thin line round the back, on its poles, and the drums of new wire
@@ -357,7 +356,7 @@ with s.at(-5.3, 0, GZ - 1.1, 180):                       # the gate's board
     with s.props():
         for i, m in enumerate(("red", "green", "blue")): s.lathe(-.38 + i * .38, .85, .05, [(.05, 0), (.05, .03), (.03, .04), (.045, .09), (.04, .14), (0, .165)], 9, m)
         s.beam((-.55, .87, .05), (.55, .87, .05), .015, .012, "copper")
-    knife(-1.15, 1.02, .1); s.round(-1.15, .1, .14, 2); oil(1.0, 1.7, -.1, 24, .3); pole(1.0, -.1, 2.05, .045)
+    knife(-1.15, 1.02, .1, "gate"); s.round(-1.15, .1, .14, 2); oil(1.0, 1.7, -.1, 24, .3); pole(1.0, -.1, 2.05, .045)
     s.spot("gate-board", (0, .95), (0, 1.0, .05)); s.spot("sw-gate", (-1.15, .95), (-1.15, 1.35, .13))
 s.person("bua-g", 2.4, 11.6, (.6, 12.4), talk=(1.2, 11.3)); s.person("pinky-g", 1.7, 12.7, (1.2, 11.2), talk=(.6, 12.0)); s.person("babu-g", -.4, 12.9, (1.2, 11.8))
 s.spot("arch", (0, 11.4), (0, 4.6, GZ)); s.spot("gate-lamps", (-2.9, 13.1), (-3.1, 1.9, GZ - .5))
@@ -383,7 +382,7 @@ with s.at(17.6, 0, 3.9, -90):                            # the junction behind t
     s.box(-.55, 0, 0, .09, 2.3, .09, "timber"); s.box(.55, 0, 0, .09, 2.3, .09, "timber"); s.box(0, .85, .05, 1.35, .95, .05, "plank"); s.block(0, 0, 1.4, .35, h=2)
     with s.props():
         for i in range(3): s.box(-.4 + i * .4, 1.45, .1, .16, .2, .07, "white"); s.lathe(-.4 + i * .4, 1.1, .1, [(.05, 0), (.05, .04), (.03, .05), (.042, .1), (0, .14)], 9, "glass"); s.beam((-.4 + i * .4, 1.24, .1), (-.4 + i * .4, 1.45, .1), .012, .012, "red")
-    s.spot("junction", (0, .95), (0, 1.3, .08)); knife(1.15, 1.02, .1); s.round(1.15, .1, .14, 2); s.spot("sw-food", (1.15, .95), (1.15, 1.35, .13)); oil(-1.0, 1.75, .05, 26, .3); pole(-1.0, 0, 2.1, .045)
+    s.spot("junction", (0, .95), (0, 1.3, .08)); knife(1.15, 1.02, .1, "food"); s.round(1.15, .1, .14, 2); s.spot("sw-food", (1.15, .95), (1.15, 1.35, .13)); oil(-1.0, 1.75, .05, 26, .3); pole(-1.0, 0, 2.1, .045)
 for z in (5.9, 1.9, -2.1): wire(s, (17.6, 1.7, 3.9 + (z - 1.9) * .1), (15.9, 2.3, z), .15)
 s.person("halwai-f", 10.9, 2.2, (9.4, 1.6), talk=(9.4, 1.9)); s.person("bua-f", 9.6, 3.0, (10.4, 2.0)); s.person("babu-f", 11.0, .7, (9.6, 1.7)); s.person("pinky-f", 8.9, .9, (10.3, 1.9))
 s.person("bua-j", 16.5, 5.6, (17.0, 4.2), talk=(16.5, 4.3))
@@ -391,7 +390,7 @@ s.person("bua-j", 16.5, 5.6, (17.0, 4.2), talk=(16.5, 4.3))
 # ------------------------------------------------ 5. Halwai's jalebis
 with s.at(12.4, 0, -10.4, -52):
     stall(3.9, 2.6, "stripe", "front-orange", "jalebi", power=210, bulbs=2); gas(3.75, .3); gas(3.9, .72)
-    s.picture("pic:jalebi", -1.05, .87, 1.0, 1.25, 1.25 / 2.31); s.picture("pic:jalebi", -1.05, .87, .94, 1.25, 1.25 / 2.31, ry=180)
+    s.picture("pic:jalebi", -1.05, .87, 1.0, 1.25, 1.25 / 2.31)
     s.box(2.75, 0, .95, 1.15, .6, 1.0, "brick"); s.box(2.75, .6, .95, 1.2, .05, 1.05, "slab"); s.block(2.75, .95, 1.2, 1.1, h=.9)          # the stove
     s.lathe(2.75, .72, .95, [(.12, 0), (.36, .08), (.46, .2), (.48, .22), (.44, .21), (.34, .1), (0, .06)], 20, "iron"); s.lathe(2.75, .855, .95, [(.4, 0), (0, .001)], 20, "amber")
     with s.props():
@@ -399,15 +398,15 @@ with s.at(12.4, 0, -10.4, -52):
         for i in range(3): s.lathe(2.75, .665, .95, [(.14 + i * .1, 0), (.155 + i * .1, .018), (.14 + i * .1, .036), (.125 + i * .1, .018), (.14 + i * .1, 0)], 18, G("jalebi").replace("glow", "coal"))
         for k in range(4): a = k * math.pi / 2 + .7; s.box(2.75 + math.cos(a) * .4, .65, .95 + math.sin(a) * .4, .06, .09, .06, "iron")
     s.lamp(2.75, .85, 1.62, (1, .3, .1), 40, .15, group="jalebi", glow=0); s.fx("glow", 2.75, .72, 1.25, size=1.5, group="jalebi"); s.fx("steam", 2.75, .95, .95, size=.3)
-    knife(-2.45, 1.02, 1.25); s.round(-2.45, 1.25, .14, 2); oil(1.7, 1.86, 1.5, 24, .3)
+    knife(-2.45, 1.02, 1.25, "jalebi"); s.round(-2.45, 1.25, .14, 2); oil(1.7, 1.86, 1.5, 24, .3)
     s.person("halwai", 1.0, .1, (.8, 3), talk=(.9, 2.45)); s.person("bua-h", -.7, 2.5, (.6, 3.0)); s.person("pinky-h", 2.1, 3.0, (.8, 2.4))
     s.spot("stove", (2.75, 2.0), (2.75, .85, .95)); s.spot("sw-jalebi", (-2.45, 2.05), (-2.45, 1.35, 1.28)); s.spot("sweets", (-1.05, 1.95), (-1.05, 1.15, 1.0))
 
 # ------------------------------------------------ 6. behind the tents: the main box
 with s.at(15.2, 0, -17.4, -28):
     s.box(0, 0, -.05, 1.9, 2.5, .16, "brick"); s.box(0, 2.5, -.05, 2.2, .08, .7, "tin"); s.block(0, -.05, 2.0, .5, h=2.6)
-    s.picture("pic:fuse-box", -.38, 1.0, .19, .95, .95 / 1.141); s.box(-.38, 1.0, .1, .93, .82, .17, "ironwork", skip="f"); knife(.58, 1.02, .08, .72, post=False)
-    pipe(s, [(-.38, 1.0, .12), (-.38, .1, .12), (-1.4, .1, .12)], .03, "iron"); hung(0, 2.2, .55, "mainbox", 200, 1.9, .25); s.beam((0, 2.48, .0), (0, 2.46, .56), .03, .03, "iron")
+    s.picture("pic:fuse-box", -.38, 1.0, .03, .95, .95 / 1.141); knife(.58, 1.02, .08, "mainbox", .72, post=False)
+    pipe(s, [(-.22, 1.0, .09), (-.22, .1, .09), (-1.4, .1, .09)], .03, "iron"); hung(0, 2.2, .55, "mainbox", 200, 1.9, .25); s.beam((0, 2.48, .0), (0, 2.46, .56), .03, .03, "iron")
     s.lathe(1.55, 0, .5, [(.3, 0), (.32, .05), (.05, .06), (.03, .55), (0, .56)], 12, "ironwork"); wire(s, (1.55, .5, .5), (.75, 1.1, .1), .1, .008, mat="green"); s.round(1.55, .5, .2, .6)                    # the earth rod
     s.crate(-1.9, .5, .7, .45, .5, 0, -14); s.spot("fuse", (-.38, 1.05), (-.38, 1.45, .2)); s.spot("sw-mainbox", (.62, 1.05), (.58, 1.4, .15)); s.spot("earth", (1.5, 1.35), (1.55, .45, .5))
     s.person("babu-m", .35, 1.2, (-.4, .2), talk=(-.6, 2.3)); s.person("bua-m", -1.75, 1.75, (0, 1.4)); s.person("pinky-m", 1.5, 2.5, (-.2, 1.6))
@@ -417,16 +416,11 @@ with s.at(15.2, 0, -17.4, -28):
     A = [s.xz(-3.1 + i * .5, -.6) for i in range(3)]
 for i, (ax, az) in enumerate(A): wire(s, (ax, 6.2, az), (30 + i * .5, 8, -30 + i), .9, .012); wire(s, (ax, 6.2, az), (3.2, 5.3, -15 - i * .15), .8, .01)
 with s.at(6.9, 0, 11.4, -148):                            # Babu's van and his generator
-    L, H, Wd = 3.9, 3.9 / 1.825, 1.55
-    s.face([(-L / 2, 0, Wd / 2), (L / 2, 0, Wd / 2), (L / 2, H, Wd / 2), (-L / 2, H, Wd / 2)], "pic:van-side", uvs=[(0, 0), (1, 0), (1, 1), (0, 1)]); s.face([(L / 2, 0, -Wd / 2), (-L / 2, 0, -Wd / 2), (-L / 2, H, -Wd / 2), (L / 2, H, -Wd / 2)], "pic:van-side", uvs=[(1, 0), (0, 0), (0, 1), (1, 1)])
-    prof = [(-.485, .19), (-.485, .46), (-.42, .56), (-.33, .94), (-.26, .985), (.42, .985), (.475, .93), (.485, .5), (.485, .2)]; P = [(a * L, b * H) for a, b in prof]
-    for (x0, y0), (x1, y1) in zip(P, P[1:]):
-        glassy = .5 * H < (y0 + y1) / 2 < .8 * H and x0 < 0; m = "cream" if (y0 + y1) / 2 > .5 * H else "blue"; s.face([(x0, y0, -Wd / 2 + .02), (x0, y0, Wd / 2 - .02), (x1, y1, Wd / 2 - .02), (x1, y1, -Wd / 2 + .02)], "black" if glassy else m)
-    s.box(0, .16 * H, 0, L * .94, .04, Wd - .1, "black")
-    for k in (-1, 1): s.lathe(-.492 * L, .32 * H, k * .5, [(0, 0), (.1, .02), (.1, .05), (0, .06)], 12, "cream")
-    s.block(0, 0, L, Wd + .1); gx = 3.4
-    s.picture("pic:generator", gx, 0, .42, 1.55, 1.55 / 1.104); s.picture("pic:generator", gx, 0, -.42, 1.55, 1.55 / 1.104, ry=180, flip=True); s.box(gx, .12, 0, 1.3, .82, .7, "green"); s.box(gx, 0, 0, 1.5, .12, .82, "iron"); s.block(gx, 0, 1.6, .95, h=1.4)
-    s.spot("generator", (gx, 1.35), (gx, .95, .4)); s.spot("van", (-.4, 1.75), (-.6, 1.4, .7)); oil(gx + .95, 1.35, .1, 18, 0); pole(gx + .95, .1, 1.3, .035)
+    with s.at(ry=-90): van(s)
+    s.block(0, 0, 4.1, 1.75); gx = 3.4
+    s.block(gx, 0, 1.6, .95, h=1.4)
+    with s.at(gx, 0, 0): generator(s)
+    s.spot("generator", (gx, 1.35), (gx, .95, .4)); s.spot("van", (-.4, 1.75), (-.6, 1.4, .7)); oil(gx + .92, 1.42, .74, 30, 0); pole(gx + .92, .74, 1.37, .035); s.round(gx + .92, .74, .08, 1.5)
 
 # ------------------------------------------------ 7. the giant wheel
 WX, WZ, HUB, R, GAP = -1.0, -25.6, 9.2, 7.0, .95; N = 10
@@ -447,23 +441,21 @@ with s.at(WX, 0, WZ):
                 for i in range(m): a = i / m * math.tau; s.fx("glow", math.sin(a) * r, math.cos(a) * r, z + k * .1, size=.62 if r == R else .5, group="wheel", hue=list(hue or HUES[i % 5]), seed=round(i / m * 3 % 1, 3), on="wheel")
         for i in range(N): a = i / N * math.tau; s.beam((math.sin(a) * R, math.cos(a) * R, -GAP), (math.sin(a) * R, math.cos(a) * R, GAP), .07, .07, "iron", ends=False)
         for k in (-1, 1): s.tube((0, 0, k * GAP - k * .08), (0, 0, k * GAP + k * .12), .55, .5, 16, "maroon")
-    for i in range(N):
+        with s.props(): sheave(s, 0, 0, 1.22, .62, .14, "maroon", 8)          # the belt pulley on the axle
+    for i in range(N):                                   # car0 is the one that the player rides in
         a = i / N * math.tau
-        with s.mover(f"car{i}", math.sin(a) * R, HUB + math.cos(a) * R, 0, 0, ghost=True):
-            w, h, d = 1.42, 1.42 / .737, 1.2
-            for z, f in ((d / 2, 0), (-d / 2, 180)):
-                with s.at(0, -h - .02, z, f): s.face([(-w / 2, 0, 0), (w / 2, 0, 0), (w / 2, h, 0), (-w / 2, h, 0)], "cut:gondola", uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
-            for k in (-1, 1):
-                with s.at(k * w * .43, -h - .02, 0, 90): s.face([(-d / 2, .1, 0), (d / 2, .1, 0), (d / 2, h * .42, 0), (-d / 2, h * .42, 0)], "teal"); s.face([(d / 2, .1, 0), (-d / 2, .1, 0), (-d / 2, h * .42, 0), (d / 2, h * .42, 0)], "teal")
-            s.box(0, -h + .1, 0, w * .8, .05, d - .05, "timber"); s.box(0, -h + .5, -.3, w * .74, .05, .35, "plank"); s.box(0, -h + .5, .3, w * .74, .05, .35, "plank"); s.grid(lambda u, v: ((u - .5) * w * .92, -.28 + .2 * math.sin(math.pi * u), (.5 - v) * d), 6, 2, "teal"); s.beam((0, -.12, 0), (0, .02, 0), .05, .05, "iron")
+        with s.mover(f"car{i}", math.sin(a) * R, HUB + math.cos(a) * R, 0, 0, ghost=True): gondola(s, G("wheel"), i == 0)
     [s.lamp(math.sin(a) * 4.9, HUB + math.cos(a) * 4.9, GAP + 1.9, BULB, 260, .5, group="wheel") for a in (.5, 1.55, 2.6, 3.65, 4.7, 5.75)]; s.lamp(-4.5, 5.0, GAP + 3.2, BULB, 500, .6, group="wheel"); s.lamp(4.5, 5.0, GAP + 3.2, BULB, 500, .6, group="wheel"); s.lamp(0, 2.2, GAP + 2.6, BULB, 200, .4, group="wheel")
     s.box(0, 0, 2.75, 4.2, .26, 1.6, "plank", skip="u"); s.box(0, 0, 3.75, 2.6, .13, .45, "timber", skip="u"); s.data.setdefault("levels", []).append([WX - 2.1, WZ + 1.95, WX + 2.1, WZ + 3.55, .26, .26, "z"]); s.data["levels"].append([WX - 1.3, WZ + 3.5, WX + 1.3, WZ + 3.98, .13, .13, "z"])
     tube_rail(s, (-6.6, 3.9), (-2.2, 3.9), 1.0, mat="yellow"); tube_rail(s, (2.2, 3.9), (3.4, 3.9), 1.0, mat="yellow"); tube_rail(s, (5.6, 3.9), (7.2, 3.9), 1.0, mat="yellow"); s.block(-4.4, 3.9, 4.4, .2, h=1.1); s.block(2.8, 3.9, 1.2, .2, h=1.1); s.block(6.4, 3.9, 1.6, .2, h=1.1); s.block(0, 1.75, 14, .3, h=1.1)
     with s.at(4.5, 0, 3.75):                             # the safety panel
-        s.box(0, 0, -.05, 1.5, 2.1, .3, "ironwork"); s.box(0, 2.1, -.05, 1.7, .08, .55, "tin"); s.picture("pic:switchboard", -.18, .78, .115, 1.02, 1.02 / .907); knife(.55, .95, .12, .72, post=False); s.block(0, -.05, 1.6, .5)
+        s.box(0, 0, -.05, 1.5, 2.1, .3, "ironwork"); s.box(0, 2.1, -.05, 1.7, .08, .55, "tin"); s.picture("pic:switchboard", -.18, .78, .115, 1.02, 1.02 / .907); knife(.55, .95, .12, "wheel", .72, post=False); s.block(0, -.05, 1.6, .5)
         s.spot("panel", (-.18, 1.15), (-.18, 1.35, .15)); s.spot("sw-wheel", (.6, 1.15), (.55, 1.35, .16)); oil(-1.0, 1.65, .1, 26, .3); pole(-1.0, .05, 2.0, .045)
-    s.box(3.0, 0, .9, 1.1, .7, .8, "ironwork"); s.lathe(3.0, .7, .9, [(.3, 0), (.34, .3), (.2, .5), (0, .52)], 14, "iron")       # the motor
-    s.person("wheelman", 1.3, 4.7, (.6, 7.4), talk=(1.2, 6.2)); s.person("bua-w", 3.1, 5.5, (1.4, 6.6), talk=(2.6, 6.7)); s.person("babu-w", -.9, 6.0, (1.6, 6.4), talk=(.2, 6.8)); s.person("pinky-w", 2.4, 7.5, (.8, 6.2)); s.person("chachi-w", -2.7, 6.3, (1.0, 6.4)); s.person("halwai-w", -2.1, 7.6, (1.0, 6.4)); s.spot("wheel", (0, 7.4), (0, HUB, 0)); s.spot("motor", (2.8, 4.75), (3.0, 1.0, .9)); s.start("ride", 0, 5.2, (0, 0)); s.spot("car", (0, 5.0), (0, 1.35, .7))
+    MX, MZ = 3.0, 1.72; px, py, pz, pr = SHEAVE                         # the motor, and its belt up to the axle
+    with s.at(MX, 0, MZ): motor(s)
+    with s.props(): belt(s, (MX + px, py, pr + .008), (0, HUB, .628), MZ + pz, .11)
+    s.block(MX, MZ, 1.7, 1.1, h=1.1)
+    s.person("wheelman", 1.3, 4.7, (.6, 7.4), talk=(1.2, 6.2)); s.person("bua-w", 3.1, 5.5, (1.4, 6.6), talk=(2.6, 6.7)); s.person("babu-w", -.9, 6.0, (1.6, 6.4), talk=(.2, 6.8)); s.person("pinky-w", 2.4, 7.5, (.8, 6.2)); s.person("chachi-w", -2.7, 6.3, (1.0, 6.4)); s.person("halwai-w", -2.1, 7.6, (1.0, 6.4)); s.spot("wheel", (0, 7.4), (0, HUB, 0)); s.spot("motor", (2.8, 4.75), (MX + .05, .82, MZ)); s.start("ride", 0, 5.2, (0, 0)); s.spot("car", (0, 5.0), (0, 1.35, .7))
 s.data["wheel"] = {"x": WX, "z": WZ, "hub": HUB, "r": R, "n": N}
 
 # ------------------------------------------------ the middle of the fair: a mast, a ring to sit on, strings of lamps to every corner
@@ -479,9 +471,8 @@ for i, (x, z) in enumerate(RING):
     if i != 5: fairy((x, 4.2, z), (n[0], 4.2, n[1]), .55, "strings", int(d / .62), 60, .38, lit=max(1, int(d / 6)))
 s.spot("strings", (1.6, 2.4), (CX, 4.6, CZ))
 with s.at(3.9, 0, 5.4):                                   # the balloon seller
-    s.tube((.36, 0, 0), (.36, 1.2, 0), .02, seg=6, mat="culm")
-    for a in (0, 90):
-        with s.at(.36, .95, 0, a + 15): s.face([(-.62, 0, 0), (.62, 0, 0), (.62, 1.88, 0), (-.62, 1.88, 0)], "cut:balloons", uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+    s.tube((.36, 0, 0), (.36, 1.2, 0), .02, seg=8, mat="culm")
+    with s.mover("balloons", .36, 1.18, 0): balloons(s, 0, 0, 0)          # they sway in the wind
     s.person("balloons", 0, 0, (-1, 3), talk=(-.35, 1.5)); s.spot("balloons", (-.35, 1.5), (.3, 2.0, 0))
 CROWD = [(-3.6, 5.2, -2.0, 4.2), (-2.6, 3.9, -3.5, 5.0), (2.2, -4.4, 3.4, -5.2), (3.4, -5.4, 2.2, -4.4), (-7.2, -7.4, -10, -9.6), (-6.4, -8.6, -10, -9.8), (8.0, 5.9, 12, 5.9), (8.4, -2.6, 12, -2.2), (6.6, -8.2, 10, -9.4), (-5.4, -14.8, -1, -24), (-6.6, -15.6, -1, -24), (4.6, -15.4, 0, -24), (-3.9, 9.6, 0, 14), (4.5, 9.3, 1, 12), (-9.4, 3.4, -13, 0), (1.2, -9.4, -1, -24)]
 for i, (x, z, fx_, fz) in enumerate(CROWD): s.person(f"crowd{i}", x, z, (fx_, fz))

@@ -22,7 +22,7 @@ with on_wall(s, W, D, "left"):
     with s.props(): s.picture("pic:clock", L(.75), 1.49, .52, .44, .31); s.box(L(.75), 1.49, .44, .4, .2, .12, "timber")
     candle(s, L(.75) - .62, 1.48, .5, group="lamps", power=12); tk = [tankard(s, L(.75) + .55 + i * .13, 1.48, .5, a=i) for i in range(3)]
     frame(s, "frame-horse", L(.75), 2.3, .72, z=.62)
-    with s.props(): s.picture("pic:stag", L(-.62), 2.05, .06, .62, .68)
+    with s.props(): s.picture("pic:stag", L(-.62), 2.05, .004, .62, .68)
     for x in (L(4.05), L(-.95), L(-2.36), L(-3.75)): s.box(x, 1.08, .03, .14, H - 1.08, .07, "timber", skip="bu")
 
 with on_wall(s, W, D, "front"):                                         # the wall behind you as you come in
@@ -50,7 +50,7 @@ with on_wall(s, W, D, "back"):
     s.box(-2.25, 3.09, .03, 1.24, .12, .09, "timber", skip="b")
     drape(s, -2.72, -1.95, LY + .02, 3.06, .1, folds=6, deep=.035, tie=2.35, side=-1)
     frame(s, "frame-man", -.62, 2.42, .44); frame(s, "frame-hill", .42, 2.3, .82)
-    with s.props(): s.picture("pic:stag", 1.5, 1.95, .06, .74, .82)
+    with s.props(): s.picture("pic:stag", 1.5, 1.95, .004, .74, .82)
     frame(s, "frame-horse", 2.2, 1.6, .42)
     s.face([(3.9, 0, -.24), (4.9, 0, -.24), (4.9, 2.15, -.24), (3.9, 2.15, -.24)], "black"); door_in(s, 4.4, "door-cottage", 1.0, 2.1, z=-.02)
     for x in (-4.3, -1.32, 1.0, 2.62): s.box(x, 1.08, .03, .15, H - 1.08, .07, "timber", skip="bu")

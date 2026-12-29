@@ -44,6 +44,19 @@ Heist: rooftop, gate, hall, fuses, den, vault, getaway. Mela: mela, one fairgrou
 - `kit.py` is the drawing kit, `builds.py` houses and outdoor things, `rooms.py` interiors, `city.py` London terraces, shopfronts and kerbs.
 - `forge.py` makes the surfaces (colour and height), `plants.py` the trees and flowers, `fronts.py` modelled doors, windows and shutters.
   `matter.py` marks which part of a painted person is skin, hair, cloth or leather, so each can answer light its own way. How light, surfaces and baking work: `docs/upgrade-look.md`.
+- `machines.py` models the machines (fuse boxes, switchboard, knife switches, meters, generator, van, balloons, the big wheel's cabins),
+  `wares.py` the clothes, the stag's head and the goods on the stalls' shelves, `players.py` the three puppets, masks, false noses, whiskers
+  and wigs. `s.picture("pic:<name>", …)` puts the model there when one of these files has it (`@model("<name>")`), and the flat
+  picture when none does. `letter()` in `bombay.py` makes the A, B, C and 1 to 4 on plates.
+  Shoes and boots come from `shoe()` in `wares.py`, hats from `headgear()` in `rooms.py`, the wheel's cabins from `gondola()` in `machines.py` (the one the player rides in is the finer one).
+- A new plain colour goes into `COLOR` in `kit.py` (for the bake) and into `PLAIN` and `MADE` in `src/world/paint.ts` (for the game).
+- Look at a new model alone first: `blender --background --python preview.py -- <folder> <name>:-30,30`. It takes a few seconds, and a hole shows magenta.
+- The handle of a knife switch is a mover named `lever-<group>`; `stir()` in `src/workshop/world/mela.ts` throws it when the stall gets its power.
+  The player's hand holds on to it (`Person.grip`, a point in the world that may move) and they step in as far as the arm needs.
+- Something that turns round for good (a door, a puppet) says so with `open=<degrees>`, so the bake lights it in both positions.
+- Small things catch their light on three hidden copies (`catcher()` in `kit.py`). Those copies must stay out of sight of every ray: for a
+  while they shaded one another, and small things lost a quarter of their lamplight in random patches.
+- Glass that glows is the brightest thing in a picture, so every corner on it shows: give it `blown()` profiles (`pear(r)` for bulbs) and 20 segments.
 - A full bake of one place takes two to four minutes on the graphics card. `-- fast` is a draft: never ship it.
 - `python data.py <place>` changes spots, starts, people and effects without baking again.
 - Wet ground: a tile name ending in `~wet` shines once `s.data["wet"]` is above 0, and mirrors the place on fast machines.
@@ -55,7 +68,9 @@ Heist: rooftop, gate, hall, fuses, den, vault, getaway. Mela: mela, one fairgrou
   smoothly round corners. `headlamps()` in `src/world/fx.ts` lights its lamps and the road in front of it.
 - `fireplace()` in `rooms.py` lays a fire: `log()` the wood, `coals()` the lumps (each knows its number and how high up on it a corner
   sits, so `ember` glows from below), the effects `hearth` and `halo` the flames and the light in the air. Candles and stoves use `fire`.
-- Something that turns round in the game (`mover(…, open=180)`) is baked in both positions, or its far side stays black.
+- Something that turns round in the game (`mover(…, open=180)`) is baked in both positions, or its far side stays black. A door made with
+  `rooms.leaf()` gets `open=80` by itself when it stands shut in the bake. Hang bolts, locks and signs on it with `on=lambda x: …`, or they
+  stay in the air when it swings. A thing that flies gets `pose=[dx, dy, dz, rx, ry, rz]` (metres, radians): how far it goes from its place.
 - `shy(x, z, w, d, h)`: a space the following camera keeps out of, such as under an awning. People can walk there.
 - `lintel(x, z, w, d, y)`: a doorway people walk through, with wall above height y. The camera follows only below that.
 - `python solid.py <place>` maps what the camera must not run into, from the finished models. `pack.py` does it after every bake.
@@ -63,5 +78,9 @@ Heist: rooftop, gate, hall, fuses, den, vault, getaway. Mela: mela, one fairgrou
   close a street; `vista()` in `rooms.py` sets a painted view outside a window and carries it on to the wall all round.
 - Colours, exposure and fog of a place: `LOOKS` in `src/world/looks.ts`. A place can have three moods: the first, `then` (the fair with
   its power back) and `high` (seen from up on the giant wheel, with thinner fog). Fields and far trees under the horizon come from `plain` in `sky.ts`.
+- `python views.py` (with the app running on port 3000) photographs our streets again for the windows of the rooms, after the London street, the
+  gate or the village has changed. Which room looks out on which street: `OUTSIDE` in `src/world/looks.ts`. `view-street`
+  and `view-church` hang outside the bedroom and the study instead (`vista()`); their camera spot is in `JOBS`.
+- `pack.py` turns the grain of wood by itself (`grain()`): along every bar and board, round every arch. A new wooden colour goes into `WOODS` there.
 - `python stills.py` (with the app running on port 3000) retakes the opening pictures and chapter cards after a place has changed.
 - `npx jiti scripts/check-places.ts` proves that every clue, door and person in the case has a spot you can walk to.

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { FLUTTER, HALOS, AROUND, COMMON, LIVE, Parcel, pipe, PIPE, SLOTS } from "./glsl";
 import type { Part } from "./place";
+import { Field, type Run } from "./squares";
 import { LOOSE, SURFACES, WALLS, type Pics, type Tiles } from "./tiles";
 
 // The surfaces of the world. Light was traced in Blender and stored with the direction it comes from, so relief
@@ -279,7 +280,7 @@ vec2 rings(vec2 p){
 vec2 waves(vec2 p){ vec2 o = vec2(0); float t = uTime; for (int i = 0; i < 3; i++) { float a = float(i) * 2.1 + .4, f = 5.5 + float(i) * 4.7; vec2 d = vec2(cos(a), sin(a)); float n = noise(p * 1.3 + float(i) * 7. + t * .13); o += d * cos(dot(p, d) * f + t * (1.6 + float(i) * .7) + n * 6.) * (.5 + n) / (1. + float(i) * .6); } return o; }
 #endif
 void main(){
-  vec3 eye = cameraPosition - vP; float dist = length(eye), alpha = 1., metal = 0., rough = .9, cav = .5, high = 1.; vec3 V = eye / dist, N = normalize(vN), n = N; vec4 t = vec4(1.);
+  vec3 eye = cameraPosition - vP; float dist = length(eye), alpha = 1., metal = 0., rough = .9, cav = .5, high = 1., gleam = 1.; vec3 V = eye / dist, N = normalize(vN), n = N; vec4 t = vec4(1.);
   #ifdef ROOM
   vec3 glow = vec3(0);
   #endif
@@ -322,21 +323,40 @@ void main(){
   vec4 r = mix(mix(r0, r1, a), r2, b); vec4 s = mix(mix(uS[0], uS[1], a), uS[2], b); vec2 l2 = r.xy * 2. - 1.; n = normalize(F * vec3(l2, sqrt(max(.05, 1. - dot(l2, l2))))); cav = r.z; high = r.a; rough = s.z + s.w * (.5 - cav);
   #elif defined(PLAIN)
   t.rgb = vLook.rgb * vLook.rgb; metal = vMade.y;
-  { vec2 uv = vUv * vMade.w * 8., ax = dFdx(uv), ay = dFdy(uv); mat3 F = along(N, vP, vUv);
+  { vec2 uv = vUv * vMade.w * 24., ax = dFdx(uv), ay = dFdy(uv); mat3 F = along(N, vP, vUv);
     if (vMade.w > 0.) { vec4 r = textureGrad(uRelief, vec3(uv, layer), ax, ay); vec2 l2 = r.xy * 2. - 1.; n = normalize(F * vec3(l2, sqrt(max(.05, 1. - dot(l2, l2))))); cav = r.z; rough += vMade.z * (.5 - cav); t.rgb *= textureGrad(uTiles, vec3(uv, layer), ax, ay).rgb * 2.; } }
   #elif defined(ROOM)
   // Behind the glass lies a room that nobody built: the eye's ray is followed into a box with walls, a lamp, a shelf and
   // curtains, so it shifts as you walk past. look: lit, frost, kind (0 home, .25 Bombay, .5 seen from inside: the night outdoors, .75 a shop, 1 burnt out); made.y: panes across and up.
   { vec2 id = floor(vUv), f = vUv - id, ux = dFdx(vUv), uy = dFdy(vUv); vec3 px = dFdx(vP), py = dFdy(vP); float det = ux.x * uy.y - ux.y * uy.x; det = abs(det) < 1e-12 ? 1e-12 : det;
     vec3 U = (px * uy.y - py * ux.y) / det, W = (py * ux.x - px * uy.x) / det; vec2 size = clamp(vec2(length(U), length(W)), .15, 8.); U = normalize(U); W = normalize(W);
+    // Which way the pane lies comes from its own face: worked out from neighbouring pixels it trembles, and what is far behind the glass gets teeth.
+    vec3 W0 = normalize(vec3(0., 1., 0.) - N * N.y + vec3(0., 1e-5, 0.)), U0 = cross(W0, N); if (abs(dot(W, W0)) > .98) { W = W0 * sign(dot(W, W0)); U = U0 * sign(dot(U, U0)); }
     float h0 = hash(id.xx + 1.7), h1 = hash(id.xx + 9.2), h2 = hash(id.xx + 4.4), h3 = hash(id.xx + 6.1), code = floor(vMade.y * 255. + .5), kind = vLook.b, on = vLook.r; vec2 grid = vec2(floor(code / 16.), mod(code, 16.));
     vec3 r = vec3(dot(-V, U), dot(-V, W), min(dot(-V, N), -.03)), p = vec3(f * size, 0.); r = mix(r, vec3(1e-4), lessThan(abs(r), vec3(1e-4))); vec3 lamp = kind > .2 && kind < .3 ? mix(vec3(.78, .95, 1.), vec3(1., .62, .30), step(.45, h1)) : vec3(1., .60, .28);
+    gleam = 0.; // a smooth pane shows the lamp itself, small and sharp, in what it mirrors; only drops and frost catch a broad gleam
     if (kind > .4 && kind < .6) {
-      // From inside: the houses across the way, gables and chimneys against the sky, a few lit windows by night, haze by day.
-      vec3 far = p + r * (9. / -r.z); float x = far.x * .42 + h0 * 40., k = floor(x), u = x - k, hk = hash(vec2(k, 3.)), yy = far.y - size.y * .4, gable = step(.45, hash(vec2(k, 5.))), roof = hk * 1.7 - 1.05 + gable * .75 * (1. - abs(u * 2. - 1.)) + step(abs(u - (gable > .5 ? .80 : .22)), .055) * (gable > .5 ? .42 : .38), soft = .02 + fwidth(yy) , house = smoothstep(soft, -soft, yy - roof);
-      vec2 wn = vec2(u * 3., (far.y + hk * 2.) * .85), wi = floor(wn) + vec2(k * 3., 0.), wf = abs(fract(wn) - .5); float win = step(wf.x, .24) * step(wf.y, .31) * step(yy, hk * 1.7 - 1.25), bars = step(.018, abs(fract(wn.x) - .5)) * step(.022, abs(fract(wn.y) - .5));
-      vec3 night = mix(uFog * 1.5 + vec3(.012, .016, .03), vec3(.012, .02, .05), smoothstep(-.6, 5., yy)); glow = mix(night, uFog * .22 + step(.80, hash(wi)) * step(.36, size.x) * win * bars * vec3(1., .5, .16) * (.35 + .6 * hash(wi + 4.)), house);
-      if (uDay > 0.) { vec3 front = mix(vec3(.34, .22, .17), vec3(.42, .39, .35), step(.5, hash(vec2(k, 7.)))) * (.8 + .4 * noise(far.xy * vec2(2., 5.))); front = mix(front, vec3(.62, .60, .55), step(abs(wf.x - .27), .035) * step(wf.y, .36) * step(yy, hk * 1.7 - 1.2)); front = mix(front, mix(vec3(.50, .55, .60), vec3(.12, .14, .17), bars), win); glow = mix(glow, mix(mix(vec3(1.0, 1.02, 1.0), vec3(.72, .82, .95), smoothstep(-.5, 4., yy)), mix(front, vec3(.80, .83, .84), .42), house) * .82, uDay); } }
+      // From inside: our own houses across the way, photographed by art-source/3d/views.py, with mist and the ground in front of them.
+      // made: the night's picture, panes, whose street it is (0 London, .5 the village, 1 Bombay), the day's picture. B: metres across and up, how far away, where the picture begins.
+      float whose = vMade.z; bool town = whose < .25, snowy = !town && whose < .75; vec4 B = town ? vec4(14., 12.8, 9., .4) : snowy ? vec4(16., 12.8, 15., .4) : vec4(20., 16., 17., 1.3);
+      vec3 R = normalize(vec3(N.z, 0., -N.x) + vec3(1e-5, 0., 0.)), d = -V; float go = max(-dot(d, N), .03), tg = vP.y / max(-d.y, 1e-3), s = tg * go; vec3 a = vP + d * (B.z / go), g = vP + d * min(tg, 60.);
+      vec2 q = vec2(dot(a, R), a.y), gx = dFdx(q) / B.xy, gy = dFdy(q) / B.xy; float under = smoothstep(.5, -.5, q.y / max(fwidth(q.y), 1e-4)), edge = fwidth(s) + .01, bead = 0.; gx = vec2(-gx.y, gx.x); gy = vec2(-gy.y, gy.x);
+      if (!town && !snowy) {
+        // It rains in Bombay: beads on the panes, each with the street upside down in it. Now and then one runs, sticks for a moment, runs on, and wipes a trail through the others.
+        vec2 P = vec2(dot(vP, R), vP.y); float fine = length(fwidth(P)), wiped = 0.;
+        { vec2 c = P / vec2(.075, .70); float col = floor(c.x), h = hash(vec2(col, 7.3)), tt = uTime * (.035 + .05 * h) + h * 9.; c.y += tt + .045 * sin(tt * 31.); vec2 o = vec2(col, floor(c.y)), e = (fract(c) - .5) * vec2(.075, .70); e.x += (hash(o + 2.1) - .5) * .045 + sin(P.y * 34. + h * 20.) * .0022;
+          float there = step(.45, hash(o + 4.7)) * smoothstep(.0050, .0022, fine), in_ = smoothstep(.0066, .0046, length(e * vec2(1., .74 + 12. * max(e.y, 0.)))) * there; wiped = smoothstep(.0052, .0030, abs(e.x)) * smoothstep(-.002, .012, e.y) * smoothstep(.34, .10, e.y) * there;
+          q = mix(q, vec2(q.x, 5.) - e / .0066 * vec2(5., 4.), in_); bead = in_; n = normalize(n + (R * e.x + vec3(0., e.y, 0.)) / .0066 * in_ * .55 + R * e.x / .0052 * wiped * .12); gleam = max(in_, wiped * .5); wiped = max(wiped, in_); q.x -= e.x / .0052 * wiped * (1. - in_) * .5; }
+        for (int i = 0; i < 2; i++) { float cell = i == 0 ? .034 : .019; vec2 c = P / cell + float(i) * 7.3, o = floor(c), e = fract(c) - .5; float k = hash(o + 1.3), rad = .13 + .23 * k * k; e -= (vec2(hash(o + 5.1), hash(o + 9.7)) - .5) * (.9 - 2. * rad); float in_ = smoothstep(rad, rad * .72, length(e * vec2(1., .82))) * step(.38, hash(o + 3.9)) * smoothstep(.30, .10, fine / cell) * (1. - wiped); q = mix(q, vec2(q.x, 5.) - e / rad * vec2(5., 4.), in_); bead = max(bead, in_); gleam = max(gleam, in_); n = normalize(n + (R * e.x + vec3(0., e.y, 0.)) / rad * in_ * .55); } }
+      vec3 lo = town ? vec3(.066, .052, .043) : snowy ? vec3(.045, .075, .150) : vec3(.022, .035, .062), hi = town ? vec3(.019, .019, .027) : snowy ? vec3(.012, .022, .060) : vec3(.006, .011, .028), mist = town ? vec3(.060, .047, .037) : snowy ? vec3(.05, .08, .15) : vec3(.017, .027, .044);
+      vec2 at = vec2(1. - clamp((q.y - B.w) / B.y, .002, .998), 1. - abs(mod(q.x / B.x + .5, 2.) - 1.)), my = vec2(1. - clamp((-q.y - B.w) / B.y, .002, .998), at.y); float top = smoothstep(1., .985, (q.y - B.w) / B.y);
+      vec4 far = textureGrad(uPics, vec3(at, layer), gx, gy); glow = mix(mix(lo, hi, smoothstep(0., 16., q.y)), mix(far.rgb / max(1. - far.rgb, .15), mist, town ? .34 : .2), far.a * top);
+      float shine = .03 + .97 * pow(1. - min(abs(d.y), 1.), 5.), grit = .7 + .6 * noise(g.xz * 2.6); vec3 k = vec3(0);
+      if (town && under > 0.) { far = textureGrad(uPics, vec3(my, layer), gx * 6., gy * 6.); k = far.rgb / max(1. - far.rgb, .15) * far.a; }
+      if (town) { float road = smoothstep(2.1 - edge, 2.1 + edge, s) * smoothstep(6.7 + edge, 6.7 - edge, s); glow = mix(glow, mix(vec3(.050, .040, .031), vec3(.024, .020, .017), road) * grit + k * shine * mix(.5, .9, road), under); }
+      else if (snowy) glow = mix(glow, vec3(.070, .105, .185) * (.75 + .5 * noise(g.xz * 1.1)), under);
+      else { float w = vP.y + d.y * 8.5 / go, e = fwidth(w) + .005; vec2 wp = vec2(dot(vP + d * (8.5 / go), R), w); vec3 wall = vec3(.013, .016, .022) * (.6 + .8 * noise(wp * vec2(.9, 1.7))) * (1. + 1.1 * smoothstep(2.36 - e, 2.36 + e, w)); wall = mix(wall, vec3(.006, .011, .010) * grit, smoothstep(e, -e, w)); glow = mix(glow, wall, smoothstep(2.5 + e, 2.5 - e, w) * (1. - bead)); }
+      if (uDay > 0.) { float l = floor(vMade.w * 255. + .5); far = textureGrad(uPics, vec3(at, l), gx, gy); vec3 day = mix(mix(vec3(1.0, 1.02, 1.0), vec3(.72, .82, .95), smoothstep(0., 16., q.y)), mix(far.rgb / max(1. - far.rgb, .15) * 1.7, vec3(.78, .81, .82), .26), far.a * top); float road = smoothstep(2.1 - edge, 2.1 + edge, s) * smoothstep(6.7 + edge, 6.7 - edge, s); glow = mix(glow, mix(day, mix(vec3(.46, .47, .46), vec3(.33, .34, .34), road) * (.85 + .3 * grit), under) * .82, uDay); } }
     else {
       vec3 lo = vec3(-.6 - h0 * .8, -.8, -2.4 - h1 * 1.3), hi = vec3(size.x + .6 + h2 * .8, size.y + .4, 0.), tt = (mix(lo, hi, step(0., r)) - p) / r; tt.z = (lo.z - p.z) / r.z; float tm = min(tt.x, min(tt.y, tt.z)); vec3 q = p + r * tm, nq = tm == tt.z ? vec3(0., 0., 1.) : tm == tt.y ? vec3(0., -sign(r.y), 0.) : vec3(-sign(r.x), 0., 0.);
       vec3 wall = kind > .2 && kind < .3 ? mix(vec3(.34, .52, .46), vec3(.60, .50, .34), h0) : mix(vec3(.58, .40, .25), vec3(.40, .34, .28), h0), sf = wall * (q.y < .05 ? .55 : 1.); if (nq.y > .5) sf = vec3(.16, .09, .05); else if (nq.y < -.5) sf = vec3(.62, .56, .48);
@@ -351,8 +371,8 @@ void main(){
     if (kind > .4 && kind < .6) t.rgb = vec3(.02);
     if (vLook.g > 0.) { vec2 pn = f * grid, pf = fract(pn), pm = size / grid; vec2 ed = min(pf, 1. - pf) * pm, pc = floor(pn); float hp = hash(pc + id.x * 7. + 2.3), hq = hash(pc.yx + id.x * 3. + 8.1);
       // Frost grows out of the corners, in each pane its own way: feathers of ice, thickest low down.
-      vec2 co = vec2(hq < .5 ? pf.x : 1. - pf.x, pf.y) * pm; float w = noise(p.xy * 34. + id.x * 5.) * .55 + noise(p.xy * 90.) * .3 + noise(vec2(atan(co.y, co.x) * 11., length(co) * 5.) + hp * 30.) * .55, fr = smoothstep(.055, -.015, min(min(ed.x, ed.y * .8), length(co) * .7 - .10 * hq) - w * (.03 + .05 * hp)) * vLook.g; fr = max(fr, vLook.g * (.16 + .22 * noise(p.xy * 21. + 3.)) * (1. - .5 * pf.y)); t.rgb = mix(t.rgb, vec3(.62, .70, .82) * (.75 + .5 * w), fr); glow = glow * (1. - fr * .8) + lamp * on * fr * .30; rough = mix(rough, .7, fr); }
-    if (kind > .9) t.rgb = vec3(.01); vec2 wav = vec2(noise(p.xy * vec2(2.3, 1.7) + id.x * 7.) - .5, noise(p.xy * vec2(1.9, 2.6) + id.x * 3. + 5.) - .5); n = normalize(N + (U * wav.x + W * wav.y) * .05); }
+      vec2 co = vec2(hq < .5 ? pf.x : 1. - pf.x, pf.y) * pm; float w = noise(p.xy * 34. + id.x * 5.) * .55 + noise(p.xy * 90.) * .3 + noise(vec2(atan(co.y, co.x) * 11., length(co) * 5.) + hp * 30.) * .55, fr = smoothstep(.055, -.015, min(min(ed.x, ed.y * .8), length(co) * .7 - .10 * hq) - w * (.03 + .05 * hp)) * vLook.g; fr = max(fr, vLook.g * (.16 + .22 * noise(p.xy * 21. + 3.)) * (1. - .5 * pf.y)); t.rgb = mix(t.rgb, vec3(.62, .70, .82) * (.75 + .5 * w), fr); glow = glow * (1. - fr * .8) + lamp * on * fr * .30; rough = mix(rough, .7, fr); gleam = max(gleam, fr); }
+    if (kind > .9) t.rgb = vec3(.01); vec2 wav = vec2(noise(p.xy * vec2(2.3, 1.7) + id.x * 7.) - .5, noise(p.xy * vec2(1.9, 2.6) + id.x * 3. + 5.) - .5); n = normalize(n + (U * wav.x + W * wav.y) * .05); }
   #elif defined(PIC)
   { t = texture(uPics, vec3(vUv, layer));
     #ifdef EMBOSS
@@ -423,9 +443,9 @@ void main(){
   vec3 E = lit(N, n, amb, mix(1., ao, .35)), beam = torch(vP, n), f0 = mix(vec3(.04), min(t.rgb * 1.9, 1.), metal), c = t.rgb * (1. - metal * .85) * (E + beam);
   #ifdef GLOSS
   { float nv = max(dot(n, V), .02), l1 = length(gDir), l2 = length(hDir); vec2 mir = mirrored(rough, nv); vec3 F = f0 * mir.x + mir.y, back = vec3(0); float wide = sqrt(rough * rough + .03);
-    if (l1 > .05) c += glint(n, V, gDir / l1, wide) * 3.1416 * l1 * gCol * f0 * (1. + 4. * pow(1. - nv, 5.));
+    if (l1 > .05) c += gleam * glint(n, V, gDir / l1, wide) * 3.1416 * l1 * gCol * f0 * (1. + 4. * pow(1. - nv, 5.));
     #if GLOW_MAPS > 0
-    if (l2 > .05) c += glint(n, V, hDir / l2, wide) * 3.1416 * l2 * hCol * f0 * (1. + 4. * pow(1. - nv, 5.));
+    if (l2 > .05) c += gleam * glint(n, V, hDir / l2, wide) * 3.1416 * l2 * hCol * f0 * (1. + 4. * pow(1. - nv, 5.));
     #endif
     if (uTorchAt.w > 0.) c += glint(n, V, normalize(uTorchAt.xyz - vP), wide) * 3.1416 * beam * f0;
     #ifdef MIRROR
@@ -438,7 +458,12 @@ void main(){
       back = around(vP, R, rough) * clamp(dot(E, vec3(.3, .5, .2)) / max(uEnvLum, .01) * 1.1 + .06, 0., 1.5) * mix(1., ao, .8);
       #ifdef LIVE
       #ifdef POLISH
-      if (rough < .5) { vec4 s = onScreen(vP + N * .012, R, rough); back = mix(back, s.rgb, s.a * smoothstep(.5, .34, rough)); }
+      #ifdef PLAIN
+      float by = smoothstep(12., 8., dist); // on a brass pot twelve metres off nobody can tell what it mirrors: the pictures of the place will do
+      #else
+      const float by = 1.;
+      #endif
+      if (rough < .5 && by > 0.) { vec4 s = onScreen(vP + N * .012, R, rough); back = mix(back, s.rgb, s.a * by * smoothstep(.5, .34, rough)); }
       #endif
       #endif
       c += back * F * seen; } }
@@ -448,7 +473,7 @@ void main(){
   #endif
   #ifdef PIC
   // The warm panes of a lit window shine by themselves; the frame round them doesn't. A painted view beyond a window keeps its own light.
-  if (vMade.z > .9) c = mix(c, t.rgb * vec3(1.1, .95, .8) * 3.4, smoothstep(.10, .42, t.r - t.b) * smoothstep(.22, .6, t.r)); else if (vMade.z > .7) c = c * .4 + t.rgb * vec3(1.1, .95, .78) * (.75 + 2.3 * smoothstep(.10, .42, t.r - t.b) * smoothstep(.22, .6, t.r)); else if (vMade.z > .4) c = t.rgb * .92;
+  if (vMade.z > .9) c = mix(c, t.rgb * vec3(1.1, .95, .8) * 3.4, smoothstep(.10, .42, t.r - t.b) * smoothstep(.22, .6, t.r)); else if (vMade.z > .7) c = c * .4 + t.rgb * vec3(1.1, .95, .78) * (.75 + 2.3 * smoothstep(.10, .42, t.r - t.b) * smoothstep(.22, .6, t.r)); else if (vMade.z > .4) c = t.rgb / max(1. - t.rgb, .15);
   #endif
   #ifdef SHINE
   // A bulb that belongs to a light the game controls is grey glass until it is switched on; the others always burn.
@@ -459,7 +484,9 @@ void main(){
       vec2 p = vP.xz + vP.y * vec2(.6, -.8); float a0 = noise(p * 34.), a1 = noise(p * 61. + 3.), up = vUv.x + (a0 - .5) * .42, draught = .5 + .35 * noise(p * 6. + uTime * vec2(.25, -.18)) + .28 * sin(uTime * (.7 + 1.1 * vUv.y) + vUv.y * 40.) * vUv.y;
       float heat = clamp((1. - smoothstep(.06, .74, up)) * (.42 + .75 * draught) * (.62 + .38 * smoothstep(.22, .62, a1)) + (1. - smoothstep(.015, .06, abs(a1 - .5))) * smoothstep(.95, .35, up) * .38 * draught, 0., 1.) * (g < 0 ? 1. : clamp(k * 1.1, 0., 1.15));
       c = mix(vec3(.020, .018, .017), vec3(.20, .19, .18), smoothstep(.62, 1., up) * smoothstep(.42, .7, a0)) * min(E, vec3(.7)) + vec3(1., .055 + .27 * heat, .005 + .035 * heat * heat) * heat * heat * 1.7;
-    } else if (g >= 0 && vLook.a < .5) c = mix(vec3(.05, .045, .045) * (E + .1), vec3(2.5, .12 + .22 * k * k, .02 + .02 * k), min(1., k * 1.4)) * (.86 + .2 * noise(vP.xz * 34. + uTime * .6)); else c = g < 0 ? vec3(1.9, 1.05, .38) * 3.2 * vLook.a * mix(1., 1.2, noise(vec2(uTime * 7., vP.x * 3.))) : mix(vec3(.10, .11, .12) * (E + .15), l * 6. * vLook.a, clamp(k * 1.6, 0., 1.)); }
+    } else if (g >= 0 && vLook.a < .5) c = mix(vec3(.05, .045, .045) * (E + .1), vec3(2.5, .12 + .22 * k * k, .02 + .02 * k), min(1., k * 1.4)) * (.86 + .2 * noise(vP.xz * 34. + uTime * .6)); else c = g < 0 ? vec3(1.9, 1.05, .38) * 3.2 * vLook.a * mix(1., 1.2, noise(vec2(uTime * 7., vP.x * 3.))) : mix(vec3(.10, .11, .12) * (E + .15), l * 6. * vLook.a, clamp(k * 1.6, 0., 1.));
+    // Glass round a light: white where you look straight in, amber towards its edge.
+    if (vLook.a > .9) { float w = 1. - abs(dot(normalize(vN), V)); w *= w; c *= mix(vec3(1.12), vec3(.62, .42, .24), w * w); } }
   #endif
   #ifdef SPARKLE
   // Loose snow crystals catch the light as the eye moves.
@@ -475,15 +502,19 @@ const PLAIN: Record<string, [number, number, number]> = {
   blue: [.05, .1, .26], cream: [.66, .56, .38], wax: [.75, .68, .5], linen: [.62, .57, .47], ember: [.5, .12, .03], ash: [.12, .11, .11], paper: [.66, .58, .42], silver: [.4, .41, .42],
   pink: [.62, .16, .28], yellow: [.7, .45, .06], purple: [.22, .06, .28], copper: [.4, .16, .07], ironwork: [.09, .15, .18], skin: [.3, .15, .08], steel: [.2, .22, .25], rope: [.36, .26, .14], teal: [.05, .24, .24], orange: [.62, .2, .03], brown: [.12, .06, .03],
   lead: [.04, .042, .05], oak: [.17, .085, .036], walnut: [.085, .042, .022], soot: [.018, .016, .016], bark: [.1, .065, .04], bottle: [.035, .075, .03], amber: [.2, .085, .015], pewter: [.23, .25, .28], enamel: [.42, .33, .16], maroon: [.16, .022, .03], navy: [.03, .045, .11], tan: [.36, .24, .12], ink: [.015, .018, .05], felt: [.13, .08, .045], greatcoat: [.085, .085, .07], charcoal: [.05, .05, .055], flesh: [.52, .27, .17], slab: [.3, .3, .29], water: [.05, .09, .13], moss: [.09, .13, .04], steam: [.24, .28, .30], clay: [.34, .135, .06],
+  "gloss-red": [.52, .035, .025], "gloss-yellow": [.80, .47, .03], "gloss-blue": [.03, .12, .46], "gloss-green": [.03, .28, .09], "gloss-pink": [.70, .09, .25], "gloss-orange": [.78, .20, .02], "gloss-purple": [.20, .035, .34], "paint-green": [.055, .165, .10], "paint-cream": [.66, .55, .36], "paint-blue": [.035, .125, .29], rust: [.155, .062, .032], syrup: [.72, .235, .02],
+  gown: [.045, .115, .25], hide: [.36, .2, .1], antler: [.44, .32, .19], biscuit: [.6, .34, .11], "cloth-red": [.42, .045, .03], "cloth-purple": [.16, .045, .24], "cloth-gold": [.58, .35, .07], "cloth-teal": [.05, .22, .22], "cloth-orange": [.56, .18, .03], "cloth-green": [.045, .2, .06], "cloth-pink": [.5, .05, .17], doll: [.56, .3, .115], "ash-hair": [.36, .35, .33], ginger: [.36, .115, .025], "leather-black": [.020, .017, .016], "leather-brown": [.10, .043, .018], "leather-tan": [.24, .115, .045], ribbon: [.014, .013, .015],
 };
 /** What plain things are made of: grain, roughness, metal. */
-const MADE: Record<string, [grain: string, rough: number, metal: number]> = {
+const MADE: Record<string, [grain: string, rough: number, metal: number, /** how much finer than usual its grain is */ fine?: number]> = {
   iron: ["d-metal", .46, .75], brass: ["d-metal", .24, 1], copper: ["d-metal", .28, 1], silver: ["d-metal", .2, 1], pewter: ["d-metal", .36, 1], steel: ["d-metal", .3, 1], lead: ["d-metal", .55, .8], ironwork: ["d-metal", .44, .6],
-  oak: ["d-wood", .4, 0], walnut: ["d-wood", .28, 0], brown: ["d-wood", .5, 0], bark: ["d-wood", .95, 0], linen: ["d-cloth", .95, 0], rope: ["d-cloth", .95, 0], felt: ["d-cloth", 1, 0], greatcoat: ["d-cloth", .95, 0], charcoal: ["d-cloth", .9, 0], navy: ["d-cloth", .85, 0], maroon: ["d-cloth", .8, 0], tan: ["d-cloth", .7, 0],
+  oak: ["d-wood", .4, 0], walnut: ["d-wood", .28, 0], brown: ["d-wood", .5, 0], bark: ["d-wood", .95, 0], linen: ["d-cloth", .95, 0, 2], rope: ["d-cloth", .95, 0], felt: ["d-cloth", 1, 0, 1.5], greatcoat: ["d-cloth", .95, 0, 1.4], charcoal: ["d-cloth", .9, 0, 1.5], navy: ["d-cloth", .85, 0, 1.5], maroon: ["d-cloth", .8, 0, 1.5], tan: ["d-cloth", .7, 0, 1.5],
   lacquer: ["", .08, 0], cab: ["", .13, 0], tyre: ["d-grain", .8, 0], lens: ["", .07, 0], tail: ["", .09, 0],
+  "gloss-red": ["", .16, 0], "gloss-yellow": ["", .16, 0], "gloss-blue": ["", .16, 0], "gloss-green": ["", .16, 0], "gloss-pink": ["", .16, 0], "gloss-orange": ["", .16, 0], "gloss-purple": ["", .16, 0], "paint-green": ["d-grain", .36, 0], "paint-cream": ["", .17, 0], "paint-blue": ["", .17, 0], rust: ["d-grain", .88, .2], syrup: ["", .11, 0],
+  gown: ["d-cloth", .72, 0, 2.4], hide: ["d-grain", .9, 0, 2.5], antler: ["d-wood", .5, 0], biscuit: ["d-grain", .62, 0], "cloth-red": ["d-cloth", .78, 0, 2], "cloth-purple": ["d-cloth", .74, 0, 2.4], "cloth-gold": ["d-cloth", .5, .2, 2], "cloth-teal": ["d-cloth", .72, 0, 2], "cloth-orange": ["d-cloth", .72, 0, 2], "cloth-green": ["d-cloth", .7, 0, 2.4], "cloth-pink": ["d-cloth", .72, 0, 2], doll: ["d-wood", .3, 0], "ash-hair": ["d-cloth", .55, 0, 2.5], ginger: ["d-cloth", .5, 0, 2.5], "leather-black": ["d-grain", .28, 0, 2], "leather-brown": ["d-grain", .3, 0, 2], "leather-tan": ["d-grain", .36, 0, 2], ribbon: ["d-cloth", .66, 0, 3],
   glass: ["", .06, 0], bottle: ["", .07, 0], amber: ["", .1, 0], ink: ["", .1, 0], water: ["", .04, 0], ember: ["", 1, 0], steam: ["", 1, 0], enamel: ["d-grain", .2, 0], white: ["d-grain", .3, 0], cream: ["d-grain", .42, 0], wax: ["d-grain", .4, 0], paper: ["d-grain", .92, 0], ash: ["d-grain", 1, 0], soot: ["d-grain", 1, 0], moss: ["d-grain", 1, 0], clay: ["d-grain", .72, 0], slab: ["d-grain", .5, 0], flesh: ["d-grain", .5, 0], skin: ["d-grain", .5, 0], black: ["d-grain", .34, 0],
 };
-const MADE_OF = (n: string) => MADE[n] ?? (["d-grain", .4, 0] as [string, number, number]);
+const MADE_OF = (n: string) => MADE[n] ?? (["d-grain", .4, 0] as (typeof MADE)[string]);
 
 const loader = new THREE.TextureLoader();
 const cache = new Map<string, THREE.Texture>();
@@ -544,25 +575,26 @@ function trait(raw: string, lit: boolean, tiles: Tiles, pics: Pics, mirror: bool
     return { key: raw, defines: d, look, made, hole, mix: names };
   }
   if (shine) { d.SHINE = ""; look[3] = ember ? 40 : coal ? 82 : 255; made[0] = at + 1; }
-  else if (plain) { const c = PLAIN[name], [grain, rough, metal] = MADE_OF(name), g = SURFACES[grain]; d.PLAIN = ""; for (let i = 0; i < 3; i++) look[i] = b(Math.sqrt(c[i])); look[3] = b(rough); if (g) { made[0] = tiles.at.get(grain) ?? 0; made[2] = b(g.vary); made[3] = b(1 / g.size / 8); } made[1] = b(metal); gloss(rough, metal, false); }
+  else if (plain) { const c = PLAIN[name], [grain, rough, metal, fine = 1] = MADE_OF(name), g = SURFACES[grain]; d.PLAIN = ""; for (let i = 0; i < 3; i++) look[i] = b(Math.sqrt(c[i])); look[3] = b(rough); if (g) { made[0] = tiles.at.get(grain) ?? 0; made[2] = b(g.vary); made[3] = b(fine / g.size / 24); } made[1] = b(metal); gloss(rough, metal, false); }
   else if (type === "pic" || type === "cut") { hole = true; const view = name.startsWith("view-"), rough = GLASSY.test(name) ? .3 : .6; d.PIC = d.CUT = ""; look[3] = b(rough); made[0] = pics.at.get(name) ?? 0; made[2] = view ? 128 : name.startsWith("shop-") ? 192 : /-lit$/.test(name) || name === "door-inn" ? 255 : 0; if (type === "cut") { d.SWAY = /garland|curtain/.test(name) ? "2" : name === "gondola" ? "0" : "1"; made[3] = { 0: 0, 1: 255, 2: 128 }[d.SWAY] ?? 0; } else if (!PIPE.direct) { d.EMBOSS = "2.2"; d.GLOSS = ""; look[0] = HARD.test(name) ? 255 : 0; made[1] = view ? 255 : tiles.at.get(WOODEN.test(name) ? "d-wood" : WOVEN.test(name) ? "d-cloth" : "d-grain") ?? 255; } }
-  else if (type === "room") { const [kind, grid] = name.split("|"), [on, frost, sort] = ROOMS[kind] ?? ROOMS.dim, [nx, ny] = (grid ?? "1x1").split("x").map(Number); d.ROOM = ""; look[0] = b(on); look[1] = b(frost); look[2] = b(sort); look[3] = b(.05); made[1] = nx * 16 + ny; if (!PIPE.direct) d.GLOSS = ""; }
+  else if (type === "room") { const [kind, grid] = name.split("|"), [on, frost, sort] = ROOMS[kind] ?? ROOMS.dim, [nx, ny] = (grid ?? "1x1").split("x").map(Number); d.ROOM = ""; if (sort === .5 && pics.outside) { const [whose, night, day] = pics.outside; made[0] = pics.at.get(night) ?? 0; made[2] = b(whose); made[3] = pics.at.get(day ?? night) ?? 0; } look[0] = b(on); look[1] = b(frost); look[2] = b(sort); look[3] = b(.05); made[1] = nx * 16 + ny; if (!PIPE.direct) d.GLOSS = ""; }
   else { const f = SURFACES[name] ?? SURFACES.plaster; d.TILE = ""; if (lit) { d.BROAD = d.GRIMY = ""; look[0] = WALLS.has(name) ? 255 : 0; look[1] = LOOSE.has(name) ? 255 : 0; } look[3] = b(f.rough); made[0] = tiles.at.get(name) ?? 0; made[1] = b(f.metal); made[2] = b(f.vary); made[3] = rich && f.sunk ? b((f.deep / f.size) * 10) : 0; if (rich) d.DEEP = ""; if (wet) { d.WET = ""; if (mirror) d.MIRROR = ""; } gloss(f.rough, f.metal, wet); }
   if (wind) d.WIND = "";
   return { key: Object.keys(d).sort().join(" "), defines: d, look, made, hole, wind };
 }
 
-export type Joined = { traits: Trait[]; /** The same shape without paint, for depth pictures: all that is solid (group 0), then things with holes (group 1). */ plain: THREE.BufferGeometry };
+export type Joined = { traits: Trait[]; /** The same shape without paint, for depth pictures: all that is solid (group 0), then things with holes (group 1), then cloth (group 2). */ plain: THREE.BufferGeometry; /** The squares it is cut into, and where each kind of paint, and each group of `plain`, has its triangles of every square. */ field: Field; runs: Run[]; bare: Run[] };
 /** Everything in a part that one shader can paint gets joined, so a street is drawn in a dozen strokes instead of a hundred. Done once for each place. */
 export function join(part: Part, tiles: Tiles, pics: Pics, mirror: boolean): Joined {
-  if (part.sets) return part.sets as Joined; const g = part.geometry, was = g.index!, n = g.getAttribute("position").count, now = n > 65535 ? new Uint32Array(was.count) : new Uint16Array(was.count), look = new Uint8Array(n * 4), made = new Uint8Array(n * 4), T = part.materials.map((k) => trait(k, part.lit, tiles, pics, mirror)), old = g.groups.map((q) => ({ ...q })), traits: Trait[] = [], rank = (i: number) => (T[i].wind ? 2 : T[i].hole ? 1 : 0); let at = 0, solid = 0, still = 0; g.clearGroups();
-  for (const i of old.map((_, i) => i).sort((a, b) => rank(a) - rank(b) || (T[a].key < T[b].key ? -1 : T[a].key > T[b].key ? 1 : a - b))) {
-    const t = T[i], { start, count } = old[i], last = g.groups[g.groups.length - 1]; for (let k = 0; k < count; k++) { const v = was.getX(start + k); now[at + k] = v; look.set(t.look, v * 4); made.set(t.made, v * 4); }
-    if (last && traits[traits.length - 1].key === t.key) last.count += count; else { traits.push(t); g.addGroup(at, count, traits.length - 1); } at += count; if (!rank(i)) solid = at; if (rank(i) < 2) still = at;
-  }
-  g.setIndex(new THREE.BufferAttribute(now, 1)); g.setAttribute("look", new THREE.BufferAttribute(look, 4, true)); g.setAttribute("made", new THREE.BufferAttribute(made, 4, true));
-  const plain = new THREE.BufferGeometry(); plain.setIndex(g.index); for (const k of ["position", "normal", "uv", "made", ...(at > still && g.getAttribute("blend") ? ["blend"] : [])]) plain.setAttribute(k, g.getAttribute(k)); if (solid) plain.addGroup(0, solid, 0); if (still > solid) plain.addGroup(solid, still - solid, 1); if (at > still) plain.addGroup(still, at - still, 2); plain.boundingSphere = g.boundingSphere;
-  part.sets = { traits, plain } satisfies Joined; return part.sets as Joined;
+  if (part.sets) return part.sets as Joined; const g = part.geometry, was = g.index!, n = g.getAttribute("position").count, list = () => (n > 65535 ? new Uint32Array(was.count) : new Uint16Array(was.count)), look = new Uint8Array(n * 4), made = new Uint8Array(n * 4), T = part.materials.map((k) => trait(k, part.lit, tiles, pics, mirror)), old = g.groups.map((q) => ({ ...q })), S = part.squares, field = new Field(S?.box ?? null), rank = (i: number) => (T[i].wind ? 2 : T[i].hole ? 1 : 0);
+  old.forEach(({ start, count }, i) => { for (let k = start; k < start + count; k++) { const v = was.getX(k) * 4; look.set(T[i].look, v); made.set(T[i].made, v); } });
+  const much = (i: number, c: number) => (S ? S.tris[i][c] * 3 : old[i].count), from = old.map(({ start }, i) => Array.from({ length: field.n }, (_, c) => { const a = start; start += much(i, c); return a; }));
+  // Square after square, and in each of them everything that is drawn together.
+  const sort = (to: THREE.BufferGeometry, sets: number[][], groups: number[]) => { const now = list(), runs: Run[] = []; let at = 0; to.clearGroups(); sets.forEach((set, k) => { const run = new Uint32Array(field.n * 2), first = at; for (let c = 0; c < field.n; c++) { run[c * 2] = at; for (const i of set) for (let q = from[i][c], end = q + much(i, c); q < end; q++) now[at++] = was.getX(q); run[c * 2 + 1] = at - run[c * 2]; } to.addGroup(first, at - first, groups[k]); runs[groups[k]] = run; }); to.setIndex(new THREE.BufferAttribute(now, 1)); return runs; };
+  const order = old.map((_, i) => i).sort((a, b) => rank(a) - rank(b) || (T[a].key < T[b].key ? -1 : T[a].key > T[b].key ? 1 : a - b)), sets: number[][] = []; for (const i of order) { const last = sets[sets.length - 1]; if (last && T[last[0]].key === T[i].key) last.push(i); else sets.push([i]); }
+  const runs = sort(g, sets, sets.map((_, k) => k)); g.setAttribute("look", new THREE.BufferAttribute(look, 4, true)); g.setAttribute("made", new THREE.BufferAttribute(made, 4, true));
+  const plain = new THREE.BufferGeometry(), kinds = [0, 1, 2].filter((k) => order.some((i) => rank(i) === k)); for (const k of ["position", "normal", "uv", "made", ...(kinds.includes(2) && g.getAttribute("blend") ? ["blend"] : [])]) plain.setAttribute(k, g.getAttribute(k)); const bare = sort(plain, kinds.map((k) => order.filter((i) => rank(i) === k)), kinds); plain.boundingSphere = g.boundingSphere;
+  part.sets = { traits: sets.map((q) => T[q[0]]), plain, field, runs, bare } satisfies Joined; return part.sets as Joined;
 }
 
 export function worldMaterial(t: Trait, mood: Mood, light: Lightmaps, lit: boolean, sway: { value: number }, tiles: Tiles, pics: Pics): THREE.ShaderMaterial {

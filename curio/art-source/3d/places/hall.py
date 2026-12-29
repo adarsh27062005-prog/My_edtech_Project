@@ -13,7 +13,7 @@ with on_wall(s, W, D, "back"):
         s.picture("pic:door-teak", x, 0, .06, 1.75, 2.75)
         for q in (-1, 1): s.box(x + q * .98, 0, .1, .2, 2.95, .2, "walnut", skip="b"); s.box(x + q * .98, 1.0, .24, .12, .5, .08, "steel")
         s.box(x, 2.8, .12, 2.3, .2, .26, "walnut", skip="b"); s.lamp(x, 1.5, .8, RED, 26, .3, group=k); s.spot(f"door-{k}", (x, 2.05), (x, 1.5, .3))
-        with s.props(): s.box(x, 3.06, .06, .34, .34, .05, "brass", skip="b")
+        with s.props(): s.box(x, 3.06, .06, .34, .34, .05, "brass", skip="b"); letter(s, k.upper(), x, 3.06, .088, .2)
     for x, n, w in ((-2.8, "frame-hill", 1.35), (2.8, "frame-modern", 1.25)): s.picture(f"pic:{n}", x, 1.62, .05, w, w / (1.44 if n == "frame-hill" else 1.129), .0); sconce(s, x, 3.15, .02, "lamps", 40)
     for x in (-7.6, 7.6): sconce(s, x, 2.5, .02, "lamps", 34)
 with on_wall(s, W, D, "left"):

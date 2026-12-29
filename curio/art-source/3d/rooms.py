@@ -199,7 +199,7 @@ def shelves(s, w, h, d, rows, y0=0, mat="timber", back="panel", sides=True, stoc
     if top: s.box(0, y0 + h, d / 2 + .02, w + .08, .07, d + .06, mat)
 
 
-RATIO = {"books-a": 2.19, "books-b": 2.05, "s-quilts": 2.87, "s-hats": 3.14, "s-boots": 2.61, "s-cloth": 2.73, "s-jars": 2.44, "s-food": 2.13, "s-wigs": 2.22, "s-masks": 1.70, "rail-coats": .90, "rail-costumes": 1.144, "stand-coat": .458, "stand-dress": .552, "clock": 1.43, "stag": .907}
+RATIO = {"books-a": 2.19, "books-b": 2.05, "s-quilts": 2.87, "s-hats": 3.14, "s-boots": 2.61, "s-cloth": 2.73, "s-jars": 2.44, "s-food": 2.13}
 
 
 def row(s, names, x0, x1, y, h, z=.12, gap=.02, deep=.1, light=None):
@@ -350,8 +350,8 @@ def candle(s, x, y, z, h=.14, group=None, power=22, glow=.9, dish=True, light=Tr
 def oil_lamp(s, x, y, z, group=None, power=60, hang=.5, glow=1.8, light=True):
     """A brass lamp with a glass chimney and an enamel shade, hung from the ceiling. y = its flame."""
     with s.props():
-        s.lathe(x, y - .16, z, [(0, 0), (.07, .01), (.085, .05), (.05, .1), (.03, .12), (.042, .13)], 12, "brass"); s.lathe(x, y - .03, z, [(.028, 0), (.045, .05), (.03, .12), (.024, .2)], 9, "glow")
-        s.lathe(x, y + .13, z, [(.2, 0), (.19, .015), (.06, .1), (.03, .12), (0, .13)], 14, "enamel"); s.lathe(x, y + .128, z, [(.05, .1), (.19, .0)][::1], 14, "cream")
+        s.lathe(x, y - .16, z, [(0, 0)] + blown([(.05, .003), (.078, .02), (.085, .05), (.05, .1), (.03, .12)], 2) + [(.042, .13)], 22, "brass"); s.lathe(x, y - .03, z, blown([(.028, 0), (.045, .05), (.03, .12), (.024, .2)], 4), 20, "glow")
+        s.lathe(x, y + .13, z, [(.2, 0), (.19, .015), (.06, .1), (.03, .12), (0, .13)], 28, "enamel"); s.lathe(x, y + .128, z, [(.05, .1), (.19, .0)][::1], 28, "cream")
         for k in (-1, 1): s.beam((x + k * .085, y - .11, z), (x + k * .15, y + .06, z), .01, .01, "brass", ends=False); s.beam((x + k * .15, y + .06, z), (x + k * .05, y + .26, z), .01, .01, "brass", ends=False)
         s.tube((x, y + .25, z), (x, y + .26 + hang, z), .008, seg=5, mat="iron", caps="")
     if light: s.lamp(x, y, z, WARM, power, size=.08, group=group, glow=glow)
@@ -374,10 +374,21 @@ def quill(s, x, y, z):
     with s.props(): s.lathe(x, y, z, [(.03, 0), (.034, .03), (.018, .04), (.018, .05), (0, .046)], 8, "ink"); s.beam((x, y + .04, z), (x + .06, y + .27, z - .03), .022, .003, "white")
 
 
+def headgear(s, m, R, r, crown, curl=.02, dent=0., band="ribbon", tall=.030, n=34):
+    """A hat round the origin: brim R wide that rolls up at the sides, crown (radius, height) from the bottom up, ribbon and bow. dent: how deep the crown is pinched."""
+    def f(t, q, y, under=0.):
+        o = max(0, (q - r) / (R - r)); y += curl * o ** 1.6 * (1 - math.cos(2 * t)) + under; k = max(0, (y - crown[-1][1] * .62) / (crown[-1][1] * .38)) if o == 0 else 0
+        x, z = q * .94 * math.sin(t), q * 1.06 * math.cos(t); return (x, y - dent * min(1, k) * math.exp(-(x / (r * .30)) ** 2) * (1 + .35 * z / r), z)
+    P = [(R, .000), (R * 1.004, .004), (R * .995, .0085), (r + (R - r) * .62, .0085), (r + (R - r) * .28, .0100), (r * 1.03, .0130)] + blown([(r, .020)] + crown, 2)
+    s.grid(lambda u, v: f(math.tau * u, *P[round(v * (len(P) - 1))]), n, len(P) - 1, m); U = [(r * .97, .012), (r + (R - r) * .5, .001), (R, .000)]; s.grid(lambda u, v: f(math.tau * u, *U[round(v * 2)]), n, 2, m)
+    s.grid(lambda u, v: (lambda t: (r * 1.035 * .94 * math.sin(t), .0135 + tall * v, r * 1.035 * 1.06 * math.cos(t)))(math.tau * u), n, 1, band); s.grid(lambda u, v: (lambda t: ((r * (1.035 - .05 * v)) * .94 * math.sin(t), .0135 + tall, (r * (1.035 - .05 * v)) * 1.06 * math.cos(t)))(math.tau * u), n, 1, band)
+    s.face([(r * .97 * .94 * math.sin(-math.tau * i / n), .0125, r * .97 * 1.06 * math.cos(math.tau * i / n)) for i in range(n)], "soot")          # the lining, seen from below on a hat tree
+    with s.at(r * .985, .0135 + tall / 2, 0, 90): s.box(0, -tall * .30, .003, .012, tall * .6, .010, band); [s.beam((k * .004, 0, .0060), (k * .032, 0, .0005), tall * .66, .0045, band) for k in (-1, 1)]
+
+
 def hat(s, x, y, z, ry=0, rx=0, rz=0, mat="felt", r=.15, crown=.115):
-    with s.at(x, y, z, ry, rx, rz):
-        s.lathe(0, 0, 0, [(r * .62, 0), (r * 1.18, .012), (r * 1.2, .02), (r * .64, .016), (r * .6, crown * .6), (r * .54, crown * .95), (r * .3, crown), (0, crown * .84)], 18, mat)
-        s.lathe(0, .014, 0, [(r * .655, 0), (r * .63, .03)], 18, "black")
+    """A soft felt hat with a pinched crown."""
+    with s.at(x, y, z, ry, rx, rz), s.props(): q = r * .62; headgear(s, mat, r * 1.22, q, [(q * .99, crown * .45), (q * .95, crown * .80), (q * .84, crown * .965), (q * .50, crown * 1.02), (0, crown * 1.02)], .020 * r / .15, .026)
 
 
 def coil(s, x, y, z, r=.045, h=.05, mat="linen", rx=0, ry=0):

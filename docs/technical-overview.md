@@ -1,6 +1,6 @@
 # Curio technical overview
 
-Copy of the Claude Doc "Curio technical overview" (updated 28 December 2026). The doc is the main version; this copy keeps the same text, with the two diagrams redrawn in Mermaid so GitHub can show them.
+Copy of the Claude Doc "Curio technical overview" (updated 30 December 2026). The doc is the main version; this copy keeps the same text, with the two diagrams redrawn in Mermaid so GitHub can show them.
 
 Curio is a browser app that turns three CBSE Class 10 chapters into games: an English detective case, a Maths heist and a Science repair workshop. The student walks through every chapter in third-person 3D. It is built with Next.js 16, React 19 and three.js. Everything runs in the student's browser, with no server database, no login and no AI at play time.
 
@@ -12,13 +12,13 @@ Curio is a browser app that turns three CBSE Class 10 chapters into games: an En
 | Pages (routes) | 16: the home page, the chapter list, today's five, the progress page, and four per chapter (game, exam practice, cold-case review, revision sheet) |
 | 3D places | 17: nine for English, seven for Maths, one large fairground for Science |
 | 3D people | 24, each modelled from a painted turnaround sheet |
-| Surface materials | 53, made by a program: stone, brick, wood, cloth, metal, each with colour and height |
-| Source code | 33,800 lines of TypeScript in 193 files |
+| Surface materials | 52, made by a program: stone, brick, wood, cloth, metal, each with colour and height |
+| Source code | 34,500 lines of TypeScript in 197 files, and 10,000 lines of Python that build the 3D world |
 | Painted backgrounds | 26 (WebP) |
 | Painted characters | 20 (PNG, background removed) |
 | Recorded voice lines | 1,238 (MP3), every one checked by a speech recogniser |
 | Exam-practice question types | 32, with about 395,000 automatic checks |
-| Commits | Nearly 60, from 10 to 28 December 2026 |
+| Commits | More than 60, from 10 to 30 December 2026 |
 | Running cost | ₹0: free tools, free hosting, no paid AI |
 
 ## Technical approach
@@ -103,16 +103,17 @@ All three games stand on one shared 3D world, described next. The puzzles stay i
 
 `src/world/` holds the engine that every chapter uses. It replaced the earlier side-view engine (Phaser) on 23 December 2026.
 
-- **Places.** A Python script describes each place. Blender builds it and traces the light, bounces included, into one picture, plus separate pictures for lights the story switches: a fire, an alarm, a row of stalls. In the browser the engine adds those pictures together, so a lamp can come on at no cost.
+- **Places.** A Python script describes each place. Blender builds it and traces the light, bounces included, into one picture, plus separate pictures for lights the story switches: a fire, an alarm, a row of stalls. In the browser the engine adds those pictures together, so a lamp can come on at no cost. The game fetches the next place while the student is still playing this one (3 to 6 MB on a computer, 2 to 5 MB on a phone). The fair is one single place and takes 13 MB, or 9 MB on a phone.
 - **Picture.** Each frame is worked out in real light values and then developed like film (`film.ts`): bloom round lamps, soft focus when the camera is handed a shot, and a colour grade chosen for each place. The light pictures also store the direction light came from, so mortar, planks and cobbles show real relief. People throw live shadows from the lamps nearest them. Fog glows round lamps, wet roads mirror the street, clouds have depth, and snow, rain, embers and fireworks move through all of it. The method and its limits are in `curio/docs/upgrade-look.md`.
-- **People.** Each person starts as a painted sheet of front, side and back views. `sculpt.py` and a short file of measurements turn it into a model with bones. Feet stay planted while they carry weight, and coats and plaits move late, like cloth.
+- **People.** Each person starts as a painted sheet of front, side and back views. `sculpt.py` and a short file of measurements turn it into a model with bones, then `ears.py` and `lids.py` add shaped ears and eyelids that close. Feet stay planted while they carry weight, and coats and plaits move late, like cloth.
 - **Controls.** Keyboard, mouse, touch or gamepad: walk, run with Shift, jump with Space, and turn the view by moving the mouse. A grid of the floor, saved with each place, stops the student at walls and finds the way to whatever they click.
 - **Camera.** The camera follows on a pole that starts in the student's head and leans over a shoulder. It looks ahead, both along the way the student walks and round to the sides, so it has moved in before a wall arrives. `solid.py` reads the finished models and saves a small map of everything massive (2 to 30 KB a place), which keeps the lens out of door posts, branches and cars. With a wall at the student's back it climbs and looks over their head.
 - **Opening screens.** Every chapter opens in its own live world. The camera shows one view after another, and the fair already shows how many stalls the student has lit. A still picture stands there until the world is ready.
 - **Full screen.** The corners button (top right, and on each opening screen) or the F key fills the whole screen (`components/chapter/fullscreen.ts`). The browser keeps Esc for leaving full screen, so every window also closes with the key that opened it. iPhones don't let a web page do this, so the button stays hidden there.
 - **Movement.** The engine works out every step as it happens and plays no recorded animation. `gait.ts` holds the joint angles of a walk, a jog and a sprint, taken from published gait measurements, and blends them by speed. The standing foot is locked to the ground, then the knee and hip are solved from it. Bodies have momentum, so they lean into turns and need a few steps to stop.
 - **Direction.** `director.ts` connects a place to its game: who stands where, what can be examined, where the camera goes when someone speaks.
-- **Speed.** @@SPEED@@
+- **Speed.** The engine watches which part is late. If it is the graphics chip, it lowers the sharpness a step; if it is the processor, it draws mirrors and far people less often. Phones and older chips start with a lighter picture.
+- **Memory.** A place takes about 460 MB on the graphics card at full HD, the large fairground 840 MB, and 250 MB on a phone. Computers with less than 8 GB of memory load surfaces and people at half size. When the student leaves a chapter, the engine hands all of it back.
 
 ## Shared systems
 

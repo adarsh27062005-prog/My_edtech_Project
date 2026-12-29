@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Growth, Tufts } from "./plants";
 import type { Lamp } from "./shadow";
+import type { Squares } from "./squares";
 
 // A place is one gzipped file written by art-source/3d/pack.py: geometry, plus everything the game
 // has to know about it (walls to bump into, where to stand, lights that can change).
@@ -44,6 +45,7 @@ export type Part = {
   geometry: THREE.BufferGeometry;
   materials: string[];
   lit: boolean;
+  /** What stands still is listed square by square. */ squares?: Squares;
   /** Set once the corners have been given their colours (see `join` in paint.ts). */
   sets?: unknown;
 };
@@ -57,7 +59,7 @@ export type PlaceFile = { info: PlaceInfo; parts: Part[]; solid: Solid | null; l
 type Raw = {
   name: string; n: number; lo: V3; span: V3; lit: boolean; tris: number;
   pos: number; nor: number; uv: number; uv2: number; base: number; glow: number; index: number; blend?: number; dir?: number; gdir?: number;
-  groups: [material: string, from: number, count: number, box: number[]][];
+  groups: [material: string, from: number, count: number, box: number[], tris?: number[]][]; squares?: number[];
 };
 
 async function unzip(url: string, idle: boolean): Promise<Uint8Array> {
@@ -140,7 +142,7 @@ export async function loadPlace(name: string): Promise<PlaceFile> {
     g.setIndex(new THREE.BufferAttribute(index, 1));
     p.groups.forEach(([, from, len], i) => g.addGroup(from, len, i));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(p.lo[0] + p.span[0] / 2, p.lo[1] + p.span[1] / 2, p.lo[2] + p.span[2] / 2), Math.hypot(...p.span) / 2);
-    return { name: p.name, geometry: g, materials: p.groups.map((x) => x[0]), lit: p.lit };
+    return { name: p.name, geometry: g, materials: p.groups.map((x) => x[0]), lit: p.lit, squares: p.squares && { box: new Float32Array(p.squares), tris: p.groups.map((x) => x[4]!) } };
   });
   const P = head.probes, cells = P.nx * P.nz * 6, A = head.plants, T = head.tufts, many = (A?.top.length ?? 0) * 12, S = head.solid;
   let tufts: PlaceFile["tufts"] = null; if (T) { const at = new Float32Array(T.n * 3); steps(T.at, 3, T.n, false, (c, i, v) => { at[i * 3 + c] = T.lo[c] + (v / 65535) * T.span[c]; }); tufts = { at, turn: buf.slice(T.turn, T.turn + T.n * 2), base: buf.slice(T.base, T.base + T.n * 3), glow: T.glow === undefined ? null : buf.slice(T.glow, T.glow + T.n * glows) }; }
