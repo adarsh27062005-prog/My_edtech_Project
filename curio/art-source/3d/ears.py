@@ -7,7 +7,7 @@ the side of the painted head. That flat one is cleared away afterwards, with its
     python ears.py [names]                 after cast.py or detective.py, before lids.py (does nothing to somebody who has them already)
     python ears.py --map out.jpg [names]   the painted heads flat from the side, with the new outline (green) and what gets cleared (red)
 """
-import io, json, os, struct, sys
+import io, json, os, struct, subprocess, sys
 import cv2, numpy as np
 from PIL import Image, ImageDraw
 
@@ -67,6 +67,7 @@ def write(path, j, raw):
     at = 0; out = []
     for v, b in zip(j["bufferViews"], raw): v["byteOffset"] = at; v["byteLength"] = len(b); b = bytes(b) + b"\0" * (-len(b) % 4); out.append(b); at += len(b)
     j["buffers"][0]["byteLength"] = at; js = json.dumps(j, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4); open(path, "wb").write(struct.pack("<III", 0x46546C67, 2, 28 + len(js) + at) + struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", at, 0x004E4942) + b"".join(out))
+    subprocess.run(["node", os.path.join(HERE, "mesh.mjs"), "people", os.path.basename(path)[:-4]], check=True)   # the simpler bodies for farther away
 
 
 # ---------------------------------------------------------------- where things are

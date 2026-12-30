@@ -161,9 +161,13 @@ def pack(name):
         if blend is not None: cols.append(np.round(blend * 255).astype(np.int64)[:, None])
         K = np.concatenate(cols, 1); _, first, inv = np.unique(K, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); n = len(first)
         tri = inv[g["tri"]]; whole = p.startswith("mover:"); sq, box = (np.zeros(len(tri), np.int64), None) if whole else squares.squares(pos, g["tri"]); order = np.lexsort((sq, g["mat"])); tri, mats, sq = tri[order], g["mat"][order], sq[order]
-        cut = np.flatnonzero(np.diff(mats) | np.diff(sq)) + 1; tri = squares.tidy(tri, np.diff(np.concatenate([[0], cut, [len(tri)]])))
+        cut = np.concatenate([[0], np.flatnonzero(np.diff(mats) | np.diff(sq)) + 1]); runs = np.diff(np.append(cut, len(tri)))
+        # Out of doors small things get simpler shapes, for mirrors (src/world/squares.ts). Pictures, leaves, panes and cloth in the wind stay as they are.
+        flat = [q.startswith(("pic:", "cut:", "room:", "leaf")) or "~wind" in q for q in map(str, g["mats"])]; dim = lambda a: np.sqrt(np.clip(a, 0, None) / m)
+        shade = [] if lit else [dim(g["lit_base"] @ LUM), dim(sum((g["lit_" + q] @ LUM for q in groups), np.zeros(len(pos))))]
+        tri, simpler = squares.shapes(tri, runs, [not lit and not data.get("indoor") and not flat[mats[i]] for i in cut], pos[first], np.concatenate([nor, uv, *[x[:, None] for x in shade]], 1)[first], [.02] * len(shade))
         # number the corners in the order they are used: friendlier to the graphics card and to gzip
-        seen = np.full(n, -1, np.int64); _, fi = np.unique(tri.ravel(), return_index=True); used = tri.ravel()[np.sort(fi)]; seen[used] = np.arange(len(used)); tri = seen[tri]; first = first[used]; n = len(used)
+        seen = np.full(n, -1, np.int64); _, fi = np.unique(tri.ravel(), return_index=True); used = tri.ravel()[np.sort(fi)]; seen[used] = np.arange(len(used)); tri = seen[tri]; simpler = [(c, seen[t]) for c, t in simpler]; first = first[used]; n = len(used)
         c = [x[first] for x in cols]; part = {"name": p, "n": n, "lo": [round(float(x), 4) for x in lo], "span": [round(float(x), 4) for x in span], "lit": lit}
         part["pos"] = put16(c[0].T); part["nor"] = put(c[1].astype("i1").T.copy()); part["uv"] = put16(c[2].T)
         if lit: part["uv2"] = put16(c[4].T)
@@ -177,6 +181,9 @@ def pack(name):
             w = np.nonzero(mats == k)[0]
             if len(w): part["groups"].append([str(g["mats"][k]), int(w[0]) * 3, len(w) * 3, boxes[k], *([] if whole else [np.bincount(sq[w], minlength=len(box)).tolist()])])
         if not whole: part["squares"] = [round(float(x), 2) for x in box.ravel()]          # and how many triangles each material has in each square
+        if simpler:                                                                      # and the same for the simpler shapes: how far off, their triangles, and how many of each material in each square
+            place = {(int(mats[i]), int(sq[i])): j for j, i in enumerate(cut)}; used_ = [k for k in range(len(g["mats"])) if (mats == k).any()]
+            part["far"] = [{"off": o, "index": put24(t.ravel()), "tris": len(t), "groups": [[c[place[k, s]] if (k, s) in place else 0 for s in range(1 if whole else len(box))] for k in used_]} for o, (c, t) in zip(squares.OFF, simpler)]
         tris += len(tri); head["parts"].append(part)
     # ---- light for people: six directions per spot on the floor
     P = data["probes"]; nx, nz = P["nx"], P["nz"]; pb = Z["probes/lit_base"].reshape(nz, nx, 6, 3); pg = np.stack([Z["probes/lit_" + g].reshape(nz, nx, 6, 3).mean(-1) for g in groups], -1) if groups else np.zeros((nz, nx, 6, 0))

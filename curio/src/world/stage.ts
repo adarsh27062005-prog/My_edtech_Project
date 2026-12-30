@@ -14,7 +14,7 @@ import { loadPlace, peek, probeLight, type PlaceFile, type V2 } from "./place";
 import { dressing, Plants } from "./plants";
 import { depthMaterial, firstMaterial, LAYER } from "./shadow";
 import { skyOf, type Sky } from "./sky";
-import { Cut, watch } from "./squares";
+import { Cut, reach, watch } from "./squares";
 import { early, leaveTools, lightLayers, Pics, tileFiles, Tiles, type Layers } from "./tiles";
 
 // One stage runs all three chapters: it holds the place, the people in it, the camera and the clock.
@@ -202,7 +202,7 @@ export class Stage {
     this.onFrame?.(dt); for (const l of this.leaves) { l.on = l.o.visible; if (!l.on) continue; l.o.updateWorldMatrix(true, false); l.m = l.inv.copy(l.o.matrixWorld).invert().elements; }
     const cam = this.eye; if (p) { const { w, h } = this.size; cam.update(dt, { pos: p.pos, yaw: p.yaw, speed: p.speed, scale: p.scale, crouch: p.low, phase: p.moment, up: p.height0 }, P?.floor ?? null, w / h < 1.05 ? 1 : 0); this.unveil(dt); const close = cam.cam.position.distanceTo(p.headAt(this.brow)); p.fade = this.hidden ? 0 : cam.busy ? Math.max(p.fade, .999) : ease(.34, .7, close); }
     this.nearest(); if (this.hover && this.onHover && this.frames % 4 === 0) { const t = this.input.enabled ? this.pick(...this.hover) : null; this.onHover(t, ...this.hover); this.renderer.domElement.style.cursor = t ? "pointer" : ""; }
-    { const c = cam.cam; c.updateMatrixWorld(); this.view.setFromProjectionMatrix(this.vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); const see = (q: Person) => { this.ball.center.set(q.root.position.x, q.root.position.y + .9, q.root.position.z); this.ball.radius = 1.7; q.detail(this.view.intersectsSphere(this.ball), c.position.distanceTo(this.ball.center)); }; for (const q of this.people.values()) see(q); if (this.player) see(this.player); }
+    { const c = cam.cam; c.updateMatrixWorld(); this.view.setFromProjectionMatrix(this.vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); const far = reach(c, this.picture.rows), see = (q: Person) => { this.ball.center.set(q.root.position.x, q.root.position.y + .9, q.root.position.z); this.ball.radius = 1.7; q.detail(this.view.intersectsSphere(this.ball), c.position.distanceTo(this.ball.center), far); }; for (const q of this.people.values()) see(q); if (this.player) see(this.player); }
     this.breaths(dt); this.show(dt);
   }
   /** A puff of exhaust from a car that starts. fx, fz: where the pipe points. */

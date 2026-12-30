@@ -10,7 +10,7 @@ Unreal Engine can't run inside a web page, so its best-known features are rebuil
 | --- | --- | --- |
 | Lumen, global illumination | Light is path-traced in Blender (Cycles) and stored with its direction, so relief and highlights react to it. People stand in a grid of light probes | `kit.py`, `paint.ts`, `skin.ts` |
 | Virtual Shadow Maps | Live soft shadows of people from the two strongest lamps near them, or from the moon or sun | `shadow.ts` |
-| Nanite | Bevelled edges on everything built. Doors, windows, machines, clothes, puppets and goods are models where flat paintings stood. Simpler trees far away | `kit.py`, `fronts.py`, `machines.py`, `wares.py`, `players.py`, `plants.py` |
+| Nanite | Bevelled edges on everything built. Doors, windows, machines, clothes, puppets and goods are models where flat paintings stood. The card only gets what the camera sees, and trees and people in a simpler shape far away | `kit.py`, `fronts.py`, `machines.py`, `wares.py`, `players.py`, `plants.py`, `squares.ts` |
 | PBR materials, normal maps, ORM, parallax | About 50 materials made by program: colour and height. The card turns height into slope, hollows and roughness | `forge.py`, `tiles.ts` |
 | Subsurface scattering | Skin that lets light through at the edge of a shadow, hair with two highlights, cloth with a soft rim | `skin.ts` |
 | Volumetric fog, light shafts | Light in the air, halos round lamps and moonbeams, worked out at a quarter of the size | `film.ts`, `glsl.ts` |
@@ -58,6 +58,14 @@ pictures come in time. When they come late, `pace()` asks who is to blame:
 What makes the whole thing cheap enough, without a visible difference (each was compared picture by picture with the version before):
 
 - Things that never move are joined by material, and drawn once more in a single plain stroke for depth and shadows.
+- `squares.ts`: a place is cut into squares of ground, and each camera draws only the squares it sees. Behind the camera lies two
+  thirds of a place. The mirror of puddles is only drawn in the parts of its picture that a puddle shows. The picture is the same
+  point for point. Every tree is a mesh of its own for the same reason.
+- People have two simpler bodies for farther away, 2.2 and 6 mm off the full one. Each is used from where the difference is less than
+  half a point of the picture: about 6 and 15 m in full HD. Small things and things that move have simpler shapes too (2.5 and 8 mm),
+  but only mirrors and reflections out of doors use them. In the picture itself they broke thin lines that lie close above a curved
+  surface, and in rooms small brass plates went missing in the shine of the floor.
+- The mirror effect that looks things up on the screen stops 12 m away on plain polished things. They are a few points big there.
 - `Frame` in `person.ts` writes the bones of a body straight into the picture the card reads. No three.js bones, no matrices
   worked out twice. All that is different about a person travels in one parcel of numbers (`uOwn` in `skin.ts`).
 - People who stand still for the moment, are out of sight or far away aren't worked out. A lamp's shadow picture leaves out
@@ -222,7 +230,7 @@ coals and charred wood, and a glow round it. Candles, stoves and the burning hou
 ## Building and baking
 
 From `curio/art-source/3d`: `python forge.py <tile>`, `python plants.py`, `python detective.py`, `python cast.py <name>`.
-After rebuilding somebody: `python ears.py <name>`, then `python lids.py`.
+After rebuilding somebody: `python ears.py <name>`, then `python lids.py`. Both add the simpler bodies at the end (`mesh.mjs`).
 A place: `blender --background --factory-startup --python places/<name>.py -- [fast]`, then `python pack.py <name>`,
 which also makes the camera's map (`python solid.py <name>` makes it for a file that is already there).
 `fast` is a draft with little light; the shipped files are full bakes.

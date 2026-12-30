@@ -12,14 +12,9 @@ import type { V2, V3 } from "./place";
 // planted in the world while it carries weight, the body has momentum and leans against it, and arms, head and
 // cloth come along late. So nobody slides, and nobody starts, turns or stops like a machine.
 
-/** The same body with far fewer triangles: corners within a few centimetres of each other become one. */
-function coarse(g: THREE.BufferGeometry, cell = .032): THREE.BufferGeometry {
-  const P = g.getAttribute("position"), U = g.getAttribute("uv"), I = g.getIndex(); if (!I) return g; const own = new Map<string, number>(), to = new Uint32Array(P.count), k = (n: number, s: number) => Math.round(n / s);
-  for (let i = 0; i < P.count; i++) { const key = `${k(P.getX(i), cell)},${k(P.getY(i), cell)},${k(P.getZ(i), cell)},${U ? `${k(U.getX(i), .06)},${k(U.getY(i), .06)}` : ""}`, o = own.get(key); if (o === undefined) { own.set(key, i); to[i] = i; } else to[i] = o; }
-  const out: number[] = []; for (let i = 0; i < I.count; i += 3) { const a = to[I.getX(i)], b = to[I.getX(i + 1)], c = to[I.getX(i + 2)]; if (a !== b && b !== c && a !== c) out.push(a, b, c); }
-  const f = new THREE.BufferGeometry(); for (const n in g.attributes) f.setAttribute(n, g.attributes[n]); f.setIndex(out); return f;
-}
-type Rest = { names: string[]; parent: number[]; at: THREE.Vector3[]; off: THREE.Vector3[]; geometry: THREE.BufferGeometry; far: THREE.BufferGeometry; map: THREE.Texture; made: THREE.Texture; extras: Record<string, unknown>; hem: number; /** The middle of the lips. */ lips: THREE.Vector3 };
+/** Every body file holds two simpler ones for farther away (art-source/3d/mesh.mjs), and this is how many metres each may lie from the full one. */
+const OFF = [.0022, .006];
+type Rest = { names: string[]; parent: number[]; at: THREE.Vector3[]; off: THREE.Vector3[]; /** The full body, then the simpler ones. */ shapes: THREE.BufferGeometry[]; map: THREE.Texture; made: THREE.Texture; extras: Record<string, unknown>; hem: number; /** The middle of the lips. */ lips: THREE.Vector3 };
 const shelf = new Map<string, Promise<Rest>>();
 const gltf = new GLTFLoader(), pictures = new THREE.TextureLoader();
 let lids: Promise<void> | null = null;
@@ -30,7 +25,7 @@ function loadBody(name: string): Promise<Rest> {
   let p = shelf.get(name);
   if (!p) {
     const pic = (n: string, colour: boolean) => pictures.loadAsync(`/game/3d/people/${name}-${n}.webp`).then((t) => { t.flipY = false; t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = colour ? 8 : 2; return t; });
-    p = Promise.all([gltf.loadAsync(`/game/3d/people/${name}.glb`), pic("m", false), PIPE.fine ? pic("x", true) : null, loadLids()]).then(([g, made, large]) => {
+    p = Promise.all([gltf.loadAsync(`/game/3d/people/${name}.glb`), pic("m", false), PIPE.fine ? pic("x", true) : null, loadLids()]).then(async ([g, made, large]) => {
       let mesh: THREE.SkinnedMesh | null = null; g.scene.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) mesh = o as THREE.SkinnedMesh; });
       if (!mesh) throw new Error(`${name}: no body`); const m = mesh as THREE.SkinnedMesh, bones = m.skeleton.bones; g.scene.updateMatrixWorld(true);
       const at = bones.map((b) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld)), parent = bones.map((b) => bones.indexOf(b.parent as THREE.Bone)), small = (m.material as THREE.MeshStandardMaterial).map!, map = large ?? small; if (large) small.dispose(); else { map.anisotropy = 8; map.colorSpace = THREE.SRGBColorSpace; }
@@ -39,7 +34,8 @@ function loadBody(name: string): Promise<Rest> {
       for (let i = 0; i < Y.count; i++) if (low.has(J.getX(i)) && W.getX(i) > .5) hem = Math.min(hem, Y.getY(i));
       // where the painter put the mouth
       const U = m.geometry.getAttribute("uv"), mo = (g.scene.userData ?? {}).mouth as number[] | undefined, lips = new THREE.Vector3(), head = at[bones.findIndex((b) => b.name === "head")]; let n = 0; if (mo) for (let i = 0; i < Y.count; i++) if (Math.abs(U.getX(i) - mo[0]) < mo[2] && Math.abs(U.getY(i) - mo[1]) < mo[3]) { lips.x += Y.getX(i); lips.y += Y.getY(i); lips.z += Y.getZ(i); n++; } if (n) lips.divideScalar(n); else lips.copy(head).add(ax.set(0, .05, .11));
-      return { names: bones.map((b) => b.name), parent, lips, at, off: at.map((v, i) => (parent[i] < 0 ? v.clone() : v.clone().sub(at[parent[i]]))), geometry: m.geometry, far: coarse(m.geometry), map, made, extras: (g.scene.userData ?? {}) as Record<string, unknown>, hem };
+      const lists = ((g.scene.userData ?? {}).simpler ?? []) as number[], shapes = [m.geometry, ...(await Promise.all(lists.map(async (i) => { const f = new THREE.BufferGeometry(); for (const n in m.geometry.attributes) f.setAttribute(n, m.geometry.attributes[n]); f.setIndex((await g.parser.getDependency("accessor", i)) as THREE.BufferAttribute); return f; })))];
+      return { names: bones.map((b) => b.name), parent, lips, at, off: at.map((v, i) => (parent[i] < 0 ? v.clone() : v.clone().sub(at[parent[i]]))), shapes, map, made, extras: (g.scene.userData ?? {}) as Record<string, unknown>, hem };
     });
     shelf.set(name, p);
   }
@@ -47,7 +43,7 @@ function loadBody(name: string): Promise<Rest> {
 }
 
 /** A world closes. Everybody's model stays in memory for the next one; what its graphics card had of them goes. */
-export const leaveBodies = () => { shut.value?.dispose(); for (const p of shelf.values()) p.then((r) => { for (const o of [r.geometry, r.far, r.map, r.made]) o.dispose(); }, () => undefined); };
+export const leaveBodies = () => { shut.value?.dispose(); for (const p of shelf.values()) p.then((r) => { for (const o of [...r.shapes, r.map, r.made]) o.dispose(); }, () => undefined); };
 
 const X = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 1, 0);
 const LEG: Leg = { x: 0, len: 1, pitch: 0 };
@@ -157,12 +153,13 @@ export class Person {
   private blinkAt = 1; private mouth = 0;
 
   /** Whether they stop light and stand in the depth picture: not while they are thinned out or unseen. */ private solid = { value: 1 };
-  /** Draw only what can be seen from here: nothing off screen, a simpler body far away, no shadow beyond that. */
+  /** Draw only what can be seen from here: nothing off screen, far away a simpler body (from where that is less than half a point off), no shadow beyond that. */
   seen = true;
   /** Seconds into a breath, how much out of breath they are, and which puff of it comes next. */ readonly lungs = { t: Math.random() * 3, hard: 0, n: 0 };
   /** They took a new pose or place. */ private stirred = true;
-  detail(seen: boolean, d: number) {
-    this.seen = seen; const [skin, shade, front] = this.meshes; if (!skin || !this.rest) return; const out = this.fade * this.veil, ghost = this.light.uGhost.value, g = d > 13 ? this.rest.far : this.rest.geometry;
+  /** d: how far from the camera; reach: from how many metres on something one metre big is half a point. */
+  detail(seen: boolean, d: number, reach: number) {
+    this.seen = seen; const [skin, shade, front] = this.meshes; if (!skin || !this.rest) return; const out = this.fade * this.veil, ghost = this.light.uGhost.value, S = this.rest.shapes; let l = 0; while (l < S.length - 1 && d - .7 > OFF[l] * this.scale * reach) l++; const g = S[l];
     // See-through: painted after everything else, their nearest surface only (`front` finds it).
     this.light.uFade.value = out; this.thin = out < .995 || (!PIPE.live && ghost > .01); (skin.material as THREE.Material).transparent = this.thin; skin.renderOrder = this.thin ? 13 : 4; const there = seen && out > .01; skin.visible = there; front.visible = there && (this.thin || this.fresh > 0); if (seen && this.fresh > 0) this.fresh--;
     shade.visible = PIPE.cast ? seen || d < 9 : seen && d < 28; this.solid.value = Math.min(1, this.fade * 2);
@@ -186,7 +183,7 @@ export class Person {
     root.updateMatrixWorld = () => { if (this.stirred) { this.stirred = false; THREE.Object3D.prototype.updateMatrixWorld.call(root, true); } };
     if (tint) this.light.uTintBody.value.set(tint);
     const skin = skinMaterial(r.map, r.made, mood, this.own), mats = [skin, PIPE.cast ? depthMaterial({ skin: true, fade: this.solid }) : shadowMaterial(mood, this.light, this.toLight, this.shade, this.drop), frontOf(skin)];
-    mats.forEach((m, i) => { const k = new THREE.SkinnedMesh(r.geometry, m); k.bindMode = THREE.DetachedBindMode; k.bind(skeleton, new THREE.Matrix4()); k.frustumCulled = false; k.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9 / s, 0), 1.7 / s); k.renderOrder = [4, 1, 12][i]; if (i === 1 && PIPE.cast) { k.layers.set(LAYER.depth); k.layers.enable(LAYER.caster); } this.root.add(k); this.meshes.push(k); });
+    mats.forEach((m, i) => { const k = new THREE.SkinnedMesh(r.shapes[0], m); k.bindMode = THREE.DetachedBindMode; k.bind(skeleton, new THREE.Matrix4()); k.frustumCulled = false; k.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9 / s, 0), 1.7 / s); k.renderOrder = [4, 1, 12][i]; if (i === 1 && PIPE.cast) { k.layers.set(LAYER.depth); k.layers.enable(LAYER.caster); } this.root.add(k); this.meshes.push(k); });
     this.root.scale.setScalar(s); this.height = (r.extras.height as number | undefined) ?? 1.74; this.spread = (r.extras.arm as number | undefined) ?? 0; this.belly = Math.max(0, ((r.extras.front as number | undefined) ?? .115) - .115);
     // Rest directions, so every limb can be aimed by where it should point.
     const dir = (a: string, b: string) => r.at[this.id[b]].clone().sub(r.at[this.id[a]]);

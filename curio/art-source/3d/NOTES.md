@@ -2,7 +2,8 @@
 
 `python cast.py wren mrs-hall landlord` builds those people (about 10 s each), `python cast.py all` builds everyone in `CAST`,
 and `python detective.py` builds the detective. All write `public/game/3d/people/<name>.glb` and `sheets/<name>-atlas.jpg`.
-Then run `python ears.py <name>` (gives the head its ears) and `python lids.py` (everybody's eyelids), in that order.
+Then run `python ears.py <name>` (gives the head its ears) and `python lids.py` (everybody's eyelids), in that order. Both end with
+`node mesh.mjs people <name>`, which adds two simpler bodies for farther away. Without them the full body is drawn at any distance.
 `python detective.py some-file.glb` is a test build: it writes no material map and no large picture, so never copy it into the game.
 
 English: detective, wren, mrs-hall, landlord, clergyman, clergy-wife, jaffers, assistant, reporter, shopkeeper, boy, griffin.
@@ -81,6 +82,8 @@ Heist: rooftop, gate, hall, fuses, den, vault, getaway. Mela: mela, one fairgrou
 - `python views.py` (with the app running on port 3000) photographs our streets again for the windows of the rooms, after the London street, the
   gate or the village has changed. Which room looks out on which street: `OUTSIDE` in `src/world/looks.ts`. `view-street`
   and `view-church` hang outside the bedroom and the study instead (`vista()`); their camera spot is in `JOBS`.
+- `pack.py` lists the triangles of a place square by square (`squares.py`), so that the game draws only what its camera sees, and gives small
+  things and movers of outdoor places two simpler shapes for mirrors (`mesh.mjs`, runs in node).
 - `pack.py` turns the grain of wood by itself (`grain()`): along every bar and board, round every arch. A new wooden colour goes into `WOODS` there.
 - `python stills.py` (with the app running on port 3000) retakes the opening pictures and chapter cards after a place has changed.
 - `npx jiti scripts/check-places.ts` proves that every clue, door and person in the case has a spot you can walk to.

@@ -10,7 +10,7 @@ import type { Person } from "./person";
 import type { PlaceInfo, V3 } from "./place";
 import { LAYER, Shadows, Still, type Lamp } from "./shadow";
 import type { Lit } from "./skin";
-import { through, type Pane } from "./squares";
+import { frame, type Pane } from "./squares";
 
 // One frame, from start to finish: shadows of people, the world upside down for puddles, a quick depth picture
 // for contact shading and light in the air, then the world itself in linear light, then the film (film.ts).
@@ -75,7 +75,7 @@ export class Picture {
   }
   /** A place has been opened. box: everything that stands in it. */
   open(info: PlaceInfo, box: THREE.Box3) {
-    this.info = info; { const s = info.lamps?.find((l) => l.kind === "sun"), N = this.mood.near, q = s ? Math.hypot(...s.aim) || 1 : 1; N.uLamps.value = 0; if (s) N.uMoonD.value.set(-s.aim[0] / q, -s.aim[1] / q, -s.aim[2] / q); N.uMoonC.value.set(...(s ? s.color : ([0, 0, 0] as V3))).multiplyScalar(s ? s.power / Math.PI : 0); } this.names = Object.keys(info.groups); this.lamps = info.lamps ?? []; this.fresh = true; this.frames = 0; this.rest = this.calm = 4; this.slow = 0; this.up = this.eased = false; this.mirrored = false; const u = this.mood.u, L = LOOKS[info.name] ?? {}, G = { ...PLAIN_GRADE, ...(info.indoor ? { air: .42 } : {}), ...L.grade }; u.uGrime.value.setRGB(...(L.grime ?? [.6, .52, .45])); { const fill = L.fill ?? ([0, 0, 0] as V3); const fog = L.fog?.color ?? info.sky?.fog ?? (u.uFog.value.toArray() as V3), a: Full = { ...G, fill, fog }, b: Full = { ...a, ...L.then }; this.moods = [a, b, { ...b, ...L.high }]; this.now = -1; this.shade(0); } this.mood.puddles.value.forEach((p, i) => p.set(...(info.puddles?.[i] ?? ([0, 0, 0] as V3))));
+    this.info = info; if (this.around) this.around.full = !!info.indoor; { const s = info.lamps?.find((l) => l.kind === "sun"), N = this.mood.near, q = s ? Math.hypot(...s.aim) || 1 : 1; N.uLamps.value = 0; if (s) N.uMoonD.value.set(-s.aim[0] / q, -s.aim[1] / q, -s.aim[2] / q); N.uMoonC.value.set(...(s ? s.color : ([0, 0, 0] as V3))).multiplyScalar(s ? s.power / Math.PI : 0); } this.names = Object.keys(info.groups); this.lamps = info.lamps ?? []; this.fresh = true; this.frames = 0; this.rest = this.calm = 4; this.slow = 0; this.up = this.eased = false; this.mirrored = false; const u = this.mood.u, L = LOOKS[info.name] ?? {}, G = { ...PLAIN_GRADE, ...(info.indoor ? { air: .42 } : {}), ...L.grade }; u.uGrime.value.setRGB(...(L.grime ?? [.6, .52, .45])); { const fill = L.fill ?? ([0, 0, 0] as V3); const fog = L.fog?.color ?? info.sky?.fog ?? (u.uFog.value.toArray() as V3), a: Full = { ...G, fill, fog }, b: Full = { ...a, ...L.then }; this.moods = [a, b, { ...b, ...L.high }]; this.now = -1; this.shade(0); } this.mood.puddles.value.forEach((p, i) => p.set(...(info.puddles?.[i] ?? ([0, 0, 0] as V3))));
     const xs = info.bounds.map((p) => p[0]), zs = info.bounds.map((p) => p[1]); this.box.copy(box); if (info.indoor) this.box.set(new THREE.Vector3(Math.min(...xs) - .3, 0, Math.min(...zs) - .3), new THREE.Vector3(Math.max(...xs) + .3, info.ceiling ?? 3, Math.max(...zs) + .3)); this.shadows?.open(this.lamps, this.names);
     this.mood.still.d.value = null; this.mood.still.on.value = 0; const F = this.film; if (F) { F.sun.d.value = null; F.sun.c.value.set(0, 0, 0); } this.lit = { lamps: this.lamps, floor: null, level: this.glow, tone: (g) => (g ? u.uGlow.value[this.names.indexOf(g)] ?? null : null), slot: (n) => this.shadows?.slot(n) ?? -1, still: !!this.still && this.lamps.some((l) => l.kind === "sun") };
   }
@@ -103,6 +103,9 @@ export class Picture {
     }
     N.uLamps.value = n;
   }
+
+  /** How many points high the picture is drawn, before it is stretched over the screen. */
+  get rows() { return this.film?.hdr.height ?? this.r.domElement.height; }
 
   draw(s: Shot) {
     const r = this.r, u = this.mood.u, F = this.film, cam = s.cam, scene = this.scene, info = this.info; this.frames++; scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; r.setClearColor(INK, 1); if (!F || !info) { r.setRenderTarget(null); r.render(scene, cam); scene.matrixWorldAutoUpdate = true; this.pace(s.dt); return; }
@@ -160,7 +163,7 @@ export class Picture {
     v.position.set(p.x, -p.y, p.z); v.up.set(-up.x, up.y, -up.z); v.lookAt(p.x + d.x, -p.y - d.y, p.z + d.z); v.near = cam.near; v.far = cam.far; v.updateMatrixWorld(); v.projectionMatrix.copy(cam.projectionMatrix); u.uPoolAt.value.copy(HALF).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
     // Cut away what lies under the ground: bend the near plane onto it.
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.01).applyMatrix4(v.matrixWorldInverse), c = new THREE.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant), e = v.projectionMatrix.elements, q = new THREE.Vector4((Math.sign(c.x) + e[8]) / e[0], (Math.sign(c.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); c.multiplyScalar(2 / c.dot(q)); e[2] = c.x; e[6] = c.y; e[10] = c.z + 1; e[14] = c.w; v.projectionMatrixInverse.copy(v.projectionMatrix).invert();
-    const r = this.r; u.uWet.value = 0; u.uPool.value = null; r.setClearColor(INK, 1); const T = this.pool, X = wetAt.reduce((a, p) => [Math.min(a[0], p[0]), Math.min(a[1], p[1]), Math.max(a[2], p[2]), Math.max(a[3], p[3])]), px = Math.floor((X[0] * .5 + .5) * tw), py = Math.floor((X[1] * .5 + .5) * th); T.scissorTest = true; T.scissor.set(px, py, Math.ceil((X[2] * .5 + .5) * tw) - px, Math.ceil((X[3] * .5 + .5) * th) - py); through(wetAt);
+    const r = this.r; u.uWet.value = 0; u.uPool.value = null; r.setClearColor(INK, 1); const T = this.pool, X = wetAt.reduce((a, p) => [Math.min(a[0], p[0]), Math.min(a[1], p[1]), Math.max(a[2], p[2]), Math.max(a[3], p[3])]), px = Math.floor((X[0] * .5 + .5) * tw), py = Math.floor((X[1] * .5 + .5) * th); T.scissorTest = true; T.scissor.set(px, py, Math.ceil((X[2] * .5 + .5) * tw) - px, Math.ceil((X[3] * .5 + .5) * th) - py); frame(this.info?.indoor ? 0 : th, wetAt);
     r.setRenderTarget(T); r.render(this.scene, v); r.setRenderTarget(null); u.uWet.value = wet; u.uPool.value = this.pool.texture;
   }
 

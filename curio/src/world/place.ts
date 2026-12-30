@@ -45,7 +45,7 @@ export type Part = {
   geometry: THREE.BufferGeometry;
   materials: string[];
   lit: boolean;
-  /** What stands still is listed square by square. */ squares?: Squares;
+  /** How the triangles are listed (see squares.ts). */ squares?: Squares;
   /** Set once the corners have been given their colours (see `join` in paint.ts). */
   sets?: unknown;
 };
@@ -60,6 +60,7 @@ type Raw = {
   name: string; n: number; lo: V3; span: V3; lit: boolean; tris: number;
   pos: number; nor: number; uv: number; uv2: number; base: number; glow: number; index: number; blend?: number; dir?: number; gdir?: number;
   groups: [material: string, from: number, count: number, box: number[], tris?: number[]][]; squares?: number[];
+  /** Simpler shapes: how far off they may be, their list of triangles, and how many each material has in each square. */ far?: { off: number; index: number; tris: number; groups: number[][] }[];
 };
 
 async function unzip(url: string, idle: boolean): Promise<Uint8Array> {
@@ -114,8 +115,8 @@ export async function loadPlace(name: string): Promise<PlaceFile> {
     steps(p.pos, 3, count, false, (c, i, v) => { pos[i * 3 + c] = p.lo[c] + (v / 65535) * p.span[c]; });
     for (let c = 0; c < 3; c++) for (let i = 0; i < count; i++) nor[i * 4 + c] = (buf[p.nor + c * count + i] << 24) >> 24;
     for (let i = 0; i < count; i++) if (!nor[i * 4] && !nor[i * 4 + 1] && !nor[i * 4 + 2]) nor[i * 4 + 1] = 127; // a corner without a direction would turn into "not a number" and spread
-    const index = count > 65535 ? new Uint32Array(p.tris * 3) : new Uint16Array(p.tris * 3);
-    steps(p.index, 1, p.tris * 3, true, (_, i, v) => { index[i] = v; });
+    const far = p.far ?? [], all = far.reduce((a, q) => a + q.tris, p.tris) * 3, index = count > 65535 ? new Uint32Array(all) : new Uint16Array(all);
+    { let at = 0; for (const q of [p, ...far]) { const first = at; steps(q.index, 1, q.tris * 3, true, (_, i, v) => { index[first + i] = v; }); at += q.tris * 3; } }
     // Paint coordinates were squeezed per material.
     const box = new Float32Array(count * 4);
     p.groups.forEach(([, from, len, b]) => { for (let i = from; i < from + len; i++) box.set(b, index[i] * 4); });
@@ -142,7 +143,7 @@ export async function loadPlace(name: string): Promise<PlaceFile> {
     g.setIndex(new THREE.BufferAttribute(index, 1));
     p.groups.forEach(([, from, len], i) => g.addGroup(from, len, i));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(p.lo[0] + p.span[0] / 2, p.lo[1] + p.span[1] / 2, p.lo[2] + p.span[2] / 2), Math.hypot(...p.span) / 2);
-    return { name: p.name, geometry: g, materials: p.groups.map((x) => x[0]), lit: p.lit, squares: p.squares && { box: new Float32Array(p.squares), tris: p.groups.map((x) => x[4]!) } };
+    return { name: p.name, geometry: g, materials: p.groups.map((x) => x[0]), lit: p.lit, squares: p.squares || p.far ? { box: p.squares ? new Float32Array(p.squares) : null, off: far.map((q) => q.off), tris: [p.groups.map((x) => x[4] ?? [x[2] / 3]), ...far.map((q) => q.groups)] } : undefined };
   });
   const P = head.probes, cells = P.nx * P.nz * 6, A = head.plants, T = head.tufts, many = (A?.top.length ?? 0) * 12, S = head.solid;
   let tufts: PlaceFile["tufts"] = null; if (T) { const at = new Float32Array(T.n * 3); steps(T.at, 3, T.n, false, (c, i, v) => { at[i * 3 + c] = T.lo[c] + (v / 65535) * T.span[c]; }); tufts = { at, turn: buf.slice(T.turn, T.turn + T.n * 2), base: buf.slice(T.base, T.base + T.n * 3), glow: T.glow === undefined ? null : buf.slice(T.glow, T.glow + T.n * glows) }; }

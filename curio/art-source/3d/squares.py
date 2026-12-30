@@ -4,8 +4,10 @@ A camera sees about a third of a place. pack.py therefore lists the triangles sq
 src/world/squares.ts leaves out the squares outside the picture: in the main picture, in the depth picture before it
 and in the mirror of the puddles. Nothing of that shows, because what is left out lies outside the picture.
 
-tidy() then puts the triangles of every square in the order the graphics card likes best: corners that several
-triangles share are worked out once. The shape stays exactly the same. It runs in node (order.mjs)."""
+shapes() then puts the triangles of every square in the order the graphics card likes best: corners that several
+triangles share are worked out once. That changes nothing in the shape. For small things and movers of outdoor places it
+also makes two simpler shapes, 2.5 and 8 mm off at most. The game takes them in mirrors, from where that is less than
+half a point. Both run in node (mesh.mjs)."""
 import json, struct, subprocess, tempfile
 from pathlib import Path
 import numpy as np
@@ -42,12 +44,22 @@ def squares(pos, tri, few=140):
     return sq, np.concatenate([np.floor(box[:, :3] * 100 - .5) / 100, np.ceil(box[:, 3:] * 100 + .5) / 100], 1)
 
 
-def tidy(tri, runs):
-    """tri: corners of every triangle; runs: how many triangles belong together, one after the other."""
-    if not len(tri): return tri
+OFF = (.0025, .008)   # the simpler shapes: how many metres each may lie from the full one
+
+
+def shapes(tri, runs, simple, pos, rest, more, off=OFF, turn=.06):
+    """Puts every run of triangles in the best order, and makes simpler shapes of the runs that allow it.
+    tri: corners of every triangle; runs: how many triangles belong together, one after the other; simple: which runs may be simplified.
+    pos: places of the corners; rest: their directions, paint coordinates and light. How much of a change counts as much as lying `off` metres
+    from the full shape: `turn` for directions, `more` for each column of light. Paint counts by how many metres wide it is.
+    Gives back the triangles, and for each simpler shape how many each run has left, and which."""
+    tri = np.asarray(tri, np.uint32); off = list(off) if any(simple) else []
+    if not len(tri): return tri.astype(np.int64), []
     with tempfile.TemporaryDirectory() as d:
-        d = Path(d); t = np.asarray(tri, np.uint32); head = json.dumps({"tris": len(t), "corners": int(t.max()) + 1, "runs": [int(r) for r in runs]}).encode(); head += b" " * (-(4 + len(head)) % 4)
-        (d / "in").write_bytes(struct.pack("<I", len(head)) + head + t.tobytes()); subprocess.run(["node", str(HERE / "order.mjs"), str(d / "in"), str(d / "out")], check=True)
-        out = np.frombuffer((d / "out").read_bytes(), np.uint32).reshape(-1, 3).astype(np.int64)
-    same = lambda q: np.sort(np.sort(q, 1) @ np.array([1 << 42, 1 << 21, 1])); assert (same(out) == same(t.astype(np.int64))).all(), "a triangle got lost"
-    return out
+        d = Path(d); head = json.dumps({"tris": len(tri), "corners": len(pos), "levels": off, "turn": turn, "more": list(more), "runs": [[int(r), int(bool(s))] for r, s in zip(runs, simple)]}).encode(); head += b" " * (-(4 + len(head)) % 4)
+        (d / "in").write_bytes(struct.pack("<I", len(head)) + head + np.asarray(pos, "<f4").tobytes() + np.asarray(rest, "<f4").tobytes() + tri.astype("<u4").tobytes()); subprocess.run(["node", str(HERE / "mesh.mjs"), "place", str(d / "in"), str(d / "out")], check=True)
+        raw = (d / "out").read_bytes(); h = struct.unpack("<I", raw[:4])[0]; counts = [[int(c) for c in q] for q in json.loads(raw[4:4 + h])["counts"]]; all_ = np.frombuffer(raw, "<u4", offset=4 + h).reshape(-1, 3).astype(np.int64)
+    same = lambda q: np.sort(np.sort(q, 1) @ np.array([1 << 42, 1 << 21, 1])); assert (same(all_[:len(tri)]) == same(tri.astype(np.int64))).all(), "a triangle got lost"
+    out, at = [], len(tri)
+    for c in counts: out.append((c, all_[at:at + sum(c)])); at += sum(c)
+    assert at == len(all_); return all_[:len(tri)], out
