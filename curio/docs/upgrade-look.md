@@ -155,8 +155,9 @@ visits filled 1.4 GB. Anything new that lives outside a `Stage` needs a place in
 - **Breath** in the cold leaves from the painted lips (`Person.mouthAt`).
 - **Doors.** `Director.swing()` opens a leaf that has people in front of it. Whoever it would hit, or shut in behind it, first walks to the
   nearest free spot, and the leaf waits just long enough. The great door of the vault used to pass through Nani and the player.
-- **The companion** turns see-through between the camera and the player. When the view comes to rest like that, Wren takes a step to the
-  side of the picture and stays there until the player walks on (`Director.stepOut()`).
+- **In the way of the camera.** Whoever stands between the camera and the player leaves the picture (`Stage.unveil()`); at 16 per cent, as
+  it was first, Wren's scarf lay as an orange spot on the detective's coat. Somebody you could talk to at that moment stays as a faint
+  shape. When the view comes to rest with Wren in the way, Wren takes a step to the side until the player walks on (`Director.stepOut()`).
 - `crown.py` closes the hole that a sculpted head leaves at the very top. `sculpt.py` runs it on every new person.
 
 ## Edges that stay calm

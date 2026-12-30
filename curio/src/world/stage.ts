@@ -141,15 +141,16 @@ export class Stage {
   }
   private cuts = 0;
   /**
-   * The view turns freely, so friends end up in front of the lens: let the player be seen through them. In a talk, anyone before the one it looks at steps out of the picture.
-   * They are there or they are out of the way, nothing between: somebody half there looks like the man this story is about. After a cut it holds from the first picture.
+   * The view turns freely, so friends end up in front of the lens, and in a talk before the one it looks at: they leave the picture for as long as they stand there.
+   * They are there or they are out of the way, nothing between: somebody half there looks like the man this story is about. Only whoever the player could talk to right now
+   * stays as a faint shape. After a cut it holds from the first picture.
    */
   private unveil(dt: number) {
-    const jump = this.cuts !== this.eye.cuts; this.cuts = this.eye.cuts;
+    const jump = this.cuts !== this.eye.cuts, near = this.nearId ? this.things.find((t) => t.id === this.nearId)?.look : undefined; this.cuts = this.eye.cuts;
     const p = this.player!, c = this.eye.cam.position, dx = p.pos.x - c.x, dz = p.pos.z - c.z, L2 = dx * dx + dz * dz || 1, on = !this.hidden && !this.eye.busy, aim = this.eye.aim, ax = aim ? aim.x - c.x : 0, az = aim ? aim.z - c.z : 0, A = Math.hypot(ax, az); for (const q of this.people.values()) {
       let open = 1; if (aim && A > .3 && A < 5) { const x = q.pos.x - c.x, z = q.pos.z - c.z, t = (x * ax + z * az) / (A * A), tall = q.pos.y + q.height * q.scale + .1; if (Math.hypot(q.pos.x - aim.x, q.pos.z - aim.z) > .4) { if (t > 0 && t < .92 && c.y + (aim.y - c.y) * t < tall) open = ease(.18, .32, Math.abs(x * az - z * ax) / A); if (c.y < tall) open = Math.min(open, ease(.45, .72, Math.hypot(x, z))); } }
       if (on) { const x = q.pos.x - c.x, z = q.pos.z - c.z, t = (x * dx + z * dz) / L2; if (t > -.1 && t < .88 && c.y + (p.pos.y + 1.3 - c.y) * t < q.pos.y + q.height * q.scale + .1) open = Math.min(open, ease(.26, .48, Math.abs(x * dz - z * dx) / Math.sqrt(L2))); if (c.y < q.pos.y + q.height * q.scale + .12) open = Math.min(open, ease(.34, .68, Math.hypot(x, z))); /* beside the lens a face would fill the picture */ }
-      const want = open > (jump ? .5 : q.veil > .5 ? .35 : .65) ? 1 : on ? .16 : 0; q.veil = jump ? want : q.veil + (want - q.veil) * Math.min(1, dt * (want < q.veil ? 9 : 5) * (on ? 1 : 1.7));
+      const want = open > (jump ? .5 : q.veil > .5 ? .35 : .65) ? 1 : on && near && Math.hypot(q.pos.x - near.x, q.pos.z - near.z) < .5 ? .16 : 0; q.veil = jump ? want : q.veil + (want - q.veil) * Math.min(1, dt * (want < q.veil ? 9 : 5) * (on ? 1 : 1.7));
     }
   }
   remove(id: string) { this.people.get(id)?.dispose(); this.people.delete(id); }
