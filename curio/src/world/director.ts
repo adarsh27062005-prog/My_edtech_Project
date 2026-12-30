@@ -26,7 +26,7 @@ export class Director {
   private timers: { t: number; f: () => void }[] = [];
   private moves: Move[] = [];
   private lead: number[] = [];
-  private way: V2[] = []; private wayAt = 0; private mateSide: 1 | -1 = -1; private mateIdle = 0; private mateWait = 0; private mateV = 0; private mateHurry = false;
+  private way: V2[] = []; private wayAt = 0; private mateSide: 1 | -1 = -1; private mateIdle = 0; private mateWait = 0; private mateV = 0; private mateHurry = false; private mateAway: V2 | null = null; private mateHid = 0; private mateView = 0;
   /** Where the companion should stand during a talk, or null to follow. */
   protected matePlace: V2 | null = null;
 
@@ -73,7 +73,7 @@ export class Director {
     const my = ++this.turn, s = this.stage; this.entering = true; this.views = []; s.input.enabled = false; s.stop(); s.onNear?.(null); this.clearLead(); s.fadeTo(1); const file = fetchPlace(name), sign = setTimeout(() => { if (my === this.turn && !this.gone) s.onWait?.(true); }, 1200);
     try {
       await Promise.all([this.dark(), file]); if (my !== this.turn || this.gone) return false;
-      this.clearTime(); this.matePlace = null; s.eye.show(null); for (const [id, p] of [...s.people]) if (p !== this.mate || !o.mate || p.name !== o.mate) { s.remove(id); if (p === this.mate) this.mate = null; }
+      this.clearTime(); this.matePlace = this.mateAway = null; s.eye.show(null); for (const [id, p] of [...s.people]) if (p !== this.mate || !o.mate || p.name !== o.mate) { s.remove(id); if (p === this.mate) this.mate = null; }
       // The player gets ready while the place does: both together take no longer than the place alone.
       const body = s.cast(o.player); body.catch(() => undefined);
       if (s.place?.file.info.name !== name || o.again) await s.open(name); if (my !== this.turn || this.gone) return false;
@@ -114,13 +114,24 @@ export class Director {
   protected aside(q: Person, to: V2, look: THREE.Vector3): boolean { if (q !== this.stage.player) return false; this.stage.go(to, () => q.turnTo(look.x, look.z), false); return true; }
 
   // ------------------------------------------------------------ the companion
+  /** The player stands and turns the view, and the companion ends up between them and the lens: a moment later they step to the side of the picture, and stay there until the player walks on. */
+  private stepOut(dt: number, m: Person, p: Person, floor: Floor) {
+    const s = this.stage, c = s.eye.cam.position, turned = Math.abs(wrap(s.eye.yaw - this.mateView)) > dt * .5; this.mateView = s.eye.yaw;
+    if (this.matePlace) { this.mateAway = null; this.mateHid = 0; return; } if (p.speed > .6) { if (this.mateAway) this.mateSide = (m.pos.x - p.pos.x) * Math.cos(p.yaw) - (m.pos.z - p.pos.z) * Math.sin(p.yaw) < 0 ? -1 : 1; this.mateAway = null; }
+    this.mateHid = p.speed < .3 && m.speed < .3 && m.veil < .5 && !turned && !s.hidden && !s.eye.busy ? this.mateHid + dt : 0; if (this.mateHid < .35) return; this.mateHid = 0;
+    let ux = p.pos.x - c.x, uz = p.pos.z - c.z; const L = Math.hypot(ux, uz) || 1; ux /= L; uz /= L; const now = (m.pos.x - p.pos.x) * uz - (m.pos.z - p.pos.z) * ux < 0 ? -1 : 1;
+    for (const side of [now, -now]) for (const [wide, far] of [[.95, .25], [1.15, -.05], [.85, .6], [1.35, .5]]) {
+      const x = p.pos.x + uz * side * wide + ux * far, z = p.pos.z - ux * side * wide + uz * far; if (!floor.free(x, z, .3) || floor.sight(p.pos.x, p.pos.z, x, z, .9) < 1) continue;
+      if ([...s.people.values()].some((q) => q !== m && q.fade > .3 && Math.hypot(q.pos.x - x, q.pos.z - z) < .7)) continue; this.mateAway = [x, z]; return;
+    }
+  }
   private follow(dt: number) {
-    const m = this.mate, p = this.stage.player, floor = this.stage.place?.floor; if (!m || !p || !floor || this.entering) return; m.want.x = m.want.z = 0; const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); let tx: number, tz: number;
-    if (this.matePlace) [tx, tz] = this.matePlace;
+    const m = this.mate, p = this.stage.player, floor = this.stage.place?.floor; if (!m || !p || !floor || this.entering) return; this.stepOut(dt, m, p, floor); m.want.x = m.want.z = 0; const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); let tx: number, tz: number;
+    const stand = this.matePlace ?? this.mateAway; if (stand) [tx, tz] = stand;
     else { const back = p.speed > .5 ? .75 : .25, wide = .82; if (this.wayAt <= 0) for (const side of [this.mateSide, -this.mateSide] as (1 | -1)[]) { if (floor.free(p.pos.x - sy * back + cy * wide * side, p.pos.z - cy * back - sy * wide * side, .3)) { this.mateSide = side; break; } } tx = p.pos.x - sy * back + cy * wide * this.mateSide; tz = p.pos.z - cy * back - sy * wide * this.mateSide; }
     let dx = tx - m.pos.x, dz = tz - m.pos.z, d = Math.hypot(dx, dz); const near = Math.hypot(p.pos.x - m.pos.x, p.pos.z - m.pos.z), along = dx * sy + dz * cy, moving = p.speed > .6 && !this.matePlace;
     // Stand still until there is a reason to move, and then a moment longer: nobody sets off at the same instant as somebody else.
-    const wish = m.speed > .3 ? moving || d > .2 : d > (this.matePlace ? .3 : p.speed > .3 ? .5 : near > 1.75 || near < .5 ? .3 : 9); this.mateWait = wish && m.speed < .3 ? this.mateWait + dt : 0; const go = wish && (m.speed >= .3 || this.mateWait > .16 || d > 1.7); this.wayAt -= dt;
+    const wish = m.speed > .3 ? moving || d > .2 : d > (stand ? .3 : p.speed > .3 ? .5 : near > 1.75 || near < .5 ? .3 : 9); this.mateWait = wish && m.speed < .3 ? this.mateWait + dt : 0; const go = wish && (m.speed >= .3 || this.mateWait > .16 || d > 1.7); this.wayAt -= dt;
     if (go) {
       const end = d; this.mateIdle = 0; if (moving && near < 3.2) { tx += sy * p.speed * .5; tz += cy * p.speed * .5; } if (this.wayAt <= 0 || !this.way.length) { this.wayAt = .45; const w = floor.path(m.pos.x, m.pos.z, tx, tz, floor.extra); this.way = w ?? [[tx, tz]]; } while (this.way.length > 1 && Math.hypot(this.way[0][0] - m.pos.x, this.way[0][1] - m.pos.z) < .3) this.way.shift();
       const w = this.way.length > 1 ? this.way[0] : ([tx, tz] as V2); dx = w[0] - m.pos.x; dz = w[1] - m.pos.z; d = Math.hypot(dx, dz) || 1;

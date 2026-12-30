@@ -2,7 +2,8 @@
 
 `python cast.py wren mrs-hall landlord` builds those people (about 10 s each), `python cast.py all` builds everyone in `CAST`,
 and `python detective.py` builds the detective. All write `public/game/3d/people/<name>.glb` and `sheets/<name>-atlas.jpg`.
-Then run `python ears.py <name>` (gives the head its ears) and `python lids.py` (everybody's eyelids), in that order. Both end with
+Then run `python ears.py <name>` (gives the head its ears), `python hems.py <name>` (detective and boy only: the back of the dark scarf,
+and the strip under the slit of the coat) and `python lids.py` (everybody's eyelids), in that order. All three end with
 `node mesh.mjs people <name>`, which adds two simpler bodies for farther away. Without them the full body is drawn at any distance.
 `python detective.py some-file.glb` is a test build: it writes no material map and no large picture, so never copy it into the game.
 

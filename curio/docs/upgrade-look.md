@@ -147,11 +147,16 @@ visits filled 1.4 GB. Anything new that lives outside a `Stage` needs a place in
   (`dry()`): the first version made a whole ellipse wet, so the skin round it glinted.
 - **Ears.** The heads came out of the painting without any. `ears.py` models one (rim, hollow, lobe, 148 corners a person), fits it over
   the painted ear and colours it from there. It works on the finished file, so it runs after every rebuild, then `lids.py`.
+- **Hems.** The painter saw scarves and coats from the front, the player sees them from behind. `hems.py` lightens the back of the dark
+  scarves of the detective and the boy, clears the black outline off their edges, and puts a strip of cloth under the slit of the
+  detective's coat. Snow used to shine through it at every step.
 - **Hair.** `under` paints plain skin where the front view can't see, such as below the chin. `below` keeps that rule under the jaw; without
   it the skin crept over the hair at the temples. `strands()` in `sculpt.py` paints short locks where no view shows the hair.
 - **Breath** in the cold leaves from the painted lips (`Person.mouthAt`).
 - **Doors.** `Director.swing()` opens a leaf that has people in front of it. Whoever it would hit, or shut in behind it, first walks to the
   nearest free spot, and the leaf waits just long enough. The great door of the vault used to pass through Nani and the player.
+- **The companion** turns see-through between the camera and the player. When the view comes to rest like that, Wren takes a step to the
+  side of the picture and stays there until the player walks on (`Director.stepOut()`).
 - `crown.py` closes the hole that a sculpted head leaves at the very top. `sculpt.py` runs it on every new person.
 
 ## Edges that stay calm
@@ -272,7 +277,8 @@ coals and charred wood, and a glow round it. Candles, stoves and the burning hou
 ## Building and baking
 
 From `curio/art-source/3d`: `python forge.py <tile>`, `python plants.py`, `python detective.py`, `python cast.py <name>`.
-After rebuilding somebody: `python ears.py <name>`, then `python lids.py`. Both add the simpler bodies at the end (`mesh.mjs`).
+After rebuilding somebody: `python ears.py <name>`, `python hems.py <name>` (detective and boy), then `python lids.py`. Each adds the simpler
+bodies at the end (`mesh.mjs`).
 A place: `blender --background --factory-startup --python places/<name>.py -- [fast]`, then `python pack.py <name>`,
 which also makes the camera's map (`python solid.py <name>` makes it for a file that is already there).
 `fast` is a draft with little light; the shipped files are full bakes.
