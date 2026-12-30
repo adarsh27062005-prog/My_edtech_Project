@@ -157,22 +157,23 @@ type U = Record<string, { value: unknown }>;
 const vec = (v: V3) => new THREE.Vector3(...v);
 
 /** The block of cloud stuff is made once and shared by all skies of a page. */
-const made = new WeakMap<THREE.WebGLRenderer, THREE.WebGL3DRenderTarget>();
+const made = new WeakMap<THREE.WebGLRenderer, { t: THREE.WebGL3DRenderTarget; ready: Promise<unknown> }>();
 function stuff(r: THREE.WebGLRenderer) {
-  let t = made.get(r); if (t) return t; const n = 64; t = new THREE.WebGL3DRenderTarget(n, n, n, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false }); const x = t.texture; x.wrapS = x.wrapT = x.wrapR = THREE.RepeatWrapping;
+  const old = made.get(r); if (old) return old; const n = 64, t = new THREE.WebGL3DRenderTarget(n, n, n, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false }); const x = t.texture; x.wrapS = x.wrapT = x.wrapR = THREE.RepeatWrapping;
   const m = new THREE.ShaderMaterial({ name: "cloud-stuff", vertexShader: VERT, fragmentShader: STUFF, uniforms: { uZ: { value: 0 } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending }), s = new THREE.Scene(), q = new THREE.Mesh(QUAD, m); q.frustumCulled = false; s.add(q);
-  for (let i = 0; i < n; i++) { x.generateMipmaps = i === n - 1; m.uniforms.uZ.value = (i + .5) / n; r.setRenderTarget(t, i); r.render(s, CAM); } r.setRenderTarget(null); m.dispose(); made.set(r, t); return t;
+  const fill = () => { if (r.getContext().isContextLost()) return; for (let i = 0; i < n; i++) { x.generateMipmaps = i === n - 1; m.uniforms.uZ.value = (i + .5) / n; r.setRenderTarget(t, i); r.render(s, CAM); } r.setRenderTarget(null); m.dispose(); };
+  const now = { t, ready: r.compileAsync(s, CAM).then(fill, fill) }; made.set(r, now); return now;
 }
 
 export class Sky {
-  readonly dome: THREE.Mesh; private scene = new THREE.Scene(); private paint: THREE.ShaderMaterial; private maps: THREE.WebGLRenderTarget[]; private at = [0, 1, 2].map((k) => k * Sky.TERM); private done = 0; private u: U; private c: U; private w: number; private h: number; private t0 = 0; private bolt = 8; private still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  readonly dome: THREE.Mesh; private scene = new THREE.Scene(); private paint: THREE.ShaderMaterial; private maps: THREE.WebGLRenderTarget[]; private at = [0, 1, 2].map((k) => k * Sky.TERM); private done = 0; private u: U; private c: U; private w: number; private h: number; private t0 = 0; private ready: Promise<unknown>; private bolt = 8; private still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   /** Seconds from one painted sky to the next. */ static readonly TERM = 5;
   /** sun: direction to the moon or sun of the place, as its light has it. */
   constructor(private r: THREE.WebGLRenderer, mood: Mood, readonly look: SkyLook, sun: V3, rich: boolean) {
-    const L = look, e = (L.up * Math.PI) / 180, a = Math.atan2(sun[0], -sun[2]), S = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)), clear: U = { uLow: { value: vec(L.low) }, uMid: { value: vec(L.mid) }, uHigh: { value: vec(L.high) }, uSun: { value: S }, uHalo: { value: vec(L.halo) }, uBand: { value: vec(L.band) }, uRise: { value: new THREE.Vector2(...L.rise) } };
+    const L = look, cloud = stuff(r), e = (L.up * Math.PI) / 180, a = Math.atan2(sun[0], -sun[2]), S = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)), clear: U = { uLow: { value: vec(L.low) }, uMid: { value: vec(L.mid) }, uHigh: { value: vec(L.high) }, uSun: { value: S }, uHalo: { value: vec(L.halo) }, uBand: { value: vec(L.band) }, uRise: { value: new THREE.Vector2(...L.rise) } };
     this.w = rich ? 2048 : 1024; this.h = rich ? 512 : 256; this.maps = [0, 1, 2].map(() => { const t = new THREE.WebGLRenderTarget(this.w, this.h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false }); t.texture.wrapS = THREE.RepeatWrapping; t.scissorTest = true; return t; });
-    this.c = { ...clear, tStuff: { value: stuff(r).texture }, uForm: { value: new THREE.Vector4(L.cover, L.patchy, L.base, L.deep) }, uGone: { value: new THREE.Vector4(0, 0, 0, L.far) }, uMass: { value: new THREE.Vector4(L.mass, L.fray, L.ice, 0) }, uKey: { value: vec(L.key) }, uTop: { value: vec(L.top) }, uUnder: { value: vec(L.under) } };
-    this.paint = new THREE.ShaderMaterial({ name: "clouds", vertexShader: VERT, fragmentShader: CLOUDS, uniforms: this.c, defines: { STEPS: rich ? 72 : 44 }, depthTest: false, depthWrite: false, blending: THREE.NoBlending }); const q = new THREE.Mesh(QUAD, this.paint); q.frustumCulled = false; this.scene.add(q);
+    this.c = { ...clear, tStuff: { value: cloud.t.texture }, uForm: { value: new THREE.Vector4(L.cover, L.patchy, L.base, L.deep) }, uGone: { value: new THREE.Vector4(0, 0, 0, L.far) }, uMass: { value: new THREE.Vector4(L.mass, L.fray, L.ice, 0) }, uKey: { value: vec(L.key) }, uTop: { value: vec(L.top) }, uUnder: { value: vec(L.under) } };
+    this.paint = new THREE.ShaderMaterial({ name: "clouds", vertexShader: VERT, fragmentShader: CLOUDS, uniforms: this.c, defines: { STEPS: rich ? 72 : 44 }, depthTest: false, depthWrite: false, blending: THREE.NoBlending }); const q = new THREE.Mesh(QUAD, this.paint); q.frustumCulled = false; this.scene.add(q); this.ready = Promise.all([cloud.ready, r.compileAsync(this.scene, CAM).catch(() => undefined)]);
     const l = L.land, round = (2 * Math.PI) / l.round, tall = .5625 * round, land = texture(`tex/${l.pic}`, false), sea = L.sea;
     this.u = { ...mood.pics, ...clear, tOld: { value: null }, tNew: { value: null }, tLand: { value: land }, tStuff: this.c.tStuff, uMelt: { value: new THREE.Vector4() }, uDrift: { value: new THREE.Vector4(L.wind[0], L.wind[1], 0, L.base + L.deep * .35) }, uDisc: { value: vec(L.disc) }, uDisc3: { value: new THREE.Vector4((L.wide * Math.PI) / 180, L.moon ? 1 : 0, L.moon ? .055 : .02, 0) }, uFlash: { value: new THREE.Vector4(0, .3, -1, 0) }, uStars: { value: new THREE.Vector3(L.stars, L.milk ?? 0, .0012) },
       uLand: { value: new THREE.Vector4(-(1 - l.line) * tall, (l.line - l.top) * tall, a, 1 / round) }, uLand2: { value: new THREE.Vector4(l.at, l.haze, l.light, .8) }, ...(sea ? { uSea: { value: new THREE.Vector4(sea.down, sea.high, sea.foam, 0) }, uDeep: { value: vec(sea.deep) }, uSeaFar: { value: sea.far } } : {}), ...(L.plain ? { uPlain: { value: new THREE.Vector4(...L.plain.tone, L.plain.far) } } : {}) };
@@ -183,9 +184,11 @@ export class Sky {
   /** Clouds as they are at a moment, from one column of the map to another. */
   private draw(k: number, time: number, from: number, to: number) { const g = this.c.uGone.value as THREE.Vector4, W = this.look.wind, t = this.maps[k]; g.x = -W[0] * time; g.y = -W[1] * time; g.z = time * .012; t.scissor.set(from, 0, to - from, this.h); this.r.setRenderTarget(t); this.r.render(this.scene, CAM); this.r.setRenderTarget(null); }
   /** Before the place is seen: two whole skies, in pieces, so that no single one keeps the graphics card for long. */
-  async open(time: number) {
-    this.t0 = time; await Promise.all([this.r.compileAsync(this.scene, CAM).catch(() => undefined)]); const n = 16; for (const k of [0, 1]) for (let i = 0; i < n; i++) this.draw(k, this.at[k], (this.w / n) * i, (this.w / n) * (i + 1)); this.show(time);
+  async open() {
+    await this.ready; const n = 16; for (const k of [0, 1]) for (let i = 0; i < n; i++) this.draw(k, this.at[k], (this.w / n) * i, (this.w / n) * (i + 1));
   }
+  /** From this moment on its time passes. */
+  start(time: number) { this.t0 = time; this.show(time); }
   private show(time: number) {
     const T = time - this.t0, m = this.u.uMelt.value as THREE.Vector4, x = Math.min(1, Math.max(0, (T - this.at[0]) / Sky.TERM)); m.set(x * x * (3 - 2 * x), T - this.at[0], T - this.at[1], 0); this.u.tOld.value = this.maps[0].texture; this.u.tNew.value = this.maps[1].texture;
   }

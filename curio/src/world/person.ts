@@ -7,6 +7,7 @@ import { LIDS } from "./lids";
 import { Keys, parcelOf, shut, shadowMaterial, skinLight, frontOf, skinMaterial, type Lit } from "./skin";
 import { dutyAt, leg, strideAt, type Leg } from "./gait";
 import type { V2, V3 } from "./place";
+import { whole } from "./tiles";
 
 // A walking, talking body. The legs follow measured human joint angles (gait.ts); on top of that each foot is
 // planted in the world while it carries weight, the body has momentum and leans against it, and arms, head and
@@ -16,19 +17,24 @@ import type { V2, V3 } from "./place";
 const OFF = [.0022, .006];
 type Rest = { names: string[]; parent: number[]; at: THREE.Vector3[]; off: THREE.Vector3[]; /** The full body, then the simpler ones. */ shapes: THREE.BufferGeometry[]; map: THREE.Texture; made: THREE.Texture; extras: Record<string, unknown>; hem: number; /** The middle of the lips. */ lips: THREE.Vector3 };
 const shelf = new Map<string, Promise<Rest>>();
-const gltf = new GLTFLoader(), pictures = new THREE.TextureLoader();
+const gltf = new GLTFLoader();
+/** A picture of somebody, unpacked away from the main thread (50 ms each on it). Once the graphics card has it, this copy is let go. */
+async function picture(name: string, colour: boolean, small = true): Promise<THREE.Texture> {
+  const r = await fetch(`/game/3d/people/${name}.webp`); if (!r.ok) throw new Error(`${name}: ${r.status}`); const b = await createImageBitmap(await r.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" }), t = whole(new THREE.Texture(b), colour);
+  t.flipY = false; t.generateMipmaps = small; if (!small) t.minFilter = THREE.LinearFilter; t.onUpdate = () => { t.onUpdate = null; b.close(); }; t.needsUpdate = true; return t;
+}
 let lids: Promise<void> | null = null;
 /** Everybody's closed eyelids come in one small picture. Without it they stare. */
-const loadLids = () => (lids ??= pictures.loadAsync("/game/3d/people/lids.webp").then((t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; shut.value = t; }, () => { lids = null; }));
+const loadLids = () => (lids ??= picture("lids", true, false).then((t) => { shut.value = t; }, () => { lids = null; }));
 
 function loadBody(name: string): Promise<Rest> {
   let p = shelf.get(name);
   if (!p) {
-    const pic = (n: string, colour: boolean) => pictures.loadAsync(`/game/3d/people/${name}-${n}.webp`).then((t) => { t.flipY = false; t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = colour ? 8 : 2; return t; });
+    const pic = (n: string, colour: boolean) => picture(`${name}-${n}`, colour).then((t) => { t.anisotropy = colour ? 8 : 2; return t; });
     p = Promise.all([gltf.loadAsync(`/game/3d/people/${name}.glb`), pic("m", false), PIPE.fine ? pic("x", true) : null, loadLids()]).then(async ([g, made, large]) => {
       let mesh: THREE.SkinnedMesh | null = null; g.scene.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) mesh = o as THREE.SkinnedMesh; });
       if (!mesh) throw new Error(`${name}: no body`); const m = mesh as THREE.SkinnedMesh, bones = m.skeleton.bones; g.scene.updateMatrixWorld(true);
-      const at = bones.map((b) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld)), parent = bones.map((b) => bones.indexOf(b.parent as THREE.Bone)), small = (m.material as THREE.MeshStandardMaterial).map!, map = large ?? small; if (large) small.dispose(); else { map.anisotropy = 8; map.colorSpace = THREE.SRGBColorSpace; }
+      const at = bones.map((b) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld)), parent = bones.map((b) => bones.indexOf(b.parent as THREE.Bone)), small = (m.material as THREE.MeshStandardMaterial).map!, map = large ?? small; if (large) small.dispose(); else { whole(map, true); map.anisotropy = 8; }
       // how low the skirt or coat hangs
       let hem = 9; const J = m.geometry.getAttribute("skinIndex"), W = m.geometry.getAttribute("skinWeight"), Y = m.geometry.getAttribute("position"), low = new Set(bones.map((b, i) => (/^skirt\db$/.test(b.name) ? i : -1)));
       for (let i = 0; i < Y.count; i++) if (low.has(J.getX(i)) && W.getX(i) > .5) hem = Math.min(hem, Y.getY(i));
@@ -43,7 +49,7 @@ function loadBody(name: string): Promise<Rest> {
 }
 
 /** A world closes. Everybody's model stays in memory for the next one; what its graphics card had of them goes. */
-export const leaveBodies = () => { shut.value?.dispose(); for (const p of shelf.values()) p.then((r) => { for (const o of [...r.shapes, r.map, r.made]) o.dispose(); }, () => undefined); };
+export const leaveBodies = () => { shut.value?.dispose(); shut.value = null; lids = null; for (const p of shelf.values()) p.then((r) => { for (const o of [...r.shapes, r.map, r.made]) o.dispose(); }, () => undefined); shelf.clear(); };
 
 const X = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 1, 0);
 const LEG: Leg = { x: 0, len: 1, pitch: 0 };
@@ -126,7 +132,7 @@ export const POSES: Record<string, Pose> = {
 export type StepEvent = { x: number; z: number; yaw: number; side: 1 | -1; run: number };
 
 export class Person {
-  readonly root = new THREE.Group(); readonly name: string; ready = false;
+  readonly root = new THREE.Group(); readonly name: string; ready = false; /** Loaded, but its shaders are still being prepared: not drawn yet. */ waits = false;
   readonly pos = new THREE.Vector3(); yaw = 0;
   /** Wanted movement over the ground, metres a second. */
   want = { x: 0, z: 0 };
@@ -172,6 +178,8 @@ export class Person {
   /** Pictures in which the body is drawn wherever it stands, so that the card has got it; from then on a lamp's shadow picture leaves out whoever is not in it. */ private warm = 3;
   /** Whether they are drawn upside down for puddles and wet stone. */
   set twin(on: boolean) { const [skin, , front] = this.meshes; if (!skin || skin.layers.isEnabled(0) === on) return; skin.layers.set(on ? 0 : 1); front.layers.set(on ? 0 : 1); }
+  /** The card has a program of its own for see-through people. It asks for it when somebody is thin the first time they are drawn, so both get ready beforehand. */
+  seeThrough(on: boolean) { const skin = this.meshes[0]; if (skin) (skin.material as THREE.Material).transparent = on; }
   /** Left out of the picture for a moment (they are glass, and this is what stands behind them). */
   bare(gone: boolean) { const [skin, , front] = this.meshes; if (skin) { skin.visible = !gone && this.seen; front.visible = skin.visible && this.thin; } }
   constructor(name: string, scale = 1) { this.name = name; this.scale = scale; this.root.visible = false; this.manner = { stride: 1, arms: 1, bounce: 1, stoop: 0, sway: 1, ...MANNERS[name] }; }
@@ -199,10 +207,11 @@ export class Person {
     }
     for (const base of ["scarf", "scarfR", "braid", "braidL", "braidR", "veil"]) { const names: string[] = []; for (let k = 1; this.id[base + k] !== undefined; k++) names.push(base + k); if (names.length > 1) { const pts = names.map((n) => r.at[this.id[n]]), len = pts.slice(1).map((p, i) => p.distanceTo(pts[i])); len.push(len[len.length - 1]); this.strands.push({ names, p: [], q: [], len, front: Math.sign(pts[0].z - r.at[this.id.chest].z) || 1 }); } }
     const l = LIDS[this.name]; if (l) { this.light.uLid.value = l.cell; for (let i = 0; i < 2; i++) { this.light.uEyes.value[i].fromArray(l.at[i]); this.light.uBalls.value[i].fromArray(l.ball[i]); } } const mo = r.extras.mouth as number[] | undefined; if (mo) this.light.uMouth.value.set(mo[0], mo[1], mo[2], mo[3]);
-    this.ready = true; this.root.visible = true; this.place(this.pos.x, this.pos.z, this.yaw);
+    this.ready = true; this.root.visible = !this.waits; this.place(this.pos.x, this.pos.z, this.yaw);
     return this;
   }
 
+  /** What this body is painted with. */ get paints(): THREE.Texture[] { return this.ready ? [this.rest.map, this.rest.made] : []; }
   dispose() { this.root.removeFromParent(); for (const m of this.meshes) (m.material as THREE.Material).dispose(); this.frame?.dispose(); }
 
   /** Put the person somewhere at once, standing still. */
@@ -242,7 +251,7 @@ export class Person {
   /** Move and pose for this frame. settle keeps the body out of walls. */
   update(dt: number, settle?: (p: THREE.Vector3) => void) {
     if (!this.ready) return; dt = Math.min(dt, .08); this.clock += dt; this.move(dt, settle); this.leaping(dt); this.org.set(this.pos.x, this.pos.y + this.hop, this.pos.z); if (this.airborne) this.fly(dt); else this.tread(dt); this.pose_(dt);
-    this.root.position.copy(this.org); this.drop.value = this.hop; this.root.rotation.y = this.yaw; this.light.uFade.value = this.fade * this.veil; this.root.visible = this.fade > .01; this.stirred = this.frame.stale = true;
+    this.root.position.copy(this.org); this.drop.value = this.hop; this.root.rotation.y = this.yaw; this.light.uFade.value = this.fade * this.veil; this.root.visible = !this.waits && this.fade > .01; this.stirred = this.frame.stale = true;
   }
 
   /** Off the ground just now. */ get airborne() { return this.hopAt >= 0 && this.hop > 0; } get height0() { return this.hop; }

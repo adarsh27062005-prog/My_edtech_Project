@@ -12,7 +12,7 @@ import { useWalk } from "@/workshop/world/state";
 import type { Stage } from "@/world/stage";
 import { WorldView } from "@/world/WorldView";
 import Still from "@/components/chapter/Still";
-import { onWorld } from "@/components/chapter/onWorld";
+import WorldSign from "@/components/chapter/WorldSign";
 import { Btn, Face } from "./ui";
 
 const create = (stage: Stage) => new MelaWorld(stage);
@@ -64,7 +64,7 @@ function Signs() {
             {screen === "map" && <p className="font-rozha text-[1.15em] leading-tight text-[var(--marigold)]">Next: {s.name}</p>}
             <p className="text-[1.05em] leading-snug">{task}</p>
           </div>
-          <p className="mt-[0.5cqw] flex items-center gap-[1.2cqw] pl-[0.2cqw] text-[max(0.82em,10.5px)] text-[var(--cream-dim)] [text-shadow:0_0.1cqw_0.5cqw_#000]">
+          <p className="mt-[0.4cqw] flex w-max items-center gap-[1.2cqw] rounded-[0.3cqw] bg-[rgba(20,13,32,0.7)] px-[0.7cqw] py-[0.25cqw] text-[max(0.82em,10.5px)] text-[var(--cream-dim)]">
             <span>
               Stalls lit: {lit} of {JOB.stalls.length}
             </span>
@@ -78,7 +78,7 @@ function Signs() {
         </div>
       )}
       {near && (
-        <div className="pointer-events-none absolute z-20" style={{ ...onWorld(near.x, near.y), transform: "translate(-50%, -100%)" }}>
+        <WorldSign x={near.x} y={near.y}>
           <button
             type="button"
             key={near.label}
@@ -89,12 +89,12 @@ function Signs() {
             <span>{near.label}</span>
             {near.done && <span className="text-[max(0.85em,10.5px)] text-[var(--leaf)]">✓ read</span>}
           </button>
-        </div>
+        </WorldSign>
       )}
       {hover && hover.label !== near?.label && (
-        <div className="pointer-events-none absolute z-20 whitespace-nowrap rounded-[0.25cqw] bg-[rgba(20,13,32,0.88)] px-[0.7cqw] py-[0.3cqw] text-[max(0.95em,10.5px)]" style={{ ...onWorld(hover.x, hover.y), transform: `translate(${hover.x > 72 ? "calc(-100% - 1.2cqw)" : "1.4cqw"}, -130%)` }}>
-          {hover.label}
-        </div>
+        <WorldSign x={hover.x} y={hover.y} side={hover.x > 72 ? "left" : "right"}>
+          <div className="mx-[1.3cqw] mb-[0.6cqw] shrink-0 whitespace-nowrap rounded-[0.25cqw] bg-[rgba(20,13,32,0.88)] px-[0.7cqw] py-[0.3cqw] text-[max(0.95em,10.5px)]">{hover.label}</div>
+        </WorldSign>
       )}
     </>
   );

@@ -237,6 +237,7 @@ export function PartIcon({ p, className = "h-[3.6cqw] w-[4.9cqw]" }: { p: Part |
 function Flow({ amps }: { amps: number }) {
   const I = Math.abs(amps);
   if (I < 1e-3) return null;
+  const T = Math.min(3, Math.max(0.16, 0.36 / I));
   return (
     <line
       x1="8"
@@ -248,7 +249,7 @@ function Flow({ amps }: { amps: number }) {
       strokeWidth="6"
       strokeLinecap="round"
       strokeDasharray="0.1 19"
-      style={{ animationDuration: `${Math.min(3, Math.max(0.16, 0.36 / I))}s`, animationDirection: amps > 0 ? "normal" : "reverse" }}
+      style={{ animationDuration: `${T}s`, animationTimingFunction: `steps(${Math.round(T * 30)})`, animationDirection: amps > 0 ? "normal" : "reverse" }}
     />
   );
 }

@@ -74,9 +74,11 @@ export class Director {
     try {
       await Promise.all([this.dark(), file]); if (my !== this.turn || this.gone) return false;
       this.clearTime(); this.matePlace = null; s.eye.show(null); for (const [id, p] of [...s.people]) if (p !== this.mate || !o.mate || p.name !== o.mate) { s.remove(id); if (p === this.mate) this.mate = null; }
+      // The player gets ready while the place does: both together take no longer than the place alone.
+      const body = s.cast(o.player); body.catch(() => undefined);
       if (s.place?.file.info.name !== name || o.again) await s.open(name); if (my !== this.turn || this.gone) return false;
       s.prints.clear(); s.things = [];
-      if (!s.player || s.player.name !== o.player) await s.cast(o.player); if (my !== this.turn || this.gone) return false;
+      await body; if (my !== this.turn || this.gone) return false;
       const starts = s.place!.file.info.starts, a = starts[o.from] ?? starts.start ?? Object.values(starts)[0] ?? [0, 0, 0], yaw = (a[2] * Math.PI) / 180, p = s.player!; p.place(a[0], a[1], yaw); p.look = null; p.talking = 0; s.eye.behind(yaw); s.eye.pitch = s.place!.file.info.camera?.pitch ?? .15; s.eye.snap();
       if (o.mate) { const b = s.place!.floor.nearest(a[0] - Math.sin(yaw) * .5 + Math.cos(yaw) * .85, a[1] - Math.cos(yaw) * .5 - Math.sin(yaw) * .85); if (!this.mate) this.mate = await s.add("mate", o.mate, b[0], b[1], yaw); if (my !== this.turn || this.gone) return false; this.mate.bound = true; this.mate.radius = 0; this.mate.place(b[0], b[1], yaw); this.mateSide = 1; }
       await o.fill?.(); if (my !== this.turn || this.gone) return false;
@@ -90,6 +92,26 @@ export class Director {
   door(name: string, deg: number, sec = .55) {
     const m = this.stage.place?.movers[name], info = this.stage.place?.file.info.movers[name]; if (!m || !info) return; const a = m.rotation.y, b = ((info.ry + deg) * Math.PI) / 180; this.over(sec, (k) => { m.rotation.y = a + (b - a) * ease(0, 1, k); });
   }
+
+  /** Swing a leaf with people standing in front of it: whoever it would hit steps aside first. Gives back for how many seconds it waits for them. */
+  protected swing(name: string, deg: number, sec = .55): number {
+    const P = this.stage.place, m = P?.movers[name], info = P?.file.info.movers[name]; if (!P || !m || !info || sec < .1) { this.door(name, deg, sec); return 0; }
+    const F = P.floor, a = m.rotation.y, b = ((info.ry + deg) * Math.PI) / 180, o = m.position; m.rotation.y = 0; const B = new THREE.Box3().setFromObject(m); m.rotation.y = a; m.updateMatrixWorld(true); B.min.sub(o); B.max.sub(o);
+    /** A spot as the leaf sees it when it stands at this angle. */ const seen = (x: number, z: number, q: number): V2 => { const c = Math.cos(q), s = Math.sin(q); return [c * (x - o.x) - s * (z - o.z), s * (x - o.x) + c * (z - o.z)]; };
+    /** How far into its swing (0 to 1) the leaf comes within a body's width of this spot; 2: never. */
+    const hit = (x: number, z: number) => { for (let i = 0; i <= 20; i++) { const [X, Z] = seen(x, z, a + ((b - a) * i) / 20); if (X > B.min.x - .3 && X < B.max.x + .3 && Z > B.min.z - .3 && Z < B.max.z + .3) return i / 20; } return 2; };
+    const mx = (B.min.x + B.max.x) / 2, mz = (B.min.z + B.max.z) / 2, way = v3(o.x + Math.cos(a) * mx + Math.sin(a) * mz, 1, o.z - Math.sin(a) * mx + Math.cos(a) * mz), side = Math.sign(seen(way.x, way.z, b)[1]);
+    /** Shut in behind the open leaf. */ const caught = (x: number, z: number) => { const [X, Z] = seen(x, z, b); return X > B.min.x - .3 && X < B.max.x + .3 && Z * side < 0; };
+    const all = [this.stage.player, ...this.stage.people.values()].filter((q): q is Person => !!q && q.fade > .3), at = new Map(all.map((q) => [q, [q.pos.x, q.pos.z] as V2])); let wait = 0;
+    for (const q of all) {
+      const [x0, z0] = at.get(q)!, when = q.pos.y + q.height * q.scale < o.y + B.min.y || q.pos.y > o.y + B.max.y ? 2 : hit(x0, z0); if (when > 1) continue; let to: V2 | null = null, room = 0;
+      for (let r = .3; r < 2.8 && !to; r += .2) for (let i = 0; i < 16; i++) { const x = x0 + Math.cos((i * Math.PI) / 8) * r, z = z0 + Math.sin((i * Math.PI) / 8) * r, near = Math.min(1.5, ...all.filter((p) => p !== q).map((p) => Math.hypot(at.get(p)![0] - x, at.get(p)![1] - z))); if (near > Math.max(.6, room) && F.free(x, z, .27) && hit(x, z) > 1 && !caught(x, z) && F.sight(x0, z0, x, z, .9) >= 1) { to = [x, z]; room = near; } }
+      if (to && this.aside(q, to, way)) { at.set(q, to); wait = Math.max(wait, .35, Math.hypot(to[0] - x0, to[1] - z0) / 1.35 + .45 - (.5 - Math.sin(Math.asin(1 - 2 * when) / 3)) * sec); }
+    }
+    if (wait) this.after(wait, () => this.door(name, deg, sec)); else this.door(name, deg, sec); return wait;
+  }
+  /** Send somebody a few steps away, to look at something from there. */
+  protected aside(q: Person, to: V2, look: THREE.Vector3): boolean { if (q !== this.stage.player) return false; this.stage.go(to, () => q.turnTo(look.x, look.z), false); return true; }
 
   // ------------------------------------------------------------ the companion
   private follow(dt: number) {
@@ -123,12 +145,21 @@ export class Director {
   }
   /** Turn player and camera to the way they are about to walk. */
   protected face(to: V2, now = false) { const p = this.stage.player!, way = this.stage.place!.floor.path(p.pos.x, p.pos.z, to[0], to[1]); if (!way?.length) return; let x = p.pos.x, z = p.pos.z, left = 2.6; for (const [a, b] of way) { const d = Math.hypot(a - x, b - z); if (d >= left) { x += ((a - x) / d) * left; z += ((b - z) / d) * left; break; } left -= d; x = a; z = b; } if (Math.hypot(x - p.pos.x, z - p.pos.z) < .7) return; const yaw = Math.atan2(x - p.pos.x, z - p.pos.z); if (now) { p.place(p.pos.x, p.pos.z, yaw); this.stage.eye.behind(yaw); this.stage.eye.snap(); } else { p.faceYaw(yaw); this.stage.eye.behind(yaw); } }
+  /** On the way from here to the next shot, would somebody's back slide across the picture, close to the lens? Then it cuts, as a film would. */
+  private wiped(from: THREE.Vector3, at: THREE.Vector3, seen: Person[]): boolean {
+    const mix = THREE.MathUtils.lerp, a = this.stage.eye.cam.position, b = this.stage.eye.cam.getWorldDirection(v3(0, 0, 0)).multiplyScalar(from.distanceTo(at)).add(a);
+    for (const q of [...this.stage.people.values(), this.stage.player]) {
+      if (!q || q.fade < .3) continue; const top = q.pos.y + q.height * q.scale + .05;
+      for (let k = .1; k < .95; k += .1) { if (mix(a.y, from.y, k) > top) continue; const x = mix(a.x, from.x, k), z = mix(a.z, from.z, k), vx = mix(b.x, at.x, k) - x, vz = mix(b.z, at.z, k) - z, V = Math.hypot(vx, vz) || 1, dx = q.pos.x - x, dz = q.pos.z - z, t = (dx * vx + dz * vz) / V, off = Math.abs(dx * vz - dz * vx) / V; if (seen.includes(q) ? Math.hypot(dx, dz) < .5 : t > -.1 && t < 1.2 && off < .23 + t * .1) return true; }
+    }
+    return false;
+  }
   /** Look at someone who speaks: over the listener's shoulder if there is room, from close by if not. */
   faceShot(who: Person, to: { x: number; z: number } | null, o: { listener?: Person | null; close?: boolean; cut?: boolean; side?: 1 | -1; time?: number; fov?: number } = {}) {
     const head = who.headAt(v3(0, 0, 0)), t = to ?? { x: who.pos.x + Math.sin(who.yaw), z: who.pos.z + Math.cos(who.yaw) }, dx = t.x - who.pos.x, dz = t.z - who.pos.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, first = o.side ?? this.camSide; let best: { from: THREE.Vector3; k: number; side: 1 | -1 } | null = null;
     const near = Math.max(.92, Math.min(1.35, L - .12)); const tries: [number, number, number][] = o.listener && !o.close ? [[L + 1.0, .74, 1], [L + .8, .7, .96], [L + .55, .66, .9], [1.45, .72, .8], [1.15, .62, .72], [.95, .5, .62]] : [[near, .58, 1], [near * .9, .62, .92], [near * .8, .5, .8], [1.3, 1.0, .74], [1.0, 1.0, .7]];
     for (const side of [first, -first] as (1 | -1)[]) for (const [d, w0, q] of tries) { const w = o.listener && !o.close ? Math.min(1.6, Math.max(w0, (.42 * d) / Math.max(L, .3))) : w0 /* the closer they stand, the further to the side: a back must not hide the face */, from = v3(who.pos.x + ux * d - uz * w * side, head.y + .05, who.pos.z + uz * d + ux * w * side), k = this.open(from, head, [who, o.listener ?? null]) * q * (side === first ? 1 : .97); if (!best || k > best.k + .001) best = { from, k, side }; }
-    if (!best) return; this.camSide = best.side; const d = Math.hypot(best.from.x - who.pos.x, best.from.z - who.pos.z), fov = o.fov ?? (d > 1.9 ? 30 : d > 1.6 ? 34 : 38), tall = Math.tan((fov * Math.PI) / 360) * d; this.stage.eye.show({ from: best.from, at: v3(head.x, head.y - tall * .42, head.z), fov, time: o.time ?? 1, drift: .012, cut: o.cut });
+    if (!best) return; this.camSide = best.side; const d = Math.hypot(best.from.x - who.pos.x, best.from.z - who.pos.z), fov = o.fov ?? (d > 1.9 ? 30 : d > 1.6 ? 34 : 38), tall = Math.tan((fov * Math.PI) / 360) * d; const at = v3(head.x, head.y - tall * .42, head.z); this.stage.eye.show({ from: best.from, at, fov, time: o.time ?? 1, drift: .012, cut: o.cut || this.wiped(best.from, at, [who]) });
   }
   protected camSide: 1 | -1 = 1;
   /** Look at a thing: past the player at something high or far, from close by at anything else. */
@@ -149,7 +180,7 @@ export class Director {
   pairShot(a: Person, b: Person, o: { cut?: boolean } = {}) {
     const mx = (a.pos.x + b.pos.x) / 2, mz = (a.pos.z + b.pos.z) / 2, dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, L = Math.hypot(dx, dz) || 1, at = v3(mx, 1.05, mz); let best: { from: THREE.Vector3; k: number } | null = null;
     for (const side of [this.camSide, -this.camSide]) for (const [d, q] of [[2.7, 1], [2.2, .9], [1.8, .8]]) { const from = v3(mx - (dz / L) * d * side + (dx / L) * .4, 1.6, mz + (dx / L) * d * side + (dz / L) * .4), k = this.open(from, at, [a, b]) * q; if (!best || k > best.k) best = { from, k }; }
-    if (best) this.stage.eye.show({ from: best.from, at, fov: 42, time: 1.1, drift: .02, cut: o.cut });
+    if (best) this.stage.eye.show({ from: best.from, at, fov: 42, time: 1.1, drift: .02, cut: o.cut || this.wiped(best.from, at, [a, b]) });
   }
 
   // ------------------------------------------------------------ the way to the next lead

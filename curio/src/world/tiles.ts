@@ -16,7 +16,7 @@ export const SURFACES: Record<string, Surface> = {
   quilt: S(1.1, .025, 0, .95, 0), damask: S(1.5, .0015, 0, .62, .4), velvet: S(3, .06, 0, .85, 0), leather: S(.8, .022, 0, .42, .4), tarp: S(1.7, .03, 0, .4, .2), canvas: S(2.6, .03, 0, .95, 0), print: S(1.5, .002, 0, .92, 0), qanat: S(2.1, .02, 0, .9, 0), stripe: S(1.9, .025, 0, .92, 0), culm: S(.9, .012, 0, .36, .4),
   "bark-oak": S(1.1, .05, 1, .92, .1), "bark-fir": S(.8, .025, 1, .9, .1), "bark-plane": S(1.7, .012, 0, .78, .2), "bark-palm": S(1.1, .03, 0, .86, .1), "bark-fig": S(1.5, .03, 0, .82, .2),
   // fine grain laid over plain colours
-  "d-wood": S(.62, .0022, 0, .45, .3), "d-metal": S(.5, .0007, 0, .3, .5), "d-cloth": S(.16, .0011, 0, .95, 0), "d-grain": S(.42, .0008, 0, .5, .3),
+  "d-wood": S(.62, .0022, 0, .45, .3), "d-metal": S(.5, .00028, 0, .3, .5), "d-cloth": S(.16, .0011, 0, .95, 0), "d-grain": S(.42, .0008, 0, .5, .3),
 };
 /** Walls that get dirty near the ground. */
 export const WALLS = new Set(["stone", "ashlar", "brick", "stock", "sootbrick", "plaster", "lime", "stucco", "portland", "concrete", "timber", "plank"]);
@@ -27,9 +27,14 @@ export const LOOSE = new Set(["plaster", "lime", "stucco", "portland", "snow", "
 const waiting = new Map<string, Promise<Blob | null>>(), get = async (path: string, idle: boolean) => { const r = await fetch(`/game/3d/${path}.webp`, idle ? { priority: "low" } : undefined); return r.ok ? r.blob() : null; };
 /** Fetch a picture before it is needed. It waits here, still packed. */
 export function early(path: string): Promise<unknown> { let p = waiting.get(path); if (!p) waiting.set(path, (p = get(path, true).catch(() => null))); return p; }
+/**
+ * Hand a picture to the graphics card in one piece. The library would first reserve the room and then fill it, and that way Chrome on Windows keeps
+ * every picture twice for as long as it lives (nine people took 480 MB instead of 230). Only films go over whole, so this one says it is a film; it never changes.
+ */
+export const whole = <T extends THREE.Texture>(t: T, colour: boolean): T => { t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.internalFormat = colour ? "SRGB8_ALPHA8" : "RGBA8"; return Object.assign(t, { isVideoTexture: true, update: () => undefined }); };
 /** A picture as the graphics card likes it, unpacked away from the main thread where the browser can. */
-async function picture(path: string): Promise<THREE.Texture | null> {
-  const kept = waiting.get(path); waiting.delete(path); const file = (await kept) ?? (await get(path, false)); if (!file) return null; const b = await createImageBitmap(file, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }), t = new THREE.Texture(b); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t;
+async function picture(path: string, colour: boolean): Promise<THREE.Texture | null> {
+  const kept = waiting.get(path); waiting.delete(path); const file = (await kept) ?? (await get(path, false)); if (!file) return null; const b = await createImageBitmap(file, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }), t = whole(new THREE.Texture(b), colour); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t;
 }
 /** A picture has been copied to where it is needed: let it go. */
 const done = (t: THREE.Texture | null) => { t?.dispose(); (t?.image as ImageBitmap | undefined)?.close?.(); };
@@ -57,8 +62,15 @@ const scene = new THREE.Scene(), quad = new THREE.Mesh(QUAD, COPY); quad.frustum
 /** A world closes: the tools it used forget it. */
 export const leaveTools = () => { for (const m of [COPY, UNSTACK, STRETCH, RELIEF]) { m.uniforms.map.value = null; m.dispose(); } QUAD.dispose(); };
 
-/** A stack of pictures of one size. */
+const sharp = new WeakMap<THREE.WebGLRenderer, Promise<unknown>>();
+/** The shaders of these tools, all four prepared side by side while the pictures are on their way. */
+export function toolsReady(r: THREE.WebGLRenderer): Promise<unknown> {
+  let p = sharp.get(r); if (!p) sharp.set(r, (p = Promise.all([COPY, UNSTACK, STRETCH, RELIEF].map((m) => { const s = new THREE.Scene(); s.add(new THREE.Mesh(QUAD, m)); return r.compileAsync(s, CAM).catch(() => undefined); })))); return p;
+}
+
+/** A stack of pictures of one size. Its places are given out at once, so shaders can be prepared for it; the pictures come when they have arrived. */
 export class Layers {
+  /** Everything is in it. */ ready: Promise<unknown> = Promise.resolve();
   readonly target: THREE.WebGLArrayRenderTarget; private left: number;
   constructor(w: number, h: number, count: number, o: { srgb?: boolean; mips?: boolean; aniso?: number; clamp?: boolean } = {}) {
     this.left = count; const t = (this.target = new THREE.WebGLArrayRenderTarget(w, h, Math.max(1, count), { depthBuffer: false, stencilBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat, colorSpace: o.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace })).texture;
@@ -73,9 +85,10 @@ export class Layers {
 }
 
 /** The painted-in light of a place, one picture over the other: `names` in the order the shader expects them. */
-export async function lightLayers(r: THREE.WebGLRenderer, names: string[], size: number): Promise<Layers> {
-  const got = await Promise.all(names.map((n) => picture(n))), L = new Layers(size, size, names.length, { clamp: true }), one = (v: number) => { const t = new THREE.DataTexture(new Uint8Array([v, v, v, 255]), 1, 1); t.needsUpdate = true; return t; }, none = one(0), ahead = one(147);
-  names.forEach((n, i) => { const t = got[i], from = n.endsWith("dir"); if (t) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; } L.put(r, i, t ?? (from ? ahead : none), t && from ? "stack" : undefined); done(t); }); none.dispose(); ahead.dispose(); return L;
+export function lightLayers(r: THREE.WebGLRenderer, names: string[], size: number): Layers { const L = new Layers(size, size, names.length, { clamp: true }); L.ready = lay(r, L, names); return L; }
+async function lay(r: THREE.WebGLRenderer, L: Layers, names: string[]) {
+  const [got] = await Promise.all([Promise.all(names.map((n) => picture(n, false))), toolsReady(r)]), one = (v: number) => { const t = new THREE.DataTexture(new Uint8Array([v, v, v, 255]), 1, 1); t.needsUpdate = true; return t; }, none = one(0), ahead = one(147);
+  names.forEach((n, i) => { const t = got[i], from = n.endsWith("dir"); if (t) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; } L.put(r, i, t ?? (from ? ahead : none), t && from ? "stack" : undefined); done(t); }); none.dispose(); ahead.dispose();
 }
 
 const folder = (size: number) => (size > 512 ? "tex" : "tex/s");
@@ -84,12 +97,14 @@ export const tileFiles = (names: string[], size: number) => names.flatMap((n) =>
 
 /** All surfaces a place needs, by name. */
 export class Tiles {
-  readonly at = new Map<string, number>(); private constructor(readonly colour: Layers, readonly relief: Layers) {}
-  static async make(r: THREE.WebGLRenderer, names: string[], size: number): Promise<Tiles> {
-    const list = names.length ? names : ["plaster"], T = new Tiles(new Layers(size, size, list.length, { srgb: true, mips: true, aniso: 8 }), new Layers(size, size, list.length, { mips: true, aniso: 4 }));
-    const from = folder(size), got = await Promise.all(list.map((n) => Promise.all([picture(`${from}/${n}`), picture(`${from}/${n}-h`)]))); const grey = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); grey.needsUpdate = true;
-    for (let i = 0; i < list.length; i++) { const [c, h] = got[i], q = SURFACES[list[i]] ?? SURFACES.plaster; T.at.set(list[i], i); if (c) { c.colorSpace = THREE.SRGBColorSpace; if (h) { c.generateMipmaps = false; c.minFilter = THREE.LinearFilter; } } T.colour.put(r, i, c ?? grey); T.relief.put(r, i, h ?? c ?? grey, { slope: q.deep / q.size, guess: !h }); done(c); done(h); if (i % 4 === 3) await new Promise((ok) => setTimeout(ok)); }
-    grey.dispose(); return T;
+  readonly at = new Map<string, number>(); ready: Promise<unknown> = Promise.resolve(); private constructor(readonly colour: Layers, readonly relief: Layers) {}
+  static make(r: THREE.WebGLRenderer, names: string[], size: number): Tiles {
+    const list = names.length ? names : ["plaster"], T = new Tiles(new Layers(size, size, list.length, { srgb: true, mips: true, aniso: 8 }), new Layers(size, size, list.length, { mips: true, aniso: 4 })); list.forEach((n, i) => T.at.set(n, i)); T.ready = T.fill(r, list, size); return T;
+  }
+  private async fill(r: THREE.WebGLRenderer, list: string[], size: number) {
+    const from = folder(size), [got] = await Promise.all([Promise.all(list.map((n) => Promise.all([picture(`${from}/${n}`, true), picture(`${from}/${n}-h`, false)]))), toolsReady(r)]); const grey = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); grey.needsUpdate = true;
+    for (let i = 0; i < list.length; i++) { const [c, h] = got[i], q = SURFACES[list[i]] ?? SURFACES.plaster; if (c && h) { c.generateMipmaps = false; c.minFilter = THREE.LinearFilter; } this.colour.put(r, i, c ?? grey); this.relief.put(r, i, h ?? c ?? grey, { slope: q.deep / q.size, guess: !h }); done(c); done(h); if (i % 4 === 3) await new Promise((ok) => setTimeout(ok)); }
+    grey.dispose();
   }
   dispose() { this.colour.dispose(); this.relief.dispose(); }
 }
@@ -98,10 +113,13 @@ export class Tiles {
 /** Whose street lies outside the windows (0 London, .5 the village, 1 Bombay), and its pictures by night and by day. */
 export type Outside = [whose: number, night: string, day?: string];
 export class Pics {
-  readonly at = new Map<string, number>(); /** What this place sees through its windows. */ outside?: Outside; private constructor(readonly layers: Layers) {}
-  static async make(r: THREE.WebGLRenderer, names: string[], small: boolean): Promise<Pics> {
-    const P = new Pics(new Layers(small ? 320 : 512, small ? 400 : 640, Math.max(1, names.length), { srgb: true, mips: true, aniso: 8, clamp: true })), none = new THREE.DataTexture(new Uint8Array([128, 128, 128, 0]), 1, 1); none.needsUpdate = true; const got = await Promise.all(names.map((n) => picture(`tex/${n}`)));
-    if (!names.length) P.layers.put(r, 0, none); names.forEach((n, i) => { const t = got[i]; P.at.set(n, i); if (t) { t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; } P.layers.put(r, i, t ?? none, "holes"); done(t); }); none.dispose(); return P;
+  readonly at = new Map<string, number>(); /** What this place sees through its windows. */ outside?: Outside; ready: Promise<unknown> = Promise.resolve(); private constructor(readonly layers: Layers) {}
+  static make(r: THREE.WebGLRenderer, names: string[], small: boolean): Pics {
+    const P = new Pics(new Layers(small ? 320 : 512, small ? 400 : 640, Math.max(1, names.length), { srgb: true, mips: true, aniso: 8, clamp: true })); names.forEach((n, i) => P.at.set(n, i)); P.ready = P.fill(r, names); return P;
+  }
+  private async fill(r: THREE.WebGLRenderer, names: string[]) {
+    const none = new THREE.DataTexture(new Uint8Array([128, 128, 128, 0]), 1, 1); none.needsUpdate = true; const [got] = await Promise.all([Promise.all(names.map((n) => picture(`tex/${n}`, true))), toolsReady(r)]);
+    if (!names.length) this.layers.put(r, 0, none); names.forEach((_, i) => { const t = got[i]; if (t) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; } this.layers.put(r, i, t ?? none, "holes"); done(t); }); none.dispose();
   }
   dispose() { this.layers.dispose(); }
 }

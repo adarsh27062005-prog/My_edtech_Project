@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { FLUTTER, HALOS, AROUND, COMMON, LIVE, Parcel, pipe, PIPE, SLOTS } from "./glsl";
 import type { Part } from "./place";
 import { Field, type Run } from "./squares";
-import { LOOSE, SURFACES, WALLS, type Pics, type Tiles } from "./tiles";
+import { LOOSE, SURFACES, WALLS, whole, type Pics, type Tiles } from "./tiles";
 
 // The surfaces of the world. Light was traced in Blender and stored with the direction it comes from, so relief
 // and shine answer to it; people's shadows, contact shading, reflections and a hand-held torch are worked out live.
@@ -521,7 +521,7 @@ const cache = new Map<string, THREE.Texture>();
 export function texture(name: string, repeat = true, colour = true): THREE.Texture {
   const key = `${name}|${repeat}|${colour}`; let t = cache.get(key);
   if (!t) {
-    t = loader.load(`/game/3d/${name}.webp`); t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = 8;
+    t = whole(loader.load(`/game/3d/${name}.webp`), colour); t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = 8;
     cache.set(key, t);
   }
   return t;

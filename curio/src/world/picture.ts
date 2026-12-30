@@ -25,10 +25,16 @@ const LIGHTER = "curio-picture-lighter", learn = (v: "0" | "1") => { try { local
 
 const COARSE = () => matchMedia("(pointer: coarse)").matches;
 
+let card: { ok: boolean; hdr: boolean; weak: boolean } | null = null;
+/** What the graphics card can do. Asked once for as long as the page lives: every time takes a tenth of a second. */
+export function tryCard() {
+  if (card) return card; card = { ok: false, hdr: false, weak: false };
+  try { const g = document.createElement("canvas").getContext("webgl2"); if (g) { const x = g.getExtension("WEBGL_debug_renderer_info"); card = { ok: true, hdr: !!g.getExtension("EXT_color_buffer_float"), weak: WEAK.test(String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER))) }; g.getExtension("WEBGL_lose_context")?.loseContext(); } } catch { /* no WebGL2: the page says so itself */ }
+  return card;
+}
 /** What this machine can be asked for. Settled before anything is made, because every material is written for it. */
 export function gauge(): Tier {
-  const mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8, touch = COARSE(), ask = new URLSearchParams(location.search).get("look"); let hdr = false, weak = false;
-  try { const g = document.createElement("canvas").getContext("webgl2"); hdr = !!g?.getExtension("EXT_color_buffer_float"); const x = g?.getExtension("WEBGL_debug_renderer_info"); weak = WEAK.test(String(g?.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER))); g?.getExtension("WEBGL_lose_context")?.loseContext(); } catch { /* no WebGL2: the page says so itself */ }
+  const mem = (navigator as { deviceMemory?: number }).deviceMemory ?? 8, touch = COARSE(), ask = new URLSearchParams(location.search).get("look"), { hdr } = tryCard(); let { weak } = tryCard();
   try { const k = localStorage.getItem(LIGHTER); if (k) weak = k === "1"; } catch { /* private window */ }
   const t: Tier = !hdr ? "low" : ask === "low" || ask === "mid" || ask === "high" ? ask : mem <= 3 ? "low" : touch || weak ? "mid" : "high"; PIPE.direct = t === "low"; PIPE.cast = t !== "low"; PIPE.live = t === "high"; PIPE.fine = t === "high" && mem >= 8; return t;
 }
@@ -190,5 +196,7 @@ export class Picture {
   private keep() { try { localStorage.setItem(KEEP, JSON.stringify({ tier: this.tier, level: this.level, strain: this.strain })); } catch { /* private window */ } }
   private ease(n: number) { this.strain = n; this.hold = 0; this.slow = 0; this.beat.late = 0; this.keep(); }
   private up = false; private set(n: number) { this.level = n; this.wait = 0; this.slow = 0; this.beat.late = 0; this.meter.ms = 0; this.resize(this.w, this.h); this.keep(); }
+  /** The shaders the picture itself needs, whatever is in it. */
+  ready() { return Promise.all([this.film?.ready(), this.around?.ready()]); }
   dispose() { this.film?.dispose(); this.shadows?.dispose(); this.around?.dispose(); this.still?.dispose(); this.pool?.dispose(); this.bare?.dispose(); }
 }

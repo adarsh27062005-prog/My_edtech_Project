@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import PageTransition from "@/components/PageTransition";
+import FirstPaint from "@/components/chapter/FirstPaint";
 import ChapterExtras from "@/components/review/ChapterExtras";
 import TodayStrip from "@/components/study/TodayStrip";
 import { CHAPTERS } from "@/lib/chapters";
@@ -60,6 +61,7 @@ export default function ChaptersPage() {
             </ul>
           </div>
         </main>
+        <FirstPaint delay={700} bite={2} rest={60} />
       </div>
     </PageTransition>
   );

@@ -52,9 +52,10 @@ function LineView() {
     let last = 0;
     const tick = (now: number) => {
       if (skipped.current) return;
-      const n = Math.min(line.text.length, Math.floor(((now - start) / 1000) * CPS));
+      // Two letters at a time: every change has the browser paint the panel again, over a world it is drawing at the same time.
+      const n = Math.min(line.text.length, Math.floor((((now - start) / 1000) * CPS) / 2) * 2);
       if (n !== last) {
-        if (n % 3 === 0) sfx.type();
+        if (Math.floor(n / 3) !== Math.floor(last / 3)) sfx.type();
         last = n;
         setShown(n);
       }

@@ -61,7 +61,7 @@ export default function Hud() {
               short="Board"
               keyHint="B"
               disabled={locked}
-              className={state.boardFresh ? "pulse-lamp ring-1 ring-lamp" : ""}
+              className={state.boardFresh ? "pulse-lamp relative ring-1 ring-lamp" : ""}
             />
           )}
           <HudButton onClick={lookClosely} label="Look closely" keyHint="Q" disabled={locked} className={state.keen ? "ring-1 ring-lamp" : ""} />

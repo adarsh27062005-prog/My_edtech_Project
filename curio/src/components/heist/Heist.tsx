@@ -52,7 +52,7 @@ function AlarmMeter() {
       {Array.from({ length: ALARM_MAX }, (_, i) => (
         <span
           key={i}
-          className={`h-[1.1cqw] w-[1.1cqw] rounded-full border ${i < alarm ? "bulb-on border-[#ff9b8f] bg-[var(--siren)] shadow-[0_0_0.8cqw_var(--siren)]" : "border-[var(--chalk-dim)]/40 bg-black/30"}`}
+          className={`h-[1.1cqw] w-[1.1cqw] rounded-full border ${i < alarm ? "bulb-warn border-[#ff9b8f] bg-[var(--siren)] shadow-[0_0_0.8cqw_var(--siren)]" : "border-[var(--chalk-dim)]/40 bg-black/30"}`}
         />
       ))}
     </div>

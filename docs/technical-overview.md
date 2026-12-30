@@ -13,7 +13,7 @@ Curio is a browser app that turns three CBSE Class 10 chapters into games: an En
 | 3D places | 17: nine for English, seven for Maths, one large fairground for Science |
 | 3D people | 24, each modelled from a painted turnaround sheet |
 | Surface materials | 52, made by a program: stone, brick, wood, cloth, metal, each with colour and height |
-| Source code | 34,600 lines of TypeScript in 198 files, and 10,100 lines of Python that build the 3D world |
+| Source code | 34,900 lines of TypeScript in 201 files, and 10,100 lines of Python that build the 3D world |
 | Painted backgrounds | 26 (WebP) |
 | Painted characters | 20 (PNG, background removed) |
 | Recorded voice lines | 1,238 (MP3), every one checked by a speech recogniser |
@@ -112,8 +112,8 @@ All three games stand on one shared 3D world, described next. The puzzles stay i
 - **Full screen.** The corners button (top right, and on each opening screen) or the F key fills the whole screen (`components/chapter/fullscreen.ts`). The browser keeps Esc for leaving full screen, so every window also closes with the key that opened it. iPhones don't let a web page do this, so the button stays hidden there.
 - **Movement.** The engine works out every step as it happens and plays no recorded animation. `gait.ts` holds the joint angles of a walk, a jog and a sprint, taken from published gait measurements, and blends them by speed. The standing foot is locked to the ground, then the knee and hip are solved from it. Bodies have momentum, so they lean into turns and need a few steps to stop.
 - **Direction.** `director.ts` connects a place to its game: who stands where, what can be examined, where the camera goes when someone speaks.
-- **Speed.** The engine watches which part is late. If it is the graphics chip, it lowers the sharpness a step; if it is the processor, it draws mirrors and far people less often. Phones and older chips start with a lighter picture. A laptop with built-in Radeon 780M graphics draws a steady 72 pictures a second at 1920×1080 in every scene we timed, the crowded fair included; from where a student enters a place, one picture costs that chip 6.4 to 10.3 of the 13.9 milliseconds it has.
-- **Memory.** A place takes about 460 MB on the graphics card at full HD, the large fairground 840 MB, and 250 MB on a phone. Computers with less than 8 GB of memory load surfaces and people at half size. When the student leaves a chapter, the engine hands all of it back.
+- **Speed.** The engine watches which part is late. If it is the graphics chip, it lowers the sharpness a step; if it is the processor, it draws mirrors and far people less often. Phones and older chips start with a lighter picture. A laptop with built-in Radeon 780M graphics draws 66 to 72 pictures a second at 1920×1080 in the scenes we timed, the crowded fair included, while other programs run beside it; from where a student enters a place, one picture costs that chip 6.4 to 10.3 of the 13.9 milliseconds it has. While a place opens, its pictures, its shaders and the player are prepared side by side, and nobody appears before they are ready to be drawn. A new browser also has to build small programs of its own for painting labels and panels, which used to stop the world for up to half a second. `FirstPaint.tsx` makes it build them on the chapters page, while the student is choosing.
+- **Memory.** In a running chapter the browser holds about 690 MB on the graphics card at full HD in the village and 1,160 MB in the large fairground. At the size of a phone it holds 220 and 410 MB. Computers with less than 8 GB of memory load surfaces and people at half size. When the student leaves a chapter, the engine hands all of it back.
 
 ## Shared systems
 

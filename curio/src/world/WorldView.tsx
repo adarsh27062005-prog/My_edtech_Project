@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Director } from "./director";
 import type { Stick } from "./input";
+import { tryCard } from "./picture";
 import { Stage } from "./stage";
+import FirstPaint from "@/components/chapter/FirstPaint";
 import { useHasKeyboard } from "@/components/chapter/Keycap";
 
 /** Remembered choice of the painted view, for devices where the 3D world is too much. */
@@ -14,19 +16,8 @@ export function setSimple(on: boolean) {
   window.dispatchEvent(new Event(SIMPLE_KEY));
 }
 
-let able: boolean | null = null;
 /** Can this browser draw the world at all? */
-export function canDraw(): boolean {
-  if (able !== null) return able;
-  try {
-    const gl = document.createElement("canvas").getContext("webgl2");
-    able = !!gl;
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
-  } catch {
-    able = false;
-  }
-  return able;
-}
+export const canDraw = () => tryCard().ok;
 
 type Built = Director & { onFail: ((e: unknown) => void) | null };
 
@@ -110,6 +101,7 @@ export function WorldView({ create, paused = false, fallback, still }: { create:
           {still}
         </div>
       )}
+      {simple === false && <FirstPaint />}
       {waiting && !still && !failed && (
         <div role="status" className="fade pointer-events-none absolute inset-x-0 bottom-[14cqh] z-10 flex flex-col items-center gap-[2.2cqh] text-[max(1.2cqw,11.5px)] text-[#d9cfbe]/80">
           <span aria-hidden className="waiting-mark" />

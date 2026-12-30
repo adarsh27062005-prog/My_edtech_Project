@@ -98,7 +98,7 @@ export function BookButton({
         <Glyph className="h-[3.3cqw] w-auto drop-shadow-[0_0.2cqw_0.3cqw_rgba(0,0,0,0.5)] transition-transform duration-200 group-hover:-translate-y-[0.15cqw] group-hover:-rotate-3" />
       </span>
       {fresh > 0 && (
-        <span className="pulse-lamp absolute -right-[0.55cqw] -top-[0.55cqw] flex h-[max(1.5cqw,14px)] min-w-[max(1.5cqw,14px)] items-center justify-center rounded-full bg-lamp px-[0.35cqw] text-[max(0.85cqw,10px)] leading-none font-semibold tabular-nums text-[#21170c] shadow-[0_0_0.6cqw_rgba(241,184,90,0.7)]">
+        <span key={`new-${bob}`} className="pulse-lamp absolute -right-[0.55cqw] -top-[0.55cqw] flex h-[max(1.5cqw,14px)] min-w-[max(1.5cqw,14px)] items-center justify-center rounded-full bg-lamp px-[0.35cqw] text-[max(0.85cqw,10px)] leading-none font-semibold tabular-nums text-[#21170c] shadow-[0_0_0.6cqw_rgba(241,184,90,0.7)]">
           {fresh}
         </span>
       )}

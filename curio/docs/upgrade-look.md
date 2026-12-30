@@ -73,17 +73,55 @@ What makes the whole thing cheap enough, without a visible difference (each was 
 - The ground looks up only those of its three layers that show at a point, and ripples only where there is water.
 - `Walls` in `shadow.ts` finds what stands between a lamp and a person in a grid instead of asking every wall.
 
+Measured on 30 December 2026 in Chrome at 1920×1080 on a 144 Hz screen (Radeon 780M, built into a Ryzen 7 7840HS): 72 pictures a second,
+every second refresh, in the store by day and by night, the London street, the rooftop, the gate, the getaway and the fair with all its
+lights and fireworks, with at most 2 late pictures in 400. The card needs 8 to 12.5 of the 13.9 ms it has. With the processor slowed to
+half its speed the fair keeps 69 and the village 72. On the `mid` tier the fair costs the card 8.5 ms. With another
+program drawing at the same time (15 % of the card) and three processor cores taken, the street and the lit fair fall to 66 to 69.
+
+**Nothing on the page over the world may move without end.** The browser paints and joins the page again for every change, at every
+refresh of the screen, on the same thread that passes on the world's drawing calls. A badge on the notebook with an endless, changing
+`box-shadow` took 5.5 of the 13.9 ms a picture has, in all three chapters, whenever there were unread notes. Even an endless change of
+`opacity` alone costs 2 ms. So `.pulse-lamp` shines five times and rests, an alarm lamp blinks six times and stays lit, spoken text
+appears two letters at a time, and signs over people and things sit on a layer of their own that is only moved (`WorldSign.tsx`).
+Current has to keep running on a circuit board, so it moves in 30 steps a second and no faster (`BoardView.tsx`, `.flow`): 1 ms a
+picture, where smooth movement took 3 to 7.
+
+**Whatever can show up later is prepared in the dark.** The first use of a new shader stops everything for a fifth of a second. `open()`
+prepares the place and everything a chapter has already put into the scene, seen or not. `add()` and `cast()` do it for each person, who
+stays unseen until then (`Person.waits`). A person needs two programs, one of them for when they are see-through: both get ready
+(`Person.seeThrough`). What a chapter makes later, such as the glowing graph on the floor of the hall, it makes hidden and hands to
+`Stage.prepare()`.
+
+**The page over the world needs the same care.** A browser paints labels and panels with small drawing programs of its own, and it builds
+each one when a new kind of thing appears: a ringed box, a gradient in a round frame, a tinted picture. The world stands still until the
+program is ready. In a new Chrome the first sign over a thing took 0.14 s, the first lesson panel 0.5 s, the first stall of the fair 1.3 s in
+all. `FirstPaint.tsx` paints one small sample of each kind, too faint to see, on the chapters page while the player is choosing. A chapter
+opened straight away does it behind its still picture, which takes a second, once. The browser keeps the programs on disk until its next
+update, so `curio-painted` remembers which browser has them, and only a new profile shows such a stop in a test. A style that mixes a round
+frame with a new gradient, tint, blur or shadow needs a line there. Chrome's trace names the programs (category
+`disabled-by-default-skia.shaders`).
+
 ## The next place comes early
 
 A place is 2 to 5 MB on a phone and 3 to 6 MB on a computer, the fair 9 and 13 MB. `Stage.ahead(name)` fetches the next one while the student still plays, at low
 priority and packed; it is only unpacked in the dark between two places. The first two chapters call it, the fair is one single place. When a place
 still takes longer than a second, a quiet sign says "On the way" (`onWait`, `.waiting-mark`).
 
+Opening a place does everything side by side. A shader only needs to know how many surfaces and pictures there are, so all shaders are
+on their way while the pictures still arrive (`Tiles.make`, `Pics.make`, `lightLayers`), the player gets dressed meanwhile, and `Takeover` in
+`ready.ts` takes over each shader as soon as it is done. Left to the first picture, sixty of them would hold it up for a second.
+In a test browser (1280×720) the chapters used to open in 6.9, 7.9 and 8.2 seconds and now take 5.0, 5.9 and 6.1; the second visit takes 2 to 4.
+
 ## Memory
 
-A place, its people and their pictures take 460 MB of graphics memory in the village and 840 MB in the fair at 1920×1080, and about
-250 MB on a phone. Computers with less than 8 GB load surfaces and people at half the size (`PIPE.fine`), which brings the fair down to
-440 MB at 1366×768.
+`whole()` in `tiles.ts` hands every picture to the card in one piece. three.js first reserves the room and then fills it, and that way
+Chrome on Windows keeps each picture twice for as long as it lives. The change gave back 340 MB in the fair, byte for byte the same
+picture. Only films go over whole in three.js, so our pictures say they are films.
+
+Measured in the running chapters, all that Chrome holds on the card, its own share included: 690 MB in the village and 1,160 MB in the
+fair at 1920×1080, 610 and 1,070 MB at 1536×864, 220 and 410 MB at the size of a phone. Computers with less than 8 GB load surfaces and
+people at half the size (`PIPE.fine`).
 
 Leaving a chapter gives all of it back. three.js alone doesn't do that: whatever several worlds share (pictures, bodies, place files)
 remembers every renderer it was drawn with, and so keeps closed worlds alive. `Stage.dispose()` therefore lets go of all shared things
@@ -112,6 +150,8 @@ visits filled 1.4 GB. Anything new that lives outside a `Stage` needs a place in
 - **Hair.** `under` paints plain skin where the front view can't see, such as below the chin. `below` keeps that rule under the jaw; without
   it the skin crept over the hair at the temples. `strands()` in `sculpt.py` paints short locks where no view shows the hair.
 - **Breath** in the cold leaves from the painted lips (`Person.mouthAt`).
+- **Doors.** `Director.swing()` opens a leaf that has people in front of it. Whoever it would hit, or shut in behind it, first walks to the
+  nearest free spot, and the leaf waits just long enough. The great door of the vault used to pass through Nani and the player.
 - `crown.py` closes the hole that a sculpted head leaves at the very top. `sculpt.py` runs it on every new person.
 
 ## Edges that stay calm
@@ -176,6 +216,8 @@ how much of the pole fits, and it never stands further out than that.
 - **Nobody before the speaker.** `Director.open()` counts a head close to the lens as badly as a wall, and `Stage.unveil()` fades out
   whoever still stands on the line between the lens and the person speaking.
 - **Speakers far off.** Somebody more than 3.4 m from the player gets a close view of their own, not one over the player's shoulder.
+- **Cuts.** Between two shots the camera glides. `Director.wiped()` looks along that way first: if a back would slide across the picture
+  close to the lens, the camera cuts instead, as a film would.
 
 Checks (in `tools/scratch/3d`, which stays out of git), with the game's own camera at every spot a body can reach: `holes.py` looks for sky where there should be ground or wall,
 `near.py` for anything nearer than 28 cm, and `spin.py` turns once round beside walls and walks and runs 24 routes. Before this

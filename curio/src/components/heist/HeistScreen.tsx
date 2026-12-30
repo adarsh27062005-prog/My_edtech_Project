@@ -12,7 +12,7 @@ import { useWalk } from "@/heist/world/state";
 import type { Stage } from "@/world/stage";
 import { WorldView } from "@/world/WorldView";
 import Still from "@/components/chapter/Still";
-import { onWorld } from "@/components/chapter/onWorld";
+import WorldSign from "@/components/chapter/WorldSign";
 import { Btn, Face } from "./ui";
 
 const create = (stage: Stage) => new HeistWorld(stage);
@@ -67,7 +67,7 @@ function Signs() {
           <p className="rise rounded-[0.4cqw] border-l-[0.3cqw] border-[var(--brass)] bg-[rgba(6,14,24,0.82)] px-[1.1cqw] py-[0.6cqw] text-[1.05em] leading-snug" role="status">
             {task}
           </p>
-          <p className="mt-[0.5cqw] flex items-center gap-[1cqw] pl-[0.2cqw] text-[max(0.82em,10.5px)] text-[var(--chalk-dim)]">
+          <p className="mt-[0.4cqw] flex w-max items-center gap-[1cqw] rounded-[0.3cqw] bg-[rgba(6,14,24,0.7)] px-[0.7cqw] py-[0.25cqw] text-[max(0.82em,10.5px)] text-[var(--chalk-dim)]">
             {here.length > 0 && (
               <span>
                 Exam tips here: {here.filter((t) => found.includes(t.id)).length} of {here.length}
@@ -88,7 +88,7 @@ function Signs() {
         </div>
       )}
       {near && (
-        <div className="pointer-events-none absolute z-20" style={{ ...onWorld(near.x, near.y), transform: "translate(-50%, -100%)" }}>
+        <WorldSign x={near.x} y={near.y}>
           <button
             type="button"
             key={near.label}
@@ -99,12 +99,12 @@ function Signs() {
             <span>{near.label}</span>
             {near.done && <span className="text-[max(0.85em,10.5px)] text-[var(--go)]">✓ read</span>}
           </button>
-        </div>
+        </WorldSign>
       )}
       {hover && hover.label !== near?.label && (
-        <div className="pointer-events-none absolute z-20 whitespace-nowrap rounded-[0.25cqw] bg-[rgba(6,14,24,0.88)] px-[0.7cqw] py-[0.3cqw] text-[max(0.95em,10.5px)]" style={{ ...onWorld(hover.x, hover.y), transform: `translate(${hover.x > 72 ? "calc(-100% - 1.2cqw)" : "1.4cqw"}, -130%)` }}>
-          {hover.label}
-        </div>
+        <WorldSign x={hover.x} y={hover.y} side={hover.x > 72 ? "left" : "right"}>
+          <div className="mx-[1.3cqw] mb-[0.6cqw] shrink-0 whitespace-nowrap rounded-[0.25cqw] bg-[rgba(6,14,24,0.88)] px-[0.7cqw] py-[0.3cqw] text-[max(0.95em,10.5px)]">{hover.label}</div>
+        </WorldSign>
       )}
       {toast && (
         <p className="rise pointer-events-none absolute bottom-[7cqh] left-1/2 z-20 max-w-[62cqw] -translate-x-1/2 rounded-[0.5cqw] bg-[rgba(6,14,24,0.92)] px-[1.6cqw] py-[0.9cqw] text-center text-[1.1em] leading-snug" role="status">

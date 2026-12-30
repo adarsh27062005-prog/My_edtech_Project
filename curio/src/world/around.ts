@@ -20,6 +20,7 @@ export class Around {
   }
   private shoot(scene: THREE.Scene, i: number, to: THREE.WebGLCubeRenderTarget) { const u = this.mood.u, live = u.uLive.value, wet = u.uWet.value, torch = u.uTorchAt.value.w, dark = u.uDark.value, r = this.r; u.uLive.value = 0; u.uWet.value = 0; u.uTorchAt.value.w = 0; u.uDark.value = 0; r.setRenderTarget(to, i); r.setClearColor(0, 1); r.clear(); frame(this.full ? 0 : to.height); r.render(scene, this.cams.children[i] as THREE.Camera); r.setRenderTarget(null); u.uLive.value = live; u.uWet.value = wet; u.uTorchAt.value.w = torch; u.uDark.value = dark; }
   private blend(i: number, a: number, last: boolean) { this.mat.uniforms.uFace.value = i; this.mat.uniforms.uA.value = a; const r = this.r, auto = r.autoClear; r.autoClear = false; this.front.texture.generateMipmaps = last; r.setRenderTarget(this.front, i); r.render(this.scene, this.quad); r.setRenderTarget(null); this.front.texture.generateMipmaps = true; r.autoClear = auto; }
+  /** Its own shader, prepared beside the others. */ ready() { return this.r.compileAsync(this.scene, this.quad).catch(() => undefined); }
   private stand(p: THREE.Vector3) { this.cams.position.copy(p); this.cams.updateMatrixWorld(true); }
   /** All six at once: a place has just been opened. lum: how light it is there. */
   open(scene: THREE.Scene, at: THREE.Vector3, lo: THREE.Vector3, hi: THREE.Vector3, lum: number, sum: number) {
